@@ -1113,3 +1113,82 @@ class InicioPublicoPromocionalTest(TestCase):
         self.assertIn("Cancha El Ejido", html)
         self.assertIn("cancha-el-ejido", html)  # enlace al portal de la cancha
         self.assertIn("vitrina.js", html)
+
+
+class AdminUsuariosTest(TestCase):
+    """La lista de usuarios del admin de Django no debe dar error 500."""
+
+    def test_lista_y_ficha_de_usuarios_cargan(self):
+        from .models import Perfil
+        soporte = User.objects.create_superuser('soporte', 's@nexus.ec', 'x')
+        dirigente = User.objects.create_user('mario.quishpe', 'm@nexus.ec', 'x')
+        sin_perfil = User.objects.create_user('ana.tipan', 'a@nexus.ec', 'x')
+        Perfil.objects.filter(usuario=sin_perfil).delete()
+        self.client.force_login(soporte)
+        r = self.client.get('/admin/auth/user/')
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'Soporte técnico')
+        for u in (dirigente, sin_perfil):
+            self.assertEqual(self.client.get(f'/admin/auth/user/{u.id}/change/').status_code, 200)
+
+
+class CorreoRecuperacionTest(TestCase):
+    """Recuperación de contraseña en español y página de soporte «Probar correo»."""
+
+    def setUp(self):
+        self.soporte = User.objects.create_superuser('soporte', 'soporte@nexus.ec', 'x')
+        self.jugador = User.objects.create_user('lucia.paredes', 'lucia@correo.ec', 'clave12345')
+
+    def test_recuperacion_envia_el_correo_en_espanol(self):
+        from django.core import mail
+        r = self.client.post('/password_reset/', {'email': 'lucia@correo.ec'})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].subject, 'Recupera tu contraseña de NEXUS SPORTOPS')
+        self.assertIn('restablecer la contraseña', mail.outbox[0].body)
+        self.assertIn('/reset/', mail.outbox[0].body)
+
+    def test_solo_soporte_entra_a_probar_correo(self):
+        self.client.force_login(self.jugador)
+        self.assertNotEqual(self.client.get('/nexus-admin/correo/').status_code, 200)
+        self.client.force_login(self.soporte)
+        self.assertContains(self.client.get('/nexus-admin/correo/'), 'Enviar correo de prueba')
+
+    def test_envio_de_prueba_correcto(self):
+        from django.core import mail
+        self.client.force_login(self.soporte)
+        r = self.client.post('/nexus-admin/correo/', {'destino': 'lucia@correo.ec'})
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertContains(r, 'lucia.paredes')
+
+    def test_muestra_el_error_y_la_pista(self):
+        from unittest import mock
+        self.client.force_login(self.soporte)
+        with mock.patch('django.core.mail.EmailMessage.send', side_effect=TimeoutError('timed out')):
+            r = self.client.post('/nexus-admin/correo/', {'destino': 'nadie@correo.ec'})
+        self.assertContains(r, 'Falló el envío')
+        self.assertContains(r, 'BREVO_API_KEY')
+        self.assertContains(r, 'Ningún usuario activo tiene este correo')
+
+    def test_backend_brevo_llama_a_la_api(self):
+        from unittest import mock
+        from django.core.mail import EmailMessage
+        from django.test import override_settings
+        respuesta = mock.Mock(status_code=201, text='{}')
+        with override_settings(EMAIL_BACKEND='core.correo.BrevoBackend', BREVO_API_KEY='clave-de-prueba'), \
+                mock.patch('core.correo.requests.post', return_value=respuesta) as post:
+            enviados = EmailMessage('Hola', 'Cuerpo', 'NEXUS <soporte@nexus.ec>', ['lucia@correo.ec']).send()
+        self.assertEqual(enviados, 1)
+        cuerpo = post.call_args.kwargs['json']
+        self.assertEqual(cuerpo['to'], [{'email': 'lucia@correo.ec'}])
+        self.assertEqual(cuerpo['sender'], {'email': 'soporte@nexus.ec', 'name': 'NEXUS'})
+        self.assertEqual(post.call_args.kwargs['headers']['api-key'], 'clave-de-prueba')
+
+    def test_backend_brevo_reporta_errores(self):
+        from unittest import mock
+        from django.core.mail import EmailMessage
+        from django.test import override_settings
+        with override_settings(EMAIL_BACKEND='core.correo.BrevoBackend', BREVO_API_KEY='x'), \
+                mock.patch('core.correo.requests.post', return_value=mock.Mock(status_code=401, text='Key not found')):
+            with self.assertRaises(RuntimeError):
+                EmailMessage('Hola', 'Cuerpo', 'a@b.ec', ['c@d.ec']).send()

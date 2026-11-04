@@ -198,16 +198,27 @@ CRISPY_TEMPLATE_PACK = "bootstrap5"
 # entorno. Si EMAIL_HOST_PASSWORD no está configurada, se usa la consola
 # (los correos se imprimen en la terminal, no se envían de verdad) para
 # que el proyecto siga siendo usable en desarrollo sin exponer nada.
+#
+# Orden de preferencia:
+#   1. BREVO_API_KEY      → API web de Brevo por HTTPS (funciona aunque el
+#                           servidor bloquee SMTP, como Render gratis).
+#   2. EMAIL_HOST_PASSWORD → Gmail por SMTP (contraseña de aplicación).
+#   3. Nada               → consola.
+# EMAIL_TIMEOUT evita que la página se quede colgada si no hay conexión.
 EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', 'deyvi2413@gmail.com')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
-if EMAIL_HOST_PASSWORD:
+BREVO_API_KEY = os.getenv('BREVO_API_KEY', '')
+EMAIL_TIMEOUT = 10
+if BREVO_API_KEY:
+    EMAIL_BACKEND = 'core.correo.BrevoBackend'
+elif EMAIL_HOST_PASSWORD:
     EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
     EMAIL_HOST = 'smtp.gmail.com'
     EMAIL_PORT = 587
     EMAIL_USE_TLS = True
 else:
     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-DEFAULT_FROM_EMAIL = f'NEXUS SPORTOPS <{EMAIL_HOST_USER}>'
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', f'NEXUS SPORTOPS <{EMAIL_HOST_USER}>')
 
 # 💻 CONFIGURACIÓN EN COMPUTADORA LOCAL (DESARROLLO)
 # Si existe CLOUDINARY_URL, los archivos (logos, fotos) se suben a Cloudinary

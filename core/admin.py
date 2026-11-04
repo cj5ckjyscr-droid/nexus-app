@@ -7,7 +7,7 @@ from .models import (
     PlanSuscripcion, ComplejoDeportivo, Perfil, 
     Configuracion, FotoGaleria, Categoria, Cupon, 
     Torneo, Equipo, Pago, Jugador, Partido, 
-    DetallePartido, Sancion, AbonoSancion
+    DetallePartido, Sancion, AbonoSancion, RolComplejo
 )
 
 # =================================================
@@ -26,10 +26,15 @@ class UserAdmin(BaseUserAdmin):
     list_display = ('username', 'first_name', 'last_name', 'email', 'get_rol')
     
     def get_rol(self, obj):
-        # Evitar errores si el usuario aún no tiene perfil creado
-        if hasattr(obj, 'perfil'):
-            return obj.perfil.get_rol_display()
-        return "Sin Rol"
+        # El rol ya no es un campo del Perfil: se deduce de la cuenta
+        # (soporte, dueño de cancha, rol asignado en una cancha o dirigente).
+        if obj.is_superuser:
+            return "Soporte técnico"
+        perfil = getattr(obj, 'perfil', None)
+        if perfil is None:
+            return "Sin perfil"
+        etiquetas = dict(RolComplejo.ROLES)
+        return etiquetas.get(perfil.rol_principal, perfil.rol_principal)
     get_rol.short_description = 'Rol'
 
 # Re-registramos el usuario

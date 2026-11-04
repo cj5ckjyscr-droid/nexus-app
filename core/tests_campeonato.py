@@ -412,3 +412,116 @@ class IncorporarEquipoPantallaTest(CampeonatoBase):
         self.client.post(f"/campeonato/{self.torneo.id}/incorporar/", {"equipo_id": self.nuevo.id})
         self.nuevo.refresh_from_db()
         self.assertEqual(self.nuevo.estado_inscripcion, 'PENDIENTE')
+
+
+# ---------------------------------------------------------------------------
+# Reparto equitativo de horarios
+# ---------------------------------------------------------------------------
+from datetime import date, time as hora_dt  # noqa: E402
+
+from django.utils import timezone  # noqa: E402
+
+from .services import horarios as h  # noqa: E402
+
+
+def _fixture(n, ida_vuelta=False):
+    fechas = [[p for p in f if None not in p] for f in c.round_robin(list(range(n)), ida_vuelta)]
+    return fechas
+
+
+class RepartoHorariosPuroTest(TestCase):
+    def comprobar(self, n, horarios, ida_vuelta=False):
+        fechas = _fixture(n, ida_vuelta)
+        plantilla = [((5 if i % 2 == 0 else 6), hora_dt(8 + 2 * (i // 2)), 'Cancha 1') for i in range(horarios)]
+        asignacion, r = h.balancear_horarios(fechas, horarios, h.niveles_de(h.normalizar_plantilla(plantilla)), segundos=3)
+        for ronda, slots in zip(fechas, asignacion):           # un partido por horario en cada fecha
+            usados = [s for s in slots if s is not None]
+            self.assertEqual(len(usados), len(set(usados)))
+            self.assertEqual(len(usados), min(len(ronda), horarios))
+        self.assertEqual(r['excedidos'], [], f"{n} equipos / {horarios} horarios: alguien pasa de X={r['limite']}")
+        for eq in range(n):                                     # todos pasan por todos los horarios
+            self.assertEqual(sum(1 for s in range(horarios) if r['cuenta'][eq][s] == 0), 0)
+        return r
+
+    def test_x_es_techo_de_fechas_entre_horarios(self):
+        self.assertEqual(h.limite_por_horario({1: 17, 2: 17}, 9), 2)
+        self.assertEqual(h.limite_por_horario({1: 18}, 5), 4)
+
+    def test_liga_con_un_horario_de_sobra(self):
+        r = self.comprobar(18, 10)
+        self.assertEqual(r['limite'], 2)
+
+    def test_liga_impar(self):
+        self.comprobar(17, 9)
+
+    def test_ida_y_vuelta(self):
+        self.assertEqual(self.comprobar(10, 5, ida_vuelta=True)['limite'], 4)
+
+    def test_justo_un_horario_por_partido(self):
+        self.comprobar(12, 6)
+
+    def test_historial_cuenta_para_la_equidad(self):
+        # El equipo 0 ya jugó dos veces en el horario 0: no debe volver ahí
+        fechas = [[(0, 1)], [(0, 2)]]
+        asignacion, r = h.balancear_horarios(fechas, 2, historial={0: {0: 2}}, partidos_por_equipo={0: 4, 1: 1, 2: 1})
+        self.assertEqual(asignacion, [[1], [1]])
+
+    def test_mas_partidos_que_horarios_quedan_sin_horario(self):
+        asignacion, r = h.balancear_horarios(_fixture(6), 2)
+        self.assertEqual(r['sin_horario'], 5)
+
+    def test_plantilla_invalida(self):
+        with self.assertRaises(h.HorarioError):
+            h.normalizar_plantilla([])
+        with self.assertRaises(h.HorarioError):
+            h.normalizar_plantilla([(9, '10:00', 'C1')])
+        self.assertEqual(len(h.normalizar_plantilla([(5, '10:00', 'C1'), (5, '10:00', 'c1')])), 1)
+
+
+class RepartoHorariosPantallaTest(CampeonatoBase):
+    def setUp(self):
+        super().setUp()
+        self.crear_equipos(8)
+        c.iniciar_campeonato(self.torneo, 'LIGA')
+        self.client.login(username="org", password="pass12345")
+        self.url = f"/campeonato/{self.torneo.id}/horarios/"
+        self.datos = {"dia": ["5", "5", "6", "6", "6"], "hora": ["14:00", "16:00", "08:00", "10:00", "12:00"],
+                      "cancha": ["Cancha 1"] * 5, "inicio": "2026-11-07"}
+
+    def test_el_bloque_aparece_en_programar(self):
+        r = self.client.get(f"/programar/?torneo={self.torneo.id}")
+        self.assertContains(r, "Repartir horarios automáticamente")
+
+    def test_reparte_todas_las_fechas_semana_a_semana(self):
+        r = self.client.post(self.url, self.datos)
+        self.assertEqual(r.status_code, 302)
+        partidos = list(Partido.objects.filter(torneo=self.torneo))
+        self.assertTrue(all(p.fecha_hora for p in partidos))
+        validos = {(5, hora_dt(14)), (5, hora_dt(16)), (6, hora_dt(8)), (6, hora_dt(10)), (6, hora_dt(12))}
+        for p in partidos:
+            local = timezone.localtime(p.fecha_hora)
+            self.assertIn((local.weekday(), local.time()), validos)
+            semana = (local.date() - date(2026, 11, 7)).days // 7
+            self.assertEqual(semana, p.numero_fecha - 1)
+        cuenta = Counter()
+        for p in partidos:
+            clave = timezone.localtime(p.fecha_hora).strftime('%a%H')
+            cuenta[(p.equipo_local_id, clave)] += 1
+            cuenta[(p.equipo_visita_id, clave)] += 1
+        self.assertLessEqual(max(cuenta.values()), 2)   # 7 fechas / 5 horarios -> X = 2
+
+    def test_no_toca_las_fechas_que_ya_empezaron(self):
+        primera = list(Partido.objects.filter(torneo=self.torneo, numero_fecha=1))
+        self.cerrar(primera[0], 1, 0)
+        self.client.post(self.url, self.datos)
+        for p in Partido.objects.filter(torneo=self.torneo, numero_fecha=1):
+            self.assertIsNone(p.fecha_hora)
+        segunda = Partido.objects.filter(torneo=self.torneo, numero_fecha=2).first()
+        self.assertEqual(timezone.localtime(segunda.fecha_hora).date().isocalendar()[1], date(2026, 11, 7).isocalendar()[1])
+
+    def test_un_dirigente_no_puede_repartir(self):
+        dirigente = User.objects.create_user("dt_horas", password="pass12345")
+        RolComplejo.objects.create(usuario=dirigente, complejo=self.complejo, rol="DIR")
+        self.client.login(username="dt_horas", password="pass12345")
+        self.client.post(self.url, self.datos)
+        self.assertFalse(Partido.objects.filter(torneo=self.torneo, fecha_hora__isnull=False).exists())

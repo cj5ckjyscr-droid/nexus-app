@@ -46,6 +46,7 @@ from .models import (
 from .services.pruebas import crear_entorno_prueba, eliminar_entorno_prueba, obtener_equipo_simulado, NOMBRE_PLAN_DEMO
 from .services.google_auth import verificar_token_google, obtener_o_crear_usuario_de_google, GoogleTokenInvalido
 from .services import campeonato as motor
+from .services import horarios as motor_horarios
 from .services.finanzas import registrar_movimiento
 from .imagenes import comprimir_firma
 
@@ -1484,6 +1485,7 @@ def programar_partidos(request):
         }
         if ctx_camp['es_admin_torneo']:
             ctx_camp.update(_ctx_incorporar(torneo_obj))
+            ctx_camp.update(_ctx_horarios(torneo_obj))
     return render(request, 'core/programar_partidos.html', {
         'partidos': partidos, 
         'form': form, 
@@ -4310,6 +4312,65 @@ def incorporar_equipo_campeonato(request, torneo_id):
     return redirect(volver)
 
 
+def _ctx_horarios(torneo):
+    """Datos del bloque «Repartir horarios automáticamente»: la plantilla de
+    horarios que ya se viene usando, desde qué día empezar y cómo quedó el
+    reparto de horarios por equipo hasta ahora."""
+    if not torneo.campeonato_iniciado:
+        return {}
+    por_fecha, empezadas = motor_horarios.fechas_del_campeonato(torneo)
+    pendientes = [n for n in por_fecha if n not in empezadas]
+    plantilla = motor_horarios.plantilla_sugerida(torneo) or [(5, '14:00', 'Cancha Principal'), (5, '16:00', 'Cancha Principal')]
+    inicio = motor_horarios.inicio_sugerido(torneo)
+    return {
+        'horarios_plantilla': plantilla,
+        'horarios_dias': list(enumerate(motor_horarios.DIAS)),
+        'horarios_inicio': inicio.isoformat() if inicio else '',
+        'horarios_fechas_pendientes': pendientes,
+        'horarios_max_partidos': max((len(ps) for ps in por_fecha.values()), default=0),
+        'horarios_reparto': motor_horarios.reparto_actual(torneo),
+    }
+
+
+@login_required
+@user_passes_test(es_organizador)
+@require_POST
+def asignar_horarios_campeonato(request, torneo_id):
+    """Reparte día, hora y cancha de las fechas que aún no empiezan de forma
+    equitativa: nadie juega más de X veces en el mismo horario y todos rotan
+    por todos los horarios. Después se puede ajustar cualquier partido a mano."""
+    mi_complejo = obtener_mi_complejo(request.user)
+    torneo = get_object_or_404(Torneo, id=torneo_id, complejo=mi_complejo)
+    volver = f"{reverse('programar_partidos')}?torneo={torneo.id}#horarios"
+    filas = list(zip(request.POST.getlist('dia'), request.POST.getlist('hora'), request.POST.getlist('cancha')))
+    try:
+        inicio = date.fromisoformat(request.POST.get('inicio', ''))
+    except ValueError:
+        messages.error(request, "⛔ Elige el día en que empieza la primera fecha a programar.")
+        return redirect(volver)
+    try:
+        res = motor_horarios.asignar_horarios(torneo, filas, inicio,
+                                              respetar_programadas=bool(request.POST.get('respetar')))
+    except motor_horarios.HorarioError as e:
+        messages.error(request, f"⛔ {e}")
+        return redirect(volver)
+    rango = f"la fecha {res['desde']}" if res['desde'] == res['hasta'] else f"las fechas {res['desde']} a {res['hasta']}"
+    registrar_cambio(request, mi_complejo, 'PARTIDO', 'EDITAR', torneo.nombre, torneo.id,
+                     detalle=f"Reparto automático de horarios: {res['partidos']} partidos de {rango} con {res['horarios']} horarios por fecha")
+    texto = f"✅ Horarios repartidos en {res['partidos']} partidos de {rango}. "
+    if res['excedidos']:
+        texto += (f"Con {res['horarios']} horarios para {res['max_por_fecha']} partidos por fecha el reparto queda muy justo: "
+                  f"{len(res['excedidos'])} equipo{'s' if len(res['excedidos']) != 1 else ''} repite{'n' if len(res['excedidos']) != 1 else ''} "
+                  f"un horario {res['maximo']} veces (lo ideal es máximo {res['limite']}). Agrega un horario más y vuelve a repartir para que quede perfecto.")
+        messages.warning(request, texto)
+    else:
+        texto += f"Ningún equipo juega más de {res['limite']} {'vez' if res['limite'] == 1 else 'veces'} en el mismo horario."
+        if res['sin_horario']:
+            texto += f" {res['sin_horario']} partidos quedaron sin horario porque hay más partidos que horarios en la fecha."
+        messages.success(request, texto)
+    return redirect(volver)
+
+
 @login_required
 @user_passes_test(es_organizador)
 @require_POST
@@ -5247,6 +5308,73 @@ def automatizacion_diaria_saas(request):
 
     resultado = "\n".join(log_acciones)
     return HttpResponse(f"REVISIÓN COMPLETADA EXITOSAMENTE:\n{resultado}", content_type="text/plain")
+
+
+def _diagnostico_correo():
+    """Qué sistema de correo está activo (sin mostrar ninguna clave)."""
+    backend = settings.EMAIL_BACKEND
+    if backend.endswith('BrevoBackend'):
+        nombre, envia = 'Brevo (API web por HTTPS)', True
+    elif backend.endswith('smtp.EmailBackend'):
+        nombre, envia = f"Gmail por SMTP ({getattr(settings, 'EMAIL_HOST', '')}:{getattr(settings, 'EMAIL_PORT', '')})", True
+    else:
+        nombre, envia = 'Consola: los correos NO se envían, solo se imprimen en el log', False
+    return {
+        'nombre': nombre, 'envia': envia, 'remitente': settings.DEFAULT_FROM_EMAIL,
+        'hay_brevo': bool(getattr(settings, 'BREVO_API_KEY', '')),
+        'hay_gmail': bool(settings.EMAIL_HOST_PASSWORD),
+        'timeout': getattr(settings, 'EMAIL_TIMEOUT', None),
+    }
+
+
+def _pista_error_correo(error):
+    texto = str(error).lower()
+    if 'timed out' in texto or 'timeout' in texto or 'network is unreachable' in texto or 'connection refused' in texto:
+        return ("El servidor no logró conectarse al servicio de correo. Render (plan gratis) bloquea los puertos SMTP: "
+                "configura BREVO_API_KEY para enviar por la API web de Brevo.")
+    if '535' in texto or 'username and password not accepted' in texto or 'badcredentials' in texto:
+        return ("Gmail rechazó el usuario o la contraseña. EMAIL_HOST_PASSWORD debe ser una «contraseña de aplicación» "
+                "de 16 letras (myaccount.google.com → Seguridad → Contraseñas de aplicaciones), no la clave normal.")
+    if '401' in texto or 'unauthorized' in texto or 'key not found' in texto:
+        return "Brevo rechazó la clave: revisa BREVO_API_KEY."
+    if 'sender' in texto or 'remitente' in texto:
+        return "Brevo no reconoce el remitente: verifica el correo de DEFAULT_FROM_EMAIL en Brevo → Senders."
+    return ""
+
+
+@login_required
+@user_passes_test(lambda u: u.is_superuser)
+def probar_correo_saas(request):
+    """Soporte técnico: envía un correo de prueba y muestra el error exacto si
+    falla, para saber si la recuperación de contraseñas está funcionando."""
+    from django.core.mail import EmailMessage
+    diag = _diagnostico_correo()
+    resultado = None
+    destino = (request.POST.get('destino') or request.user.email or '').strip()
+    if request.method == 'POST':
+        from django.core.validators import validate_email
+        try:
+            validate_email(destino)
+        except ValidationError:
+            messages.error(request, "Escribe un correo válido.")
+            return redirect('probar_correo_saas')
+        inicio = timezone.now()
+        try:
+            enviados = EmailMessage(
+                'Prueba de correo · NEXUS SPORTOPS',
+                f"Hola:\n\nEste es un correo de prueba enviado desde el panel de soporte de NEXUS SPORTOPS "
+                f"({timezone.localtime(inicio):%d/%m/%Y %H:%M}).\n\nSi lo recibiste, la recuperación de contraseñas funciona.",
+                settings.DEFAULT_FROM_EMAIL, [destino]).send(fail_silently=False)
+            segundos = (timezone.now() - inicio).total_seconds()
+            resultado = {'ok': bool(enviados) and diag['envia'], 'segundos': segundos, 'consola': not diag['envia']}
+        except Exception as e:
+            resultado = {'ok': False, 'error': f"{type(e).__name__}: {e}"[:500], 'pista': _pista_error_correo(e),
+                         'segundos': (timezone.now() - inicio).total_seconds()}
+    usuarios = [u for u in User.objects.filter(email__iexact=destino, is_active=True) if u.has_usable_password()] if destino else []
+    return render(request, 'core/saas_probar_correo.html', {
+        'diag': diag, 'resultado': resultado, 'destino': destino,
+        'usuarios_con_correo': usuarios,
+    })
 
 
 @login_required

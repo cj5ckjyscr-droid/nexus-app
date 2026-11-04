@@ -1,0 +1,88 @@
+{% extends 'core/saas_base.html' %}
+
+{% block saas_titulo_pagina %}Probar correo{% endblock %}
+{% block saas_titulo %}Probar correo{% endblock %}
+{% block saas_subtitulo %}Envía un correo de prueba para confirmar que la recuperación de contraseñas llega. Si falla, aquí ves el error exacto y cómo arreglarlo.{% endblock %}
+
+{% block saas_contenido %}
+<div class="pc">
+    <section class="s-card">
+        <div class="s-card-h"><h2 class="s-card-t"><i class="bi bi-gear"></i>Configuración actual</h2>
+            {% if diag.envia %}<span class="estado al-dia">Envía correos</span>{% else %}<span class="estado vencida">No envía</span>{% endif %}
+        </div>
+        <dl class="pc-datos s-card-b">
+            <div><dt>Sistema de envío</dt><dd>{{ diag.nombre }}</dd></div>
+            <div><dt>Remitente</dt><dd>{{ diag.remitente }}</dd></div>
+            <div><dt>BREVO_API_KEY</dt><dd>{% if diag.hay_brevo %}<span class="pc-si"><i class="bi bi-check-circle-fill"></i>Configurada</span>{% else %}<span class="pc-no">No configurada</span>{% endif %}</dd></div>
+            <div><dt>EMAIL_HOST_PASSWORD (Gmail)</dt><dd>{% if diag.hay_gmail %}<span class="pc-si"><i class="bi bi-check-circle-fill"></i>Configurada</span>{% else %}<span class="pc-no">No configurada</span>{% endif %}</dd></div>
+            <div><dt>Tiempo máximo de espera</dt><dd>{{ diag.timeout }} s</dd></div>
+        </dl>
+    </section>
+
+    <section class="s-card">
+        <div class="s-card-h"><h2 class="s-card-t"><i class="bi bi-envelope-paper"></i>Enviar correo de prueba</h2></div>
+        <div class="s-card-b">
+            <form method="post" class="pc-form">
+                {% csrf_token %}
+                <label for="pc-destino" class="visually-hidden">Correo de destino</label>
+                <input type="email" id="pc-destino" name="destino" class="form-control" value="{{ destino }}" placeholder="correo@ejemplo.com" required>
+                <button type="submit" class="btn-mar verde"><i class="bi bi-send"></i>Enviar prueba</button>
+            </form>
+
+            {% if resultado %}
+                {% if resultado.ok %}
+                <div class="pc-res ok" role="status"><i class="bi bi-check-circle-fill"></i>
+                    <div><b>El servidor aceptó el correo</b> ({{ resultado.segundos|floatformat:1 }} s). Revisa la bandeja de entrada de {{ destino }}, y también la carpeta de spam.</div></div>
+                {% elif resultado.consola %}
+                <div class="pc-res aviso" role="status"><i class="bi bi-exclamation-triangle-fill"></i>
+                    <div><b>No se envió de verdad.</b> No hay ninguna clave de correo configurada, así que el mensaje solo se escribió en el log. Configura BREVO_API_KEY o EMAIL_HOST_PASSWORD en Render → Environment.</div></div>
+                {% else %}
+                <div class="pc-res error" role="alert"><i class="bi bi-x-circle-fill"></i>
+                    <div><b>Falló el envío</b> después de {{ resultado.segundos|floatformat:1 }} s.
+                        <code>{{ resultado.error }}</code>
+                        {% if resultado.pista %}<p>{{ resultado.pista }}</p>{% endif %}</div></div>
+                {% endif %}
+            {% endif %}
+
+            {% if destino %}
+            <p class="pc-cuentas">
+                {% if usuarios_con_correo %}<i class="bi bi-person-check"></i>Este correo pertenece a {% for u in usuarios_con_correo %}<b>{{ u.username }}</b>{% if not forloop.last %}, {% endif %}{% endfor %}: puede recuperar su contraseña.
+                {% else %}<i class="bi bi-person-x"></i>Ningún usuario activo tiene este correo: si lo usan en «¿Olvidaste tu contraseña?», el sistema no envía nada (por seguridad, tampoco lo avisa).{% endif %}
+            </p>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="s-card">
+        <div class="s-card-h"><h2 class="s-card-t"><i class="bi bi-life-preserver"></i>Si no llega</h2></div>
+        <ol class="pc-pasos s-card-b">
+            <li><b>Render gratis bloquea SMTP</b> (Gmail por los puertos 587/465). Si la prueba falla con «timed out», usa Brevo: crea una cuenta gratis en brevo.com, verifica tu correo en <i>Senders</i>, copia la clave en <i>SMTP &amp; API → API Keys</i> y agrégala en Render → Environment como <code>BREVO_API_KEY</code>.</li>
+            <li><b>Con Gmail</b>, <code>EMAIL_HOST_PASSWORD</code> debe ser una contraseña de aplicación de 16 letras (requiere verificación en dos pasos), no tu clave normal.</li>
+            <li>Después de cambiar variables en Render, espera a que el servicio se reinicie y vuelve a probar aquí.</li>
+        </ol>
+    </section>
+</div>
+<style>
+    .pc { display: grid; gap: 1rem; max-width: 820px; }
+    .pc-datos { margin: 0; display: grid; gap: .1rem; }
+    .pc-datos > div { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-top: 1px solid var(--separador); flex-wrap: wrap; }
+    .pc-datos > div:first-child { border-top: 0; }
+    .pc-datos dt { font-size: .82rem; font-weight: 700; color: var(--suave); }
+    .pc-datos dd { margin: 0; font-weight: 700; color: var(--tinta); text-align: right; min-width: 0; overflow-wrap: anywhere; }
+    .pc-si { color: #166534; display: inline-flex; gap: .35rem; align-items: center; }
+    .pc-no { color: var(--suave); }
+    .pc-form { display: flex; gap: .6rem; flex-wrap: wrap; }
+    .pc-form .form-control { flex: 1 1 240px; min-width: 0; }
+    .pc-res { margin-top: 1rem; display: flex; gap: .7rem; border-radius: 14px; padding: .85rem 1rem; font-size: .9rem; line-height: 1.45; }
+    .pc-res > i { font-size: 1.15rem; flex-shrink: 0; }
+    .pc-res.ok { background: #EEF5F0; color: #14532D; }
+    .pc-res.aviso { background: #FBF3DC; color: #6B4E06; }
+    .pc-res.error { background: #FEF3F2; color: #912018; }
+    .pc-res code { display: block; margin: .4rem 0; padding: .45rem .6rem; background: #fff; border-radius: 8px; color: #912018; font-size: .8rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .pc-res p { margin: 0; }
+    .pc-cuentas { margin: 1rem 0 0; font-size: .85rem; color: var(--suave); display: flex; gap: .4rem; align-items: baseline; flex-wrap: wrap; }
+    .pc-pasos { margin: 0; padding-left: 2.4rem; display: grid; gap: .6rem; font-size: .88rem; color: #3A4650; line-height: 1.5; }
+    .pc-pasos code { font-size: .8rem; }
+    @media (max-width: 576px) { .pc-form .btn-mar { width: 100%; justify-content: center; } .pc-datos dd { text-align: left; } }
+</style>
+{% endblock %}

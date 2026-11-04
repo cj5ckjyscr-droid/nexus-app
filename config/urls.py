@@ -75,6 +75,7 @@ urlpatterns = [
     path('campeonato/<int:torneo_id>/cerrar-fase/', views.cerrar_fase_regular, name='cerrar_fase_regular'),
     path('campeonato/<int:torneo_id>/reiniciar/', views.reiniciar_campeonato, name='reiniciar_campeonato'),
     path('campeonato/<int:torneo_id>/incorporar/', views.incorporar_equipo_campeonato, name='incorporar_equipo_campeonato'),
+    path('campeonato/<int:torneo_id>/horarios/', views.asignar_horarios_campeonato, name='asignar_horarios_campeonato'),
     path('campeonato/<int:torneo_id>/fixture.pdf', views.fixture_pdf_campeonato, name='fixture_pdf_campeonato'),
     path('campeonato/llave/<int:llave_id>/retirar/<int:equipo_id>/', views.retirar_equipo_llave, name='retirar_equipo_llave'),
 
@@ -133,7 +134,7 @@ urlpatterns = [
     path('admin_usuarios/', views.admin_gestion_usuarios, name='admin_gestion_usuarios'),
     
     # Recuperación de Contraseña
-    path('password_reset/', auth_views.PasswordResetView.as_view(template_name='core/password_reset_form.html'), name='password_reset'),
+    path('password_reset/', auth_views.PasswordResetView.as_view(template_name='core/password_reset_form.html', email_template_name='core/password_reset_email.html', subject_template_name='core/password_reset_asunto.txt'), name='password_reset'),
     path('password_reset/done/', auth_views.PasswordResetDoneView.as_view(template_name='core/password_reset_done.html'), name='password_reset_done'),
     path('reset/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view(template_name='core/password_reset_confirm.html'), name='password_reset_confirm'),
     path('reset/done/', auth_views.PasswordResetCompleteView.as_view(template_name='core/password_reset_complete.html'), name='password_reset_complete'),
@@ -142,6 +143,7 @@ urlpatterns = [
     path('nexus-admin/canchas/editar/<int:cancha_id>/', views.editar_cancha_saas, name='editar_cancha_saas'),
     path('nexus-admin/pagos/', views.registrar_pago_saas, name='registrar_pago_saas'),
     path('nexus-admin/pruebas/', views.gestionar_roles_prueba, name='gestionar_roles_prueba'),
+    path('nexus-admin/correo/', views.probar_correo_saas, name='probar_correo_saas'),
     path('nexus-admin/soporte/entrar/<int:cancha_id>/', views.soporte_entrar, name='soporte_entrar'),
     path('nexus-admin/soporte/salir/', views.soporte_salir, name='soporte_salir'),
     path('prueba/dirigente/', views.prueba_seleccionar_equipo, name='prueba_seleccionar_equipo'),
