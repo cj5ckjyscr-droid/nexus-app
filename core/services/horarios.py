@@ -426,7 +426,7 @@ def asignar_horarios(torneo, plantilla, inicio, respetar_programadas=False, semi
 
     - Las fechas con algún partido jugado/en vivo/con acta no se tocan, pero
       sus horarios cuentan para la equidad.
-    - La primera fecha que se programa cae en la semana de `inicio`; cada
+    - La primera fecha que aún no empieza cae en la semana de `inicio`; cada
       fecha siguiente, una semana después (según su número).
     - respetar_programadas=True deja intactas las fechas donde todos los
       partidos ya tienen día y hora.
@@ -460,7 +460,9 @@ def asignar_horarios(torneo, plantilla, inicio, respetar_programadas=False, semi
     asignacion, resumen = balancear_horarios(fechas, len(plantilla), niveles_de(plantilla), historial,
                                              partidos_eq, semilla=semilla)
 
-    primera = por_programar[0]
+    # `inicio` es la semana de la primera fecha que todavía no empieza (la que
+    # muestra la pantalla), aunque esa fecha se respete y no se reprograme.
+    primera = min(n for n in por_fecha if n not in empezadas)
     cambiados = []
     for n, slots in zip(por_programar, asignacion):
         base = inicio + timedelta(days=7 * (n - primera))

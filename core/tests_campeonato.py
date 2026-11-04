@@ -417,7 +417,7 @@ class IncorporarEquipoPantallaTest(CampeonatoBase):
 # ---------------------------------------------------------------------------
 # Reparto equitativo de horarios
 # ---------------------------------------------------------------------------
-from datetime import date, time as hora_dt  # noqa: E402
+from datetime import date, datetime, time as hora_dt  # noqa: E402
 
 from django.utils import timezone  # noqa: E402
 
@@ -518,6 +518,29 @@ class RepartoHorariosPantallaTest(CampeonatoBase):
             self.assertIsNone(p.fecha_hora)
         segunda = Partido.objects.filter(torneo=self.torneo, numero_fecha=2).first()
         self.assertEqual(timezone.localtime(segunda.fecha_hora).date().isocalendar()[1], date(2026, 11, 7).isocalendar()[1])
+
+    def test_respeta_la_fecha_programada_a_mano_y_reparte_el_resto(self):
+        # Fecha 1 jugada, fecha 2 programada a mano, las demás sin horario.
+        primera = list(Partido.objects.filter(torneo=self.torneo, numero_fecha=1))
+        for i, p in enumerate(primera):
+            p.fecha_hora = timezone.make_aware(datetime.combine(date(2026, 10, 31), hora_dt(14 if i < 2 else 16)))
+            p.cancha = "Cancha 1"
+            p.save()
+        self.cerrar(primera[0], 1, 0)
+        segunda = list(Partido.objects.filter(torneo=self.torneo, numero_fecha=2))
+        horas_segunda = {}
+        for i, p in enumerate(segunda):
+            p.fecha_hora = timezone.make_aware(datetime.combine(date(2026, 11, 8), hora_dt(8 + 2 * i)))
+            p.cancha = "Cancha 1"
+            p.save()
+            horas_segunda[p.id] = p.fecha_hora
+        r = self.client.post(self.url, {**self.datos, "respetar": "1"})
+        self.assertEqual(r.status_code, 302)
+        for p in Partido.objects.filter(torneo=self.torneo, numero_fecha=2):
+            self.assertEqual(p.fecha_hora, horas_segunda[p.id])
+        for p in Partido.objects.filter(torneo=self.torneo, numero_fecha__gte=3):
+            local = timezone.localtime(p.fecha_hora)
+            self.assertEqual((local.date() - date(2026, 11, 7)).days // 7, p.numero_fecha - 2)
 
     def test_un_dirigente_no_puede_repartir(self):
         dirigente = User.objects.create_user("dt_horas", password="pass12345")
