@@ -1485,6 +1485,7 @@ def programar_partidos(request):
         }
         if ctx_camp['es_admin_torneo']:
             ctx_camp.update(_ctx_incorporar(torneo_obj))
+        if request.user.is_superuser:   # solo soporte técnico reordena jornadas
             ctx_camp.update(_ctx_orden(torneo_obj))
     return render(request, 'core/programar_partidos.html', {
         'partidos': partidos, 
@@ -4320,13 +4321,14 @@ def _ctx_orden(torneo):
 
 
 @login_required
-@user_passes_test(es_organizador)
+@user_passes_test(lambda u: u.is_superuser)
 @require_POST
 def ordenar_jornadas_campeonato(request, torneo_id):
     """Reordena los partidos dentro de cada jornada pendiente para que nadie
-    juegue siempre el primer partido. No toca cruces, localía, día ni hora."""
-    mi_complejo = obtener_mi_complejo(request.user)
-    torneo = get_object_or_404(Torneo, id=torneo_id, complejo=mi_complejo)
+    juegue siempre el primer partido. No toca cruces, localía, día ni hora.
+    Solo soporte técnico."""
+    torneo = get_object_or_404(Torneo, id=torneo_id)
+    mi_complejo = torneo.complejo
     volver = f"{reverse('programar_partidos')}?torneo={torneo.id}#orden-jornadas"
     try:
         res = motor_orden.reordenar_jornadas_pendientes(torneo)

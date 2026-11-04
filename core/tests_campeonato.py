@@ -510,6 +510,8 @@ class OrdenJornadasPantallaTest(CampeonatoBase):
         antes = {n: [(p.id, p.equipo_local_id, p.equipo_visita_id) for p in self.jornada(n)] for n in (1, 2)}
         cruces = {n: sorted((p.equipo_local_id, p.equipo_visita_id) for p in self.jornada(n)) for n in range(3, 8)}
 
+        User.objects.create_superuser("soporte_orden", "soporte@nexus.test", "pass12345")
+        self.client.login(username="soporte_orden", password="pass12345")
         r = self.client.get(f"/programar/?torneo={self.torneo.id}")
         self.assertContains(r, "Orden de los partidos en cada jornada")
         self.assertNotContains(r, "Repartir horarios")
@@ -523,6 +525,15 @@ class OrdenJornadasPantallaTest(CampeonatoBase):
             self.assertTrue(all(p.fecha_hora is None for p in self.jornada(n)))
         abre = sum(1 for n in range(1, 8) if uno.id in (self.jornada(n)[0].equipo_local_id, self.jornada(n)[0].equipo_visita_id))
         self.assertLessEqual(abre, 2)
+
+    def test_el_organizador_no_ve_ni_puede_usar_el_boton(self):
+        c.iniciar_campeonato(self.torneo, 'LIGA', semilla=5)
+        antes = list(Partido.objects.order_by('id').values_list('equipo_local_id', 'equipo_visita_id'))
+        r = self.client.get(f"/programar/?torneo={self.torneo.id}")
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, "Orden de los partidos en cada jornada")
+        self.client.post(self.url)
+        self.assertEqual(list(Partido.objects.order_by('id').values_list('equipo_local_id', 'equipo_visita_id')), antes)
 
     def test_un_dirigente_no_puede_ordenar(self):
         c.iniciar_campeonato(self.torneo, 'LIGA', semilla=5)
