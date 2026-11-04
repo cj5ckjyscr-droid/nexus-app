@@ -413,138 +413,122 @@ class IncorporarEquipoPantallaTest(CampeonatoBase):
         self.nuevo.refresh_from_db()
         self.assertEqual(self.nuevo.estado_inscripcion, 'PENDIENTE')
 
-
 # ---------------------------------------------------------------------------
-# Reparto equitativo de horarios
+# Orden equitativo de los partidos dentro de cada jornada
 # ---------------------------------------------------------------------------
-from datetime import date, datetime, time as hora_dt  # noqa: E402
+from datetime import datetime  # noqa: E402
 
 from django.utils import timezone  # noqa: E402
 
-from .services import horarios as h  # noqa: E402
+from .services import orden_jornadas as oj  # noqa: E402
 
 
-def _fixture(n, ida_vuelta=False):
-    fechas = [[p for p in f if None not in p] for f in c.round_robin(list(range(n)), ida_vuelta)]
-    return fechas
+def _lugares(jornadas):
+    """Cuántas veces ocupa cada equipo cada lugar de la jornada."""
+    cuenta = Counter()
+    for j in jornadas:
+        for i, (a, b) in enumerate(j):
+            cuenta[(a, i)] += 1
+            cuenta[(b, i)] += 1
+    return cuenta
 
 
-class RepartoHorariosPuroTest(TestCase):
-    def comprobar(self, n, horarios, ida_vuelta=False):
-        fechas = _fixture(n, ida_vuelta)
-        plantilla = [((5 if i % 2 == 0 else 6), hora_dt(8 + 2 * (i // 2)), 'Cancha 1') for i in range(horarios)]
-        asignacion, r = h.balancear_horarios(fechas, horarios, h.niveles_de(h.normalizar_plantilla(plantilla)), segundos=3)
-        for ronda, slots in zip(fechas, asignacion):           # un partido por horario en cada fecha
-            usados = [s for s in slots if s is not None]
-            self.assertEqual(len(usados), len(set(usados)))
-            self.assertEqual(len(usados), min(len(ronda), horarios))
-        self.assertEqual(r['excedidos'], [], f"{n} equipos / {horarios} horarios: alguien pasa de X={r['limite']}")
-        for eq in range(n):                                     # todos pasan por todos los horarios
-            self.assertEqual(sum(1 for s in range(horarios) if r['cuenta'][eq][s] == 0), 0)
-        return r
+class OrdenJornadasPuroTest(TestCase):
+    def comprobar(self, n, ida_vuelta=False, tolerancia=0):
+        original = c.round_robin(list(range(n)), ida_vuelta)
+        nuevas = oj.ordenar_jornadas(original, segundos=3)
+        for antes, despues in zip(original, nuevas):            # mismos partidos, otro orden
+            self.assertEqual(sorted(antes), sorted(despues))
+        por_jornada = len(original[0])
+        x = -(-len(original) // por_jornada)
+        cuenta = _lugares(nuevas)
+        excesos = sum(1 for v in cuenta.values() if v > x)
+        self.assertLessEqual(excesos, tolerancia)
+        primeros = Counter(t for (t, i), v in cuenta.items() if i == 0 for _ in range(v))
+        self.assertLessEqual(max(primeros.values()), x + (1 if tolerancia else 0))
+        return nuevas
 
-    def test_x_es_techo_de_fechas_entre_horarios(self):
-        self.assertEqual(h.limite_por_horario({1: 17, 2: 17}, 9), 2)
-        self.assertEqual(h.limite_por_horario({1: 18}, 5), 4)
+    def test_el_circulo_deja_siempre_al_mismo_primero(self):
+        original = c.round_robin(list(range(16)))
+        self.assertEqual(len({(0 in j[0]) for j in original}), 1)   # el equipo 0 abre siempre
 
-    def test_liga_con_un_horario_de_sobra(self):
-        r = self.comprobar(18, 10)
-        self.assertEqual(r['limite'], 2)
+    def test_16_equipos_nadie_abre_siempre(self):
+        self.comprobar(16, tolerancia=2)
 
-    def test_liga_impar(self):
-        self.comprobar(17, 9)
+    def test_10_equipos_ida_y_vuelta(self):
+        self.comprobar(10, ida_vuelta=True)
 
-    def test_ida_y_vuelta(self):
-        self.assertEqual(self.comprobar(10, 5, ida_vuelta=True)['limite'], 4)
+    def test_impar_con_descanso(self):
+        self.comprobar(9)
 
-    def test_justo_un_horario_por_partido(self):
-        self.comprobar(12, 6)
+    def test_funciona_con_equipos_que_no_se_pueden_comparar(self):
+        # Los equipos reales (objetos) no se ordenan con <; en casos justos queda algún exceso.
+        equipos = [object() for _ in range(18)]
+        nuevas = oj.ordenar_jornadas(c.round_robin(equipos), segundos=.5)
+        self.assertEqual(len(nuevas), 17)
 
-    def test_historial_cuenta_para_la_equidad(self):
-        # El equipo 0 ya jugó dos veces en el horario 0: no debe volver ahí
-        fechas = [[(0, 1)], [(0, 2)]]
-        asignacion, r = h.balancear_horarios(fechas, 2, historial={0: {0: 2}}, partidos_por_equipo={0: 4, 1: 1, 2: 1})
-        self.assertEqual(asignacion, [[1], [1]])
-
-    def test_mas_partidos_que_horarios_quedan_sin_horario(self):
-        asignacion, r = h.balancear_horarios(_fixture(6), 2)
-        self.assertEqual(r['sin_horario'], 5)
-
-    def test_plantilla_invalida(self):
-        with self.assertRaises(h.HorarioError):
-            h.normalizar_plantilla([])
-        with self.assertRaises(h.HorarioError):
-            h.normalizar_plantilla([(9, '10:00', 'C1')])
-        self.assertEqual(len(h.normalizar_plantilla([(5, '10:00', 'C1'), (5, '10:00', 'c1')])), 1)
+    def test_dos_equipos_no_falla(self):
+        self.assertEqual(oj.ordenar_jornadas(c.round_robin([1, 2])), [[(1, 2)]])
 
 
-class RepartoHorariosPantallaTest(CampeonatoBase):
+class OrdenJornadasPantallaTest(CampeonatoBase):
     def setUp(self):
         super().setUp()
         self.crear_equipos(8)
-        c.iniciar_campeonato(self.torneo, 'LIGA')
         self.client.login(username="org", password="pass12345")
-        self.url = f"/campeonato/{self.torneo.id}/horarios/"
-        self.datos = {"dia": ["5", "5", "6", "6", "6"], "hora": ["14:00", "16:00", "08:00", "10:00", "12:00"],
-                      "cancha": ["Cancha 1"] * 5, "inicio": "2026-11-07"}
+        self.url = f"/campeonato/{self.torneo.id}/ordenar-jornadas/"
 
-    def test_el_bloque_aparece_en_programar(self):
+    def jornada(self, n):
+        return list(Partido.objects.filter(torneo=self.torneo, numero_fecha=n).order_by('id'))
+
+    def test_el_fixture_nuevo_ya_sale_ordenado(self):
+        c.iniciar_campeonato(self.torneo, 'LIGA', semilla=5)
+        primeros = Counter()
+        for n in range(1, 8):
+            p = self.jornada(n)[0]
+            primeros[p.equipo_local_id] += 1
+            primeros[p.equipo_visita_id] += 1
+        self.assertLessEqual(max(primeros.values()), 2)   # 7 jornadas / 4 partidos -> X = 2
+
+    def test_el_bloque_aparece_y_reordena_sin_tocar_lo_jugado_ni_programado(self):
+        c.iniciar_campeonato(self.torneo, 'LIGA', semilla=5)
+        # Simula un fixture viejo: el mismo equipo abre todas las jornadas.
+        uno = Equipo.objects.filter(torneo=self.torneo).order_by('id').first()
+        for n in range(1, 8):
+            ps = self.jornada(n)
+            i = next(k for k, p in enumerate(ps) if uno.id in (p.equipo_local_id, p.equipo_visita_id))
+            pares = [(p.equipo_local_id, p.equipo_visita_id) for p in ps]
+            pares.insert(0, pares.pop(i))
+            for p, (a, b) in zip(ps, pares):
+                p.equipo_local_id, p.equipo_visita_id = a, b
+                p.save()
+        self.cerrar(self.jornada(1)[0], 1, 0)                     # jornada 1 jugada
+        hora = timezone.make_aware(datetime(2026, 11, 8, 10))
+        for p in self.jornada(2):                                 # jornada 2 programada a mano
+            p.fecha_hora = hora
+            p.save()
+        antes = {n: [(p.id, p.equipo_local_id, p.equipo_visita_id) for p in self.jornada(n)] for n in (1, 2)}
+        cruces = {n: sorted((p.equipo_local_id, p.equipo_visita_id) for p in self.jornada(n)) for n in range(3, 8)}
+
         r = self.client.get(f"/programar/?torneo={self.torneo.id}")
-        self.assertContains(r, "Repartir horarios automáticamente")
-
-    def test_reparte_todas_las_fechas_semana_a_semana(self):
-        r = self.client.post(self.url, self.datos)
+        self.assertContains(r, "Orden de los partidos en cada jornada")
+        self.assertNotContains(r, "Repartir horarios")
+        r = self.client.post(self.url)
         self.assertEqual(r.status_code, 302)
-        partidos = list(Partido.objects.filter(torneo=self.torneo))
-        self.assertTrue(all(p.fecha_hora for p in partidos))
-        validos = {(5, hora_dt(14)), (5, hora_dt(16)), (6, hora_dt(8)), (6, hora_dt(10)), (6, hora_dt(12))}
-        for p in partidos:
-            local = timezone.localtime(p.fecha_hora)
-            self.assertIn((local.weekday(), local.time()), validos)
-            semana = (local.date() - date(2026, 11, 7)).days // 7
-            self.assertEqual(semana, p.numero_fecha - 1)
-        cuenta = Counter()
-        for p in partidos:
-            clave = timezone.localtime(p.fecha_hora).strftime('%a%H')
-            cuenta[(p.equipo_local_id, clave)] += 1
-            cuenta[(p.equipo_visita_id, clave)] += 1
-        self.assertLessEqual(max(cuenta.values()), 2)   # 7 fechas / 5 horarios -> X = 2
 
-    def test_no_toca_las_fechas_que_ya_empezaron(self):
-        primera = list(Partido.objects.filter(torneo=self.torneo, numero_fecha=1))
-        self.cerrar(primera[0], 1, 0)
-        self.client.post(self.url, self.datos)
-        for p in Partido.objects.filter(torneo=self.torneo, numero_fecha=1):
-            self.assertIsNone(p.fecha_hora)
-        segunda = Partido.objects.filter(torneo=self.torneo, numero_fecha=2).first()
-        self.assertEqual(timezone.localtime(segunda.fecha_hora).date().isocalendar()[1], date(2026, 11, 7).isocalendar()[1])
+        for n in (1, 2):
+            self.assertEqual([(p.id, p.equipo_local_id, p.equipo_visita_id) for p in self.jornada(n)], antes[n])
+        for n in range(3, 8):
+            self.assertEqual(sorted((p.equipo_local_id, p.equipo_visita_id) for p in self.jornada(n)), cruces[n])
+            self.assertTrue(all(p.fecha_hora is None for p in self.jornada(n)))
+        abre = sum(1 for n in range(1, 8) if uno.id in (self.jornada(n)[0].equipo_local_id, self.jornada(n)[0].equipo_visita_id))
+        self.assertLessEqual(abre, 2)
 
-    def test_respeta_la_fecha_programada_a_mano_y_reparte_el_resto(self):
-        # Fecha 1 jugada, fecha 2 programada a mano, las demás sin horario.
-        primera = list(Partido.objects.filter(torneo=self.torneo, numero_fecha=1))
-        for i, p in enumerate(primera):
-            p.fecha_hora = timezone.make_aware(datetime.combine(date(2026, 10, 31), hora_dt(14 if i < 2 else 16)))
-            p.cancha = "Cancha 1"
-            p.save()
-        self.cerrar(primera[0], 1, 0)
-        segunda = list(Partido.objects.filter(torneo=self.torneo, numero_fecha=2))
-        horas_segunda = {}
-        for i, p in enumerate(segunda):
-            p.fecha_hora = timezone.make_aware(datetime.combine(date(2026, 11, 8), hora_dt(8 + 2 * i)))
-            p.cancha = "Cancha 1"
-            p.save()
-            horas_segunda[p.id] = p.fecha_hora
-        r = self.client.post(self.url, {**self.datos, "respetar": "1"})
-        self.assertEqual(r.status_code, 302)
-        for p in Partido.objects.filter(torneo=self.torneo, numero_fecha=2):
-            self.assertEqual(p.fecha_hora, horas_segunda[p.id])
-        for p in Partido.objects.filter(torneo=self.torneo, numero_fecha__gte=3):
-            local = timezone.localtime(p.fecha_hora)
-            self.assertEqual((local.date() - date(2026, 11, 7)).days // 7, p.numero_fecha - 2)
-
-    def test_un_dirigente_no_puede_repartir(self):
-        dirigente = User.objects.create_user("dt_horas", password="pass12345")
+    def test_un_dirigente_no_puede_ordenar(self):
+        c.iniciar_campeonato(self.torneo, 'LIGA', semilla=5)
+        antes = list(Partido.objects.order_by('id').values_list('equipo_local_id', 'equipo_visita_id'))
+        dirigente = User.objects.create_user("dt_orden", password="pass12345")
         RolComplejo.objects.create(usuario=dirigente, complejo=self.complejo, rol="DIR")
-        self.client.login(username="dt_horas", password="pass12345")
-        self.client.post(self.url, self.datos)
-        self.assertFalse(Partido.objects.filter(torneo=self.torneo, fecha_hora__isnull=False).exists())
+        self.client.login(username="dt_orden", password="pass12345")
+        self.client.post(self.url)
+        self.assertEqual(list(Partido.objects.order_by('id').values_list('equipo_local_id', 'equipo_visita_id')), antes)

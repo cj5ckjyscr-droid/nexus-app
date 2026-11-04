@@ -1,0 +1,27 @@
+{% comment %}Bloque del organizador: reordenar los partidos dentro de cada jornada pendiente
+para que nadie juegue siempre el primero. Parámetros: torneo y orden_jornadas_libres.{% endcomment %}
+{% if orden_jornadas_libres %}
+<section id="orden-jornadas" class="oj mb-4" aria-labelledby="oj-titulo">
+    <span class="oj-ico" aria-hidden="true"><i class="bi bi-arrow-down-up"></i></span>
+    <div class="oj-texto">
+        <h3 id="oj-titulo">Orden de los partidos en cada jornada</h3>
+        <p>Reordena los partidos de las jornadas pendientes para que ningún equipo juegue siempre el primero ni el último: todos pasan por todos los lugares. No cambia los cruces ni la localía, y el día y la hora los sigues poniendo tú con el lápiz.</p>
+        <p class="oj-nota">{% with n=orden_jornadas_libres|length %}{{ n }} jornada{{ n|pluralize }} se puede{{ n|pluralize:"n" }} ordenar: las que nadie jugó ni programó todavía. Las demás no se tocan, pero cuentan para el reparto.{% endwith %}</p>
+    </div>
+    <form method="post" action="{% url 'ordenar_jornadas_campeonato' torneo.id %}" class="oj-form"
+          onsubmit="return confirm('¿Reordenar los partidos de las jornadas pendientes?');">
+        {% csrf_token %}
+        <button type="submit" class="btn-mar verde"><i class="bi bi-arrow-down-up"></i>Ordenar jornadas</button>
+    </form>
+</section>
+<style>
+    .oj { background: #fff; border: 1px solid #CFE3D6; border-radius: 18px; padding: 16px 18px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+    .oj-ico { width: 44px; height: 44px; border-radius: 12px; background: #EEF5F0; color: #166534; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0; align-self: flex-start; }
+    .oj-texto { flex: 1 1 320px; min-width: 0; }
+    .oj h3 { font-size: 1.02rem; font-weight: 800; color: #12261B; margin: 0 0 3px; }
+    .oj-texto p { margin: 0; font-size: .86rem; color: #3A4650; line-height: 1.45; }
+    .oj-texto .oj-nota { margin-top: 5px; font-size: .78rem; color: #5B6670; }
+    .oj-form { flex: 0 0 auto; }
+    @media (max-width: 576px) { .oj-form, .oj-form .btn-mar { width: 100%; justify-content: center; } }
+</style>
+{% endif %}

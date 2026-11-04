@@ -46,7 +46,7 @@ from .models import (
 from .services.pruebas import crear_entorno_prueba, eliminar_entorno_prueba, obtener_equipo_simulado, NOMBRE_PLAN_DEMO
 from .services.google_auth import verificar_token_google, obtener_o_crear_usuario_de_google, GoogleTokenInvalido
 from .services import campeonato as motor
-from .services import horarios as motor_horarios
+from .services import orden_jornadas as motor_orden
 from .services.finanzas import registrar_movimiento
 from .imagenes import comprimir_firma
 
@@ -1485,7 +1485,7 @@ def programar_partidos(request):
         }
         if ctx_camp['es_admin_torneo']:
             ctx_camp.update(_ctx_incorporar(torneo_obj))
-            ctx_camp.update(_ctx_horarios(torneo_obj))
+            ctx_camp.update(_ctx_orden(torneo_obj))
     return render(request, 'core/programar_partidos.html', {
         'partidos': partidos, 
         'form': form, 
@@ -4312,62 +4312,37 @@ def incorporar_equipo_campeonato(request, torneo_id):
     return redirect(volver)
 
 
-def _ctx_horarios(torneo):
-    """Datos del bloque «Repartir horarios automáticamente»: la plantilla de
-    horarios que ya se viene usando, desde qué día empezar y cómo quedó el
-    reparto de horarios por equipo hasta ahora."""
+def _ctx_orden(torneo):
+    """Jornadas que todavía se pueden reordenar (nadie las jugó ni programó)."""
     if not torneo.campeonato_iniciado:
         return {}
-    por_fecha, empezadas = motor_horarios.fechas_del_campeonato(torneo)
-    pendientes = [n for n in por_fecha if n not in empezadas]
-    plantilla = motor_horarios.plantilla_sugerida(torneo) or [(5, '14:00', 'Cancha Principal'), (5, '16:00', 'Cancha Principal')]
-    inicio = motor_horarios.inicio_sugerido(torneo)
-    return {
-        'horarios_plantilla': plantilla,
-        'horarios_dias': list(enumerate(motor_horarios.DIAS)),
-        'horarios_inicio': inicio.isoformat() if inicio else '',
-        'horarios_fechas_pendientes': pendientes,
-        'horarios_max_partidos': max((len(ps) for ps in por_fecha.values()), default=0),
-        'horarios_reparto': motor_horarios.reparto_actual(torneo),
-    }
+    return {'orden_jornadas_libres': motor_orden.jornadas_reordenables(torneo)}
 
 
 @login_required
 @user_passes_test(es_organizador)
 @require_POST
-def asignar_horarios_campeonato(request, torneo_id):
-    """Reparte día, hora y cancha de las fechas que aún no empiezan de forma
-    equitativa: nadie juega más de X veces en el mismo horario y todos rotan
-    por todos los horarios. Después se puede ajustar cualquier partido a mano."""
+def ordenar_jornadas_campeonato(request, torneo_id):
+    """Reordena los partidos dentro de cada jornada pendiente para que nadie
+    juegue siempre el primer partido. No toca cruces, localía, día ni hora."""
     mi_complejo = obtener_mi_complejo(request.user)
     torneo = get_object_or_404(Torneo, id=torneo_id, complejo=mi_complejo)
-    volver = f"{reverse('programar_partidos')}?torneo={torneo.id}#horarios"
-    filas = list(zip(request.POST.getlist('dia'), request.POST.getlist('hora'), request.POST.getlist('cancha')))
+    volver = f"{reverse('programar_partidos')}?torneo={torneo.id}#orden-jornadas"
     try:
-        inicio = date.fromisoformat(request.POST.get('inicio', ''))
-    except ValueError:
-        messages.error(request, "⛔ Elige el día en que empieza la primera fecha a programar.")
-        return redirect(volver)
-    try:
-        res = motor_horarios.asignar_horarios(torneo, filas, inicio,
-                                              respetar_programadas=bool(request.POST.get('respetar')))
-    except motor_horarios.HorarioError as e:
+        res = motor_orden.reordenar_jornadas_pendientes(torneo)
+    except motor_orden.OrdenError as e:
         messages.error(request, f"⛔ {e}")
         return redirect(volver)
-    rango = f"la fecha {res['desde']}" if res['desde'] == res['hasta'] else f"las fechas {res['desde']} a {res['hasta']}"
+    js = res['jornadas']
+    rango = f"la jornada {js[0]}" if len(js) == 1 else f"{len(js)} jornadas ({js[0]} a {js[-1]})"
     registrar_cambio(request, mi_complejo, 'PARTIDO', 'EDITAR', torneo.nombre, torneo.id,
-                     detalle=f"Reparto automático de horarios: {res['partidos']} partidos de {rango} con {res['horarios']} horarios por fecha")
-    texto = f"✅ Horarios repartidos en {res['partidos']} partidos de {rango}. "
+                     detalle=f"Orden equitativo de los partidos en {rango}")
+    veces = lambda n: f"{n} {'vez' if n == 1 else 'veces'}"
+    texto = (f"✅ Partidos reordenados en {rango}. Cada equipo pasa por todos los lugares de la jornada "
+             f"y ninguno abre más de {veces(res['max_abre'])}.")
     if res['excedidos']:
-        texto += (f"Con {res['horarios']} horarios para {res['max_por_fecha']} partidos por fecha el reparto queda muy justo: "
-                  f"{len(res['excedidos'])} equipo{'s' if len(res['excedidos']) != 1 else ''} repite{'n' if len(res['excedidos']) != 1 else ''} "
-                  f"un horario {res['maximo']} veces (lo ideal es máximo {res['limite']}). Agrega un horario más y vuelve a repartir para que quede perfecto.")
-        messages.warning(request, texto)
-    else:
-        texto += f"Ningún equipo juega más de {res['limite']} {'vez' if res['limite'] == 1 else 'veces'} en el mismo horario."
-        if res['sin_horario']:
-            texto += f" {res['sin_horario']} partidos quedaron sin horario porque hay más partidos que horarios en la fecha."
-        messages.success(request, texto)
+        texto += f" ({res['excedidos']} equipo{'s' if res['excedidos'] != 1 else ''} repite{'n' if res['excedidos'] != 1 else ''} un lugar una vez más de lo ideal por lo ya jugado.)"
+    messages.success(request, texto)
     return redirect(volver)
 
 

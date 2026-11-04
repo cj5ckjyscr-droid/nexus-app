@@ -17,6 +17,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from ..models import Equipo, Llave, Partido, DetallePartido
+from .orden_jornadas import ordenar_jornadas
 
 LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 MAX_CLASIFICADOS = 32
@@ -536,7 +537,8 @@ def iniciar_campeonato(torneo, formato, *, ida_vuelta_liga=False, num_grupos=0, 
     torneo.save()
 
     if formato in ('LIGA', 'LIGA_PLAYOFF'):
-        for num, jornada in enumerate(round_robin(equipos, ida_vuelta_liga), start=1):
+        jornadas = ordenar_jornadas(round_robin(equipos, ida_vuelta_liga), semilla=semilla)
+        for num, jornada in enumerate(jornadas, start=1):
             Partido.objects.bulk_create([
                 Partido(torneo=torneo, etapa='F1', numero_fecha=num, equipo_local=a, equipo_visita=b)
                 for a, b in jornada])
@@ -547,7 +549,9 @@ def iniciar_campeonato(torneo, formato, *, ida_vuelta_liga=False, num_grupos=0, 
         grupos = armar_grupos(equipos, num_grupos, semilla, grupos_manual)
         for letra, miembros in grupos.items():
             Equipo.objects.filter(id__in=[e.id for e in miembros]).update(grupo=letra)
-            for num, jornada in enumerate(round_robin(miembros, ida_vuelta_liga), start=1):
+            jornadas = ordenar_jornadas(round_robin(miembros, ida_vuelta_liga), semilla=semilla,
+                                        segundos=3.0 / max(1, num_grupos))
+            for num, jornada in enumerate(jornadas, start=1):
                 Partido.objects.bulk_create([
                     Partido(torneo=torneo, etapa='GRP', numero_fecha=num, equipo_local=a, equipo_visita=b)
                     for a, b in jornada])
