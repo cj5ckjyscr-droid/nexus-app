@@ -12,11 +12,15 @@
                 <h2 class="fw-black m-0">{{ torneo.nombre }}</h2>
                 <div class="sub mt-1">{% if torneo.categoria %}{{ torneo.categoria.nombre }} · {% endif %}{{ n_equipos }} equipo{{ n_equipos|pluralize }} aprobado{{ n_equipos|pluralize }} participan</div>
             </div>
+            {% if torneo.es_relampago %}
+            <a href="{% url 'equipos_relampago' torneo.id %}" class="btn btn-light btn-sm rounded-pill fw-bold"><i class="bi bi-people-fill me-1"></i>Equipos del relámpago</a>
+            {% else %}
             <a href="{% url 'programar_partidos' %}?torneo={{ torneo.id }}" class="btn btn-light btn-sm rounded-pill fw-bold"><i class="bi bi-arrow-left me-1"></i>Volver al calendario</a>
+            {% endif %}
         </div>
     </div>
 
-    {% if pendientes %}
+    {% if pendientes and not torneo.es_relampago %}
     <div class="alert alert-warning"><i class="bi bi-hourglass-split me-1"></i> Hay <strong>{{ pendientes }}</strong> solicitud{{ pendientes|pluralize:"es" }} pendiente{{ pendientes|pluralize }}. Solo participan los equipos <strong>aprobados</strong>; una vez iniciado no se podrán sumar más. <a href="{% url 'gestionar_solicitudes' %}" class="fw-bold">Revisar solicitudes</a></div>
     {% endif %}
 

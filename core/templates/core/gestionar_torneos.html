@@ -74,6 +74,14 @@
     .btn-camp.empezar:hover { background: #14532D; color: #fff; }
     .btn-camp.ver { background: #EEF2EF; color: #12261B; }
     .btn-camp.ver:hover { background: #E3EAE5; color: #12261B; }
+    .btn-camp.equipos { background: #FEF3C7; color: #78350F; }
+    .btn-camp.equipos:hover { background: #FDE68A; color: #78350F; }
+    .tag.relampago { background: #FEF3C7; color: #92400E; }
+    .cupo-barra i.rayo { background: #D97706; }
+    .cupo-barra i.rayo.lleno { background: #DC2626; }
+    .btn-mar.rayo { background: #FEF3C7; color: #78350F; }
+    .btn-mar.rayo:hover { background: #FDE68A; color: #78350F; }
+    .form-tor.relampago .seccion { color: #B45309; }
 
     @media (prefers-reduced-motion: no-preference) {
         .cupo-barra i { animation: llenar .8s var(--ease-out) .4s both; }
@@ -97,14 +105,35 @@
                 <h1><small>Gestión de</small>Torneos</h1>
             </div>
             <div class="d-flex flex-column flex-sm-row gap-3 align-items-sm-end">
-                <div class="cupo" title="Torneos activos que permite tu plan">
-                    <div class="cupo-txt"><span>Cupo de tu plan</span><span><b>{{ actuales }}</b> / {{ limite }} activos</span></div>
-                    <div class="cupo-barra"><i class="{% if not puede_crear %}lleno{% endif %}" style="width: {% widthratio actuales limite 100 %}%;"></i></div>
+                <div class="d-flex flex-column gap-2">
+                    <div class="cupo" title="Torneos activos que permite tu plan">
+                        <div class="cupo-txt"><span>Cupo de tu plan</span><span><b>{{ actuales }}</b> / {{ limite }} activos</span></div>
+                        <div class="cupo-barra"><i class="{% if not puede_crear %}lleno{% endif %}" style="width: {% widthratio actuales limite 100 %}%;"></i></div>
+                    </div>
+                    {% if relampagos %}
+                    <div class="cupo" title="Relámpagos activos a la vez que te habilitó NEXUS (aparte del plan)">
+                        <div class="cupo-txt"><span><i class="bi bi-lightning-charge-fill" style="color:#D97706;"></i> Relámpagos</span><span><b>{{ relampagos.usado }}</b> / {{ relampagos.limite }} activos</span></div>
+                        <div class="cupo-barra"><i class="rayo {% if relampagos.lleno %}lleno{% endif %}" style="width: {% widthratio relampagos.usado relampagos.limite 100 %}%;"></i></div>
+                    </div>
+                    {% endif %}
                 </div>
                 {% if not editando %}
-                <button type="button" class="btn-mar verde" data-bs-toggle="collapse" data-bs-target="#panelFormulario" aria-expanded="{% if abrir_formulario %}true{% else %}false{% endif %}" aria-controls="panelFormulario" {% if not tiene_categorias or not puede_crear %}disabled{% endif %}>
-                    <i class="bi bi-plus-lg"></i>Nuevo torneo
-                </button>
+                <div class="d-flex gap-2 flex-wrap">
+                    {% if modo_relampago %}
+                    <a href="?nuevo" class="btn-mar verde {% if not tiene_categorias or not puede_crear %}disabled{% endif %}" {% if not tiene_categorias or not puede_crear %}aria-disabled="true" tabindex="-1"{% endif %}><i class="bi bi-plus-lg"></i>Nuevo torneo</a>
+                    {% else %}
+                    <button type="button" class="btn-mar verde" data-bs-toggle="collapse" data-bs-target="#panelFormulario" aria-expanded="{% if abrir_formulario %}true{% else %}false{% endif %}" aria-controls="panelFormulario" {% if not tiene_categorias or not puede_crear %}disabled{% endif %}>
+                        <i class="bi bi-plus-lg"></i>Nuevo torneo
+                    </button>
+                    {% endif %}
+                    {% if relampagos %}
+                        {% if modo_relampago %}
+                        <button type="button" class="btn-mar rayo" data-bs-toggle="collapse" data-bs-target="#panelFormulario" aria-expanded="{% if abrir_formulario %}true{% else %}false{% endif %}" aria-controls="panelFormulario" {% if not tiene_categorias or relampagos.lleno %}disabled{% endif %}><i class="bi bi-lightning-charge-fill"></i>Nuevo relámpago</button>
+                        {% else %}
+                        <a href="?nuevo=relampago" class="btn-mar rayo" {% if relampagos.lleno %}title="Ya usas tus {{ relampagos.limite }} relámpagos. Finaliza uno para crear otro."{% endif %} {% if not tiene_categorias or relampagos.lleno %}aria-disabled="true" tabindex="-1"{% endif %}><i class="bi bi-lightning-charge-fill"></i>Nuevo relámpago</a>
+                        {% endif %}
+                    {% endif %}
+                </div>
                 {% endif %}
             </div>
         </div>
@@ -119,7 +148,12 @@
         </div>
         <a href="{% url 'gestionar_categorias' %}" class="btn btn-warning fw-bold rounded-3"><i class="bi bi-plus-lg me-1"></i>Crear categoría</a>
     </div>
-    {% elif not puede_crear and not editando %}
+    {% elif modo_relampago and relampagos.lleno and not editando %}
+    <div class="aviso rojo" role="status">
+        <span class="ico"><i class="bi bi-lightning-charge-fill"></i></span>
+        <div class="txt"><strong>Ya usas tus {{ relampagos.limite }} relámpagos</strong>Finaliza un relámpago terminado (botón de archivo) para crear otro.</div>
+    </div>
+    {% elif not puede_crear and not editando and not modo_relampago %}
     <div class="aviso rojo" role="status">
         <span class="ico"><i class="bi bi-exclamation-octagon-fill"></i></span>
         <div class="txt"><strong>Llegaste al límite de tu plan</strong>Archiva un torneo terminado (botón de archivo) o mejora tu plan para crear otro.</div>
@@ -130,11 +164,13 @@
     <div class="collapse {% if abrir_formulario %}show{% endif %} mb-4" id="panelFormulario">
         <section class="bloque">
             <div class="bloque-h">
-                <h2>{% if editando %}<i class="bi bi-pencil-square" style="color: var(--cesped);"></i>Editar «{{ torneo_edit.nombre }}»{% else %}<i class="bi bi-plus-circle" style="color: var(--cesped);"></i>Nuevo torneo{% endif %}</h2>
+                <h2>{% if editando %}<i class="bi bi-pencil-square" style="color: var(--cesped);"></i>Editar «{{ torneo_edit.nombre }}»{% elif modo_relampago %}<i class="bi bi-lightning-charge-fill" style="color: #D97706;"></i>Nuevo relámpago{% else %}<i class="bi bi-plus-circle" style="color: var(--cesped);"></i>Nuevo torneo{% endif %}</h2>
                 {% if not editando %}<button type="button" class="btn-close" data-bs-toggle="collapse" data-bs-target="#panelFormulario" aria-label="Cerrar"></button>{% endif %}
             </div>
-            <form method="post" class="form-tor" novalidate>
+            <form method="post" class="form-tor {% if modo_relampago %}relampago{% endif %}" novalidate>
                 {% csrf_token %}
+                {% if modo_relampago and not editando %}<input type="hidden" name="tipo" value="relampago">{% endif %}
+                {% if modo_relampago %}<p class="ayuda mb-3" style="font-size:.86rem;"><i class="bi bi-lightning-charge-fill" style="color:#D97706;"></i> Solo inscribes equipos, sin jugadores. El fixture, la tabla y el horario funcionan igual que en un torneo, y la vocalía solo lleva el marcador.</p>{% endif %}
                 <fieldset {% if not tiene_categorias %}disabled{% endif %}>
                     <p class="seccion">Datos</p>
                     <div class="row g-3 mb-4">
@@ -156,6 +192,15 @@
                     </div>
 
                     <p class="seccion">Inscripción</p>
+                    {% if modo_relampago %}
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="lbl" for="{{ form.costo_inscripcion.id_for_label }}">{{ form.costo_inscripcion.label }}</label>
+                            {{ form.costo_inscripcion }}
+                            {% for e in form.costo_inscripcion.errors %}<div class="err">{{ e }}</div>{% empty %}<div class="ayuda">Déjalo en 0 si no cobras inscripción.</div>{% endfor %}
+                        </div>
+                    </div>
+                    {% else %}
                     <div class="row g-3 mb-4 align-items-stretch">
                         <div class="col-md-6">
                             <label class="interruptor form-switch" for="{{ form.cobro_por_jugador.id_for_label }}">
@@ -174,7 +219,9 @@
                             {% for e in form.costo_inscripcion_jugador.errors %}<div class="err">{{ e }}</div>{% endfor %}
                         </div>
                     </div>
+                    {% endif %}
 
+                    {% if not modo_relampago %}
                     <p class="seccion">Multas por tarjeta</p>
                     <div class="row g-3 mb-4">
                         <div class="col-6 col-md-3">
@@ -189,15 +236,18 @@
                         </div>
                         <div class="col-12 col-md-6 d-flex align-items-end"><div class="ayuda">Se cobran solas al equipo cuando el vocal cierra el acta.</div></div>
                     </div>
+                    {% endif %}
 
                     <p class="seccion">Estado</p>
                     <div class="row g-3">
+                        {% if not modo_relampago %}
                         <div class="col-md-6">
                             <label class="interruptor form-switch" for="{{ form.inscripcion_abierta.id_for_label }}">
                                 <span><span class="t d-block">{{ form.inscripcion_abierta.label }}</span><span class="ayuda d-block mt-0">{{ form.inscripcion_abierta.help_text }}</span></span>
                                 {{ form.inscripcion_abierta }}
                             </label>
                         </div>
+                        {% endif %}
                         <div class="col-md-6">
                             <label class="interruptor form-switch" for="{{ form.activo.id_for_label }}">
                                 <span><span class="t d-block">{{ form.activo.label }}</span><span class="ayuda d-block mt-0">{{ form.activo.help_text }}</span></span>
@@ -209,8 +259,8 @@
 
                     <div class="d-flex flex-column flex-sm-row justify-content-end gap-2 mt-4 pt-3 border-top">
                         {% if editando %}<a href="{% url 'gestionar_torneos' %}" class="btn btn-light border btn-cancelar">Cancelar</a>{% endif %}
-                        <button type="submit" class="btn-guardar" {% if not editando and not puede_crear %}disabled{% endif %}>
-                            <i class="bi bi-check2-circle me-1"></i>{% if editando %}Guardar cambios{% else %}Crear torneo{% endif %}
+                        <button type="submit" class="btn-guardar" {% if not editando and modo_relampago and relampagos.lleno %}disabled{% elif not editando and not modo_relampago and not puede_crear %}disabled{% endif %}>
+                            <i class="bi bi-check2-circle me-1"></i>{% if editando %}Guardar cambios{% elif modo_relampago %}Crear relámpago{% else %}Crear torneo{% endif %}
                         </button>
                     </div>
                 </fieldset>
@@ -229,19 +279,27 @@
                 <div class="t-fila {% if not t.activo %}archivado{% endif %}" style="--i: {{ forloop.counter0 }};">
                     <div style="min-width: 0;">
                         <div class="t-tags">
+                            {% if t.es_relampago %}<span class="tag relampago"><i class="bi bi-lightning-charge-fill me-1"></i>Relámpago</span>{% endif %}
                             {% if t.activo %}<span class="tag curso">En curso</span>{% else %}<span class="tag archivo">Archivado</span>{% endif %}
-                            {% if t.inscripcion_abierta %}<span class="tag abiertas">Inscripciones abiertas</span>{% else %}<span class="tag cerradas">Inscripciones cerradas</span>{% endif %}
+                            {% if t.es_relampago %}{% elif t.inscripcion_abierta %}<span class="tag abiertas">Inscripciones abiertas</span>{% else %}<span class="tag cerradas">Inscripciones cerradas</span>{% endif %}
                             <span class="tag fecha"><i class="bi bi-calendar3 me-1"></i>{{ t.fecha_inicio|date:"d M Y" }}</span>
                             {% if not t.categoria %}<span class="tag" style="background:#FEF3C7;color:#92400E;">Asígnale una categoría</span>{% endif %}
                         </div>
                         <h3 class="t-nombre">{{ t.nombre }}</h3>
                         <div class="t-costos">
-                            <span class="costo">{% if t.cobro_por_jugador %}Inscripción por jugador <b>${{ t.costo_inscripcion_jugador }}</b>{% else %}Inscripción <b>${{ t.costo_inscripcion }}</b>{% endif %}</span>
+                            <span class="costo">{% if t.cobro_por_jugador and not t.es_relampago %}Inscripción por jugador <b>${{ t.costo_inscripcion_jugador }}</b>{% else %}Inscripción <b>${{ t.costo_inscripcion }}</b>{% endif %}</span>
+                            {% if t.es_relampago %}
+                            <span class="costo">Equipos <b>{{ t.equipos.count }}</b></span>
+                            {% else %}
                             <span class="costo"><span class="multa-ico" style="background:#EAB308"></span>Amarilla <b>${{ t.costo_amarilla }}</b></span>
                             <span class="costo"><span class="multa-ico" style="background:#DC2626"></span>Roja <b>${{ t.costo_roja }}</b></span>
+                            {% endif %}
                         </div>
                     </div>
                     <div class="t-acciones">
+                        {% if t.es_relampago %}
+                            <a href="{% url 'equipos_relampago' t.id %}" class="btn-camp equipos" title="Inscribir y editar equipos"><i class="bi bi-people-fill"></i>Equipos</a>
+                        {% endif %}
                         {% if t.activo and not t.formato %}
                             <a href="{% url 'iniciar_campeonato' t.id %}" class="btn-camp empezar" title="Elegir modalidad y generar fixture"><i class="bi bi-play-fill"></i>Empezar</a>
                         {% elif t.formato and t.formato != 'CLASICO' %}
@@ -287,10 +345,11 @@
         const sw = document.getElementById('{{ form.cobro_por_jugador.id_for_label }}');
         const equipo = document.getElementById('campo-por-equipo');
         const jugador = document.getElementById('campo-por-jugador');
-        if (!sw) return;
-        const pintar = () => { equipo.hidden = sw.checked; jugador.hidden = !sw.checked; };
-        sw.addEventListener('change', pintar);
-        pintar();
+        if (sw) {
+            const pintar = () => { equipo.hidden = sw.checked; jugador.hidden = !sw.checked; };
+            sw.addEventListener('change', pintar);
+            pintar();
+        }
         // Marca en rojo los campos con error
         document.querySelectorAll('.form-tor .err').forEach(e => {
             const campo = e.parentElement.querySelector('.form-control, .form-select');

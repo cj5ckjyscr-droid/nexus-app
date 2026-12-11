@@ -17,3 +17,6 @@ media/
 # Impeccable (cache local del detector)
 .impeccable/hook.cache.json
 .impeccable/config.local.json
+
+# Videos promocionales (material local, no se sube)
+videos-tiktok/

@@ -1,0 +1,12 @@
+{% load nexus_extras %}
+{# Un equipo en la hoja de marcador del relámpago: escudo, nombre y goles con + / −. #}
+<div class="hm-eq">
+    {% if eq.escudo %}<img src="{{ eq.escudo.url }}" alt="" class="escudo">{% else %}<span class="escudo escudo-ini">{{ eq.nombre|iniciales }}</span>{% endif %}
+    <div class="nom">{{ eq.nombre }}</div>
+    <div class="lado">{{ lado_txt }}</div>
+    <div class="hm-goles">
+        <button type="button" class="hm-btn" data-paso="-1" data-campo="{{ campo }}" aria-label="Quitar gol a {{ eq.nombre }}" {% if cerrado and not es_admin or partido.estado == 'WO' %}disabled{% endif %}><i class="bi bi-dash"></i></button>
+        <input type="number" name="{{ campo }}" id="{{ campo }}" inputmode="numeric" min="0" max="99" value="{{ valor }}" aria-label="Goles de {{ eq.nombre }}" {% if cerrado and not es_admin or partido.estado == 'WO' %}readonly{% endif %}>
+        <button type="button" class="hm-btn mas" data-paso="1" data-campo="{{ campo }}" aria-label="Sumar gol a {{ eq.nombre }}" {% if cerrado and not es_admin or partido.estado == 'WO' %}disabled{% endif %}><i class="bi bi-plus"></i></button>
+    </div>
+</div>

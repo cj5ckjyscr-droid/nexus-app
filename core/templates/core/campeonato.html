@@ -20,6 +20,7 @@
             {% if es_admin and torneo.formato %}
             <div class="d-flex flex-wrap gap-2">
                 <a href="{% url 'programar_partidos' %}?torneo={{ torneo.id }}" class="btn btn-light btn-sm rounded-pill fw-bold"><i class="bi bi-calendar-event me-1"></i>Programar fechas</a>
+                {% if torneo.es_relampago %}<a href="{% url 'equipos_relampago' torneo.id %}" class="btn btn-light btn-sm rounded-pill fw-bold"><i class="bi bi-lightning-charge-fill me-1"></i>Equipos</a>{% endif %}
                 {% if puede_cerrar_fase %}
                 <a href="{% url 'cerrar_fase_regular' torneo.id %}" class="btn btn-warning btn-sm rounded-pill fw-bold"><i class="bi bi-skip-forward-fill me-1"></i>{% if torneo.formato == 'LIGA' %}Cerrar liga{% else %}Pasar a la siguiente fase{% endif %}</a>
                 {% endif %}

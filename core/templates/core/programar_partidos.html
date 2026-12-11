@@ -438,7 +438,13 @@
                                                     <!-- FOOTER (BOTONES) -->
                                                     <div class="imc-footer">
                                                         <div class="d-flex gap-2 flex-grow-1">
-                                                            {% if p.estado == 'JUG' or p.estado == 'WO' %}
+                                                            {% if torneo.es_relampago %}
+                                                                {% if p.estado == 'JUG' or p.estado == 'WO' %}
+                                                                <a href="{% url 'vocalia_relampago' p.id %}" class="btn-action-ios view"><i class="bi bi-eye-fill fs-6"></i> Marcador</a>
+                                                                {% else %}
+                                                                <a href="{% url 'vocalia_relampago' p.id %}" class="btn-action-ios start"><i class="bi bi-lightning-charge-fill fs-6"></i> Marcador</a>
+                                                                {% endif %}
+                                                            {% elif p.estado == 'JUG' or p.estado == 'WO' %}
                                                                 <a href="{% url 'generar_acta_pdf' p.id %}" target="_blank" class="btn-action-ios pdf"><i class="bi bi-file-earmark-pdf-fill fs-6"></i> Acta</a>
                                                                 <a href="{% url 'gestionar_vocalia' p.id %}" class="btn-action-ios view"><i class="bi bi-eye-fill fs-6"></i> Resumen</a>
                                                             {% elif p.estado == 'ACTA' %}

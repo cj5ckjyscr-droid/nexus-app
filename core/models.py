@@ -99,6 +99,15 @@ class ComplejoDeportivo(models.Model):
     es_demo = models.BooleanField(default=False, verbose_name="Es entorno de prueba (demo)")
     fecha_asignacion_prueba = models.DateTimeField(null=True, blank=True, verbose_name="Fecha de asignación del Rol de Prueba")
 
+    # ⚡ Campeonato relámpago: lo habilita el súper administrador por cancha.
+    # Su cupo es aparte del plan y cuenta los relámpagos activos a la vez.
+    relampago_habilitado = models.BooleanField(default=False, verbose_name="Tiene Campeonato Relámpago")
+    max_relampagos = models.PositiveIntegerField(default=0, verbose_name="Relámpagos activos a la vez")
+
+    @property
+    def puede_relampago(self):
+        return self.relampago_habilitado and self.max_relampagos > 0
+
     def esta_al_dia(self):
         if not self.activo:
             return False
@@ -295,6 +304,9 @@ class Torneo(models.Model):
     semilla_sorteo = models.PositiveIntegerField(null=True, blank=True)
     campeonato_iniciado_en = models.DateTimeField(null=True, blank=True)
     fase_regular_cerrada = models.BooleanField(default=False)
+    # ⚡ Relámpago: solo equipos (sin jugadores ni dirigentes) y una vocalía
+    # que solo lleva el marcador. Se fija al crearlo y no cambia.
+    es_relampago = models.BooleanField(default=False, verbose_name="Campeonato relámpago")
 
     def __str__(self):
         return f"{self.nombre} ({self.complejo.nombre if self.complejo else ''})"
@@ -318,7 +330,8 @@ class Torneo(models.Model):
 # =====================================================
 class Equipo(models.Model):
     torneo = models.ForeignKey(Torneo, on_delete=models.CASCADE, related_name='equipos')
-    dirigente = models.ForeignKey(User, on_delete=models.CASCADE, related_name='equipo_dirigido')
+    # Los equipos de un campeonato relámpago no tienen dirigente.
+    dirigente = models.ForeignKey(User, on_delete=models.CASCADE, related_name='equipo_dirigido', null=True, blank=True)
     nombre = models.CharField(max_length=100)
     escudo = models.ImageField(upload_to='escudos/', null=True, blank=True)
     telefono_contacto = models.CharField(max_length=15, blank=True, null=True, verbose_name="Celular de Contacto")

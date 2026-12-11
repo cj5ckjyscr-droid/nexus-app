@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.urls import path, include
-from core import views
+from core import views, views_relampago
 from django.contrib.auth import views as auth_views
 from django.conf import settings
 from django.conf.urls.static import static
@@ -31,6 +31,9 @@ urlpatterns = [
     path('torneos/editar/<int:torneo_id>/', views.editar_torneo, name='editar_torneo'),
     path('torneos/eliminar/<int:torneo_id>/', views.eliminar_torneo, name='eliminar_torneo'),
     path('torneos/estado/<int:torneo_id>/', views.cambiar_estado_torneo, name='cambiar_estado_torneo'),
+    path('relampago/<int:torneo_id>/equipos/', views_relampago.equipos_relampago, name='equipos_relampago'),
+    path('relampago/equipo/<int:equipo_id>/eliminar/', views_relampago.eliminar_equipo_relampago, name='eliminar_equipo_relampago'),
+    path('relampago/partido/<int:partido_id>/', views_relampago.vocalia_relampago, name='vocalia_relampago'),
     
     path('categorias/', views.gestionar_categorias, name='gestionar_categorias'),
     path('categorias/editar/<int:categoria_id>/', views.editar_categoria, name='editar_categoria'),

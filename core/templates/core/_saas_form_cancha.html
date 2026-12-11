@@ -16,9 +16,27 @@
             {% include 'core/_saas_campo.html' with campo=form.fecha_vencimiento %}
             {% include 'core/_saas_campo.html' with campo=form.activo %}
         </div>
+        <p class="s-seccion mt-4">Campeonato Relámpago</p>
+        <div class="d-flex flex-column gap-3">
+            {% include 'core/_saas_campo.html' with campo=form.relampago_habilitado %}
+            <div id="campo-max-relampagos">{% include 'core/_saas_campo.html' with campo=form.max_relampagos %}</div>
+        </div>
     </div>
 </div>
 <script>
+    // El cupo de relámpagos solo se edita si la cancha tiene la modalidad.
+    (function () {
+        const sw = document.getElementById('{{ form.relampago_habilitado.id_for_label }}');
+        const caja = document.getElementById('campo-max-relampagos');
+        const num = document.getElementById('{{ form.max_relampagos.id_for_label }}');
+        if (!sw || !caja) return;
+        const pintar = () => {
+            caja.hidden = !sw.checked;
+            if (sw.checked && num && (!num.value || num.value === '0')) num.value = 1;
+        };
+        sw.addEventListener('change', pintar);
+        pintar();
+    })();
     // Al crear, el slug se arma solo a partir del nombre (se puede corregir a mano).
     (function () {
         const nombre = document.getElementById('{{ form.nombre.id_for_label }}');

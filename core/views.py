@@ -267,7 +267,7 @@ def uso_plan(complejo):
     plan = complejo.plan
     lim_torneos = plan.max_torneos if plan else 1
     lim_jugadores = plan.max_jugadores if plan else 1
-    torneos = Torneo.objects.filter(complejo=complejo, activo=True).count()
+    torneos = Torneo.objects.filter(complejo=complejo, activo=True, es_relampago=False).count()
     jugadores = Jugador.objects.filter(equipo__torneo__complejo=complejo).count()
 
     def medida(usado, limite):
@@ -275,7 +275,23 @@ def uso_plan(complejo):
         return {'usado': usado, 'limite': limite, 'pct': pct, 'lleno': usado >= limite,
                 'cerca': not usado >= limite and pct >= 85, 'quedan': max(0, limite - usado)}
     return {'plan': plan, 'torneos': medida(torneos, lim_torneos), 'jugadores': medida(jugadores, lim_jugadores),
-            'categorias_por_torneo': plan.max_categorias_por_torneo if plan else 1}
+            'categorias_por_torneo': plan.max_categorias_por_torneo if plan else 1,
+            'relampagos': cupo_relampagos(complejo)}
+
+
+def cupo_relampagos(complejo):
+    """Cupo de campeonatos relámpago de la cancha (aparte del plan): cuántos
+    tiene activos y cuántos le permite el súper administrador a la vez.
+    None si la cancha no tiene la modalidad."""
+    if not complejo or not complejo.puede_relampago:
+        return None
+    activos = Torneo.objects.filter(complejo=complejo, activo=True, es_relampago=True).count()
+    limite = complejo.max_relampagos
+    return {'usado': activos, 'limite': limite, 'lleno': activos >= limite, 'quedan': max(0, limite - activos)}
+
+
+def _torneos_normales_activos(complejo):
+    return Torneo.objects.filter(complejo=complejo, activo=True, es_relampago=False).count()
 
 
 def obtener_rol_principal(user):
@@ -568,7 +584,8 @@ def gestionar_usuarios(request):
 def _contexto_torneos(request, mi_complejo, form, torneo_edit=None, abrir=False):
     """Contexto común de la pantalla de torneos (crear y editar)."""
     limite_torneos = mi_complejo.plan.max_torneos if mi_complejo.plan else 1
-    activos = Torneo.objects.filter(complejo=mi_complejo, activo=True).count()
+    activos = _torneos_normales_activos(mi_complejo)
+    relampagos = cupo_relampagos(mi_complejo)
     torneos_list = Torneo.objects.filter(complejo=mi_complejo).select_related('categoria').order_by('categoria__nombre', '-fecha_inicio')
     paginator = Paginator(torneos_list, 10)
     try:
@@ -583,6 +600,7 @@ def _contexto_torneos(request, mi_complejo, form, torneo_edit=None, abrir=False)
         'tiene_categorias': Categoria.objects.filter(complejo=mi_complejo).exists(),
         'editando': torneo_edit is not None, 'torneo_edit': torneo_edit,
         'abrir_formulario': abrir or torneo_edit is not None,
+        'relampagos': relampagos, 'modo_relampago': getattr(form, 'relampago', False),
     }
 
 
@@ -591,30 +609,42 @@ def _contexto_torneos(request, mi_complejo, form, torneo_edit=None, abrir=False)
 def gestionar_torneos(request):
     mi_complejo = obtener_mi_complejo(request.user)
     limite_torneos = mi_complejo.plan.max_torneos if mi_complejo.plan else 1
-    puede_crear = Torneo.objects.filter(complejo=mi_complejo, activo=True).count() < limite_torneos
+    puede_crear = _torneos_normales_activos(mi_complejo) < limite_torneos
+    relampagos = cupo_relampagos(mi_complejo)
 
     if request.method == 'POST':
-        if not puede_crear:
+        relampago = request.POST.get('tipo') == 'relampago'
+        if relampago and relampagos is None:
+            messages.error(request, "⛔ Tu cancha no tiene habilitado el Campeonato Relámpago. Pídeselo al soporte de NEXUS.")
+            return redirect('gestionar_torneos')
+        if relampago and relampagos['lleno']:
+            messages.error(request, f"⛔ Ya tienes {relampagos['limite']} relámpago(s) activo(s), que es tu cupo. Finaliza uno para crear otro.")
+            return redirect('gestionar_torneos')
+        if not relampago and not puede_crear:
             messages.error(request, f"⛔ Límite alcanzado: Tu plan solo permite {limite_torneos} torneos activos simultáneamente. Finaliza uno viejo o mejora tu plan.")
             return redirect('gestionar_torneos')
         if not Categoria.objects.filter(complejo=mi_complejo).exists():
             messages.error(request, "⛔ Primero crea una categoría: todo torneo pertenece a una categoría.")
             return redirect('gestionar_categorias')
 
-        form = TorneoForm(request.POST, complejo=mi_complejo)
+        form = TorneoForm(request.POST, complejo=mi_complejo, relampago=relampago)
         if form.is_valid():
             t = form.save(commit=False)
             t.organizador = mi_complejo.organizador if request.user.is_superuser else request.user
             t.complejo = mi_complejo
             t.save()
             registrar_cambio(request, mi_complejo, 'TORNEO', 'CREAR', t.nombre, t.id,
-                             detalle=f"Categoría {t.categoria.nombre}" if t.categoria_id else '')
+                             detalle=("Relámpago, " if t.es_relampago else '') + (f"Categoría {t.categoria.nombre}" if t.categoria_id else ''))
+            if t.es_relampago:
+                messages.success(request, f'⚡ Relámpago "{t.nombre}" creado. Ahora inscribe los equipos.')
+                return redirect('equipos_relampago', torneo_id=t.id)
             messages.success(request, f'✅ Torneo "{t.nombre}" creado.')
             return redirect('gestionar_torneos')
         messages.error(request, "❌ Revisa los campos marcados en el formulario.")
         return render(request, 'core/gestionar_torneos.html', _contexto_torneos(request, mi_complejo, form, abrir=True))
 
-    form = TorneoForm(complejo=mi_complejo)
+    relampago = request.GET.get('nuevo') == 'relampago' and relampagos is not None
+    form = TorneoForm(complejo=mi_complejo, relampago=relampago)
     return render(request, 'core/gestionar_torneos.html',
                   _contexto_torneos(request, mi_complejo, form, abrir='nuevo' in request.GET))
 
@@ -624,7 +654,16 @@ def editar_torneo(request, torneo_id):
     mi_complejo = obtener_mi_complejo(request.user)
     torneo = get_object_or_404(Torneo, id=torneo_id, complejo=mi_complejo)
     if request.method == 'POST':
+        estaba_activo = torneo.activo
         form = TorneoForm(request.POST, instance=torneo, complejo=mi_complejo)
+        if form.is_valid() and form.cleaned_data.get('activo') and not estaba_activo:
+            if torneo.es_relampago:
+                cupo = cupo_relampagos(mi_complejo)
+                sin_cupo = cupo is None or cupo['lleno']
+            else:
+                sin_cupo = _torneos_normales_activos(mi_complejo) >= (mi_complejo.plan.max_torneos if mi_complejo.plan else 1)
+            if sin_cupo:
+                form.add_error('activo', 'No hay cupo libre para reactivarlo. Finaliza otro primero.')
         if form.is_valid():
             cambios = cambios_de_form(form)
             form.save()
@@ -668,8 +707,10 @@ def cambiar_estado_torneo(request, torneo_id):
         messages.success(request, f"El torneo '{torneo.nombre}' ha sido FINALIZADO y movido al historial.")
     else:
         limite_torneos = mi_complejo.plan.max_torneos if mi_complejo.plan else 1
-        torneos_activos_count = Torneo.objects.filter(complejo=mi_complejo, activo=True).count()
-        if torneos_activos_count >= limite_torneos:
+        relampagos = cupo_relampagos(mi_complejo)
+        if torneo.es_relampago and (relampagos is None or relampagos['lleno']):
+            messages.error(request, "⛔ No puedes reabrir este relámpago: tu cancha no tiene cupo de relámpagos libre.")
+        elif not torneo.es_relampago and _torneos_normales_activos(mi_complejo) >= limite_torneos:
             messages.error(request, f"⛔ Límite alcanzado: Tu plan solo permite {limite_torneos} torneos activos simultáneamente. Finaliza uno viejo o mejora tu plan.")
         else:
             torneo.activo = True
@@ -727,7 +768,8 @@ def gestionar_equipos(request):
             nuevo_equipo = form.save()
             # 🔥 El dirigente pasa a rol DIR en esta cancha (si era FAN), sin
             # bajarle el rol si ya era Vocal/Staff.
-            asegurar_rol_dirigente(nuevo_equipo.dirigente, mi_complejo)
+            if nuevo_equipo.dirigente_id:
+                asegurar_rol_dirigente(nuevo_equipo.dirigente, mi_complejo)
             if not nuevo_equipo.torneo.cobro_por_jugador:
                 costo_inscripcion = getattr(nuevo_equipo.torneo, 'costo_inscripcion', Decimal('0.00'))
                 Sancion.objects.create(
@@ -781,7 +823,8 @@ def editar_equipo(request, equipo_id):
             form.save()
             if cambios:
                 registrar_cambio(request, mi_complejo, 'EQUIPO', 'EDITAR', equipo.nombre, equipo.id, cambios)
-            asegurar_rol_dirigente(equipo.dirigente, mi_complejo)
+            if equipo.dirigente_id:
+                asegurar_rol_dirigente(equipo.dirigente, mi_complejo)
             messages.success(request, 'Equipo actualizado correctamente.')
             return redirect('gestionar_equipos')
     else:
@@ -936,10 +979,10 @@ def gestionar_jugadores(request):
 
     elif rol_principal == 'ORG':
         mi_complejo = obtener_mi_complejo(request.user)
-        equipos_activos = Equipo.objects.filter(torneo__complejo=mi_complejo, torneo__activo=True).exclude(
+        equipos_activos = Equipo.objects.filter(torneo__complejo=mi_complejo, torneo__activo=True, torneo__es_relampago=False).exclude(
             estado_inscripcion='RECHAZADO').order_by('torneo__categoria__nombre', 'torneo__nombre', 'nombre')
         equipo_id = request.GET.get('equipo')
-        mi_equipo = Equipo.objects.filter(id=equipo_id, torneo__complejo=mi_complejo).first() if equipo_id else equipos_activos.first()
+        mi_equipo = Equipo.objects.filter(id=equipo_id, torneo__complejo=mi_complejo, torneo__es_relampago=False).first() if equipo_id else equipos_activos.first()
             
         if mi_equipo:
             jugadores = Jugador.objects.filter(equipo=mi_equipo).order_by('dorsal')
@@ -1065,7 +1108,7 @@ def editar_jugador(request, jugador_id):
         messages.error(request, "Acceso denegado. Este jugador pertenece a otro complejo.")
         return redirect('dashboard')
 
-    equipos_activos = Equipo.objects.filter(torneo__complejo=mi_complejo, torneo__activo=True).exclude(
+    equipos_activos = Equipo.objects.filter(torneo__complejo=mi_complejo, torneo__activo=True, torneo__es_relampago=False).exclude(
         estado_inscripcion='RECHAZADO').order_by('torneo__categoria__nombre', 'torneo__nombre', 'nombre')
     if request.method == 'POST':
         form = JugadorForm(request.POST, request.FILES, instance=jugador, es_admin=True)
@@ -1229,13 +1272,15 @@ def sancionar_equipo(request, equipo_id):
             registrar_cambio(request, mi_complejo, 'EQUIPO', 'SANCION', equipo.nombre, equipo.id, cambios,
                              'Equipo a lista negra' if equipo.sancionado_hasta else 'Sanción levantada')
             if equipo.sancionado_hasta:
-                equipo.dirigente.perfil.sancionado_hasta = equipo.sancionado_hasta
-                equipo.dirigente.perfil.save()
+                if equipo.dirigente_id:
+                    equipo.dirigente.perfil.sancionado_hasta = equipo.sancionado_hasta
+                    equipo.dirigente.perfil.save()
                 Jugador.objects.filter(equipo=equipo).update(sancionado_hasta=equipo.sancionado_hasta)
                 messages.error(request, f'🚨 EQUIPO SANCIONADO: {equipo.nombre} ha sido ingresado a la Lista Negra hasta {equipo.sancionado_hasta}.')
             else:
-                equipo.dirigente.perfil.sancionado_hasta = None
-                equipo.dirigente.perfil.save()
+                if equipo.dirigente_id:
+                    equipo.dirigente.perfil.sancionado_hasta = None
+                    equipo.dirigente.perfil.save()
                 Jugador.objects.filter(equipo=equipo).update(sancionado_hasta=None)
                 messages.success(request, f'✅ Sanción levantada para {equipo.nombre}. Todos los jugadores han sido liberados.')
             return redirect('gestionar_equipos')
@@ -1855,6 +1900,8 @@ def registrar_resultado(request, partido_id):
 def gestionar_vocalia(request, partido_id):
     partido = get_object_or_404(Partido.objects.select_related('torneo', 'torneo__complejo', 'equipo_local', 'equipo_visita'), id=partido_id)
     if not verificar_acceso_partido(request.user, partido): return redirect('dashboard')
+    if partido.torneo.es_relampago:
+        return redirect('vocalia_relampago', partido_id=partido.id)
 
     def jugadores_con_conteo(equipo):
         return Jugador.objects.filter(equipo=equipo).annotate(
@@ -2755,7 +2802,7 @@ def ver_torneos_activos(request):
 def solicitar_inscripcion(request, torneo_id):
     torneo = get_object_or_404(Torneo, id=torneo_id, activo=True, complejo__activo=True)
     
-    if not torneo.inscripcion_abierta or torneo.campeonato_iniciado:
+    if torneo.es_relampago or not torneo.inscripcion_abierta or torneo.campeonato_iniciado:
         messages.error(request, f'Lo sentimos, las inscripciones para el torneo {torneo.nombre} ya están cerradas.')
         return redirect('ver_torneos_activos')
     
@@ -4859,7 +4906,7 @@ def _con_uso(qs):
     from django.db.models.functions import Coalesce
     jugadores = (Jugador.objects.filter(equipo__torneo__complejo=OuterRef('pk')).order_by()
                  .values('equipo__torneo__complejo').annotate(n=Count('id')).values('n'))
-    torneos = (Torneo.objects.filter(complejo=OuterRef('pk'), activo=True).order_by()
+    torneos = (Torneo.objects.filter(complejo=OuterRef('pk'), activo=True, es_relampago=False).order_by()
                .values('complejo').annotate(n=Count('id')).values('n'))
     return qs.annotate(
         num_jugadores=Coalesce(Subquery(jugadores, output_field=IntegerField()), 0),

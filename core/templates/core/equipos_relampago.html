@@ -1,0 +1,175 @@
+{% extends 'core/base.html' %}
+{% load nexus_extras %}
+
+{% block title %}Equipos · {{ torneo.nombre }} | NEXUS SPORTOPS{% endblock %}
+
+{% block extra_css %}
+<style>
+    .rl { max-width: 1120px; margin: 0 auto; padding-bottom: 3rem; }
+    .rl .rayo { color: #B45309; }
+    .rl-chip { display: inline-flex; align-items: center; gap: .35rem; background: #FEF3C7; color: #92400E; border-radius: 999px; padding: .4rem .85rem; font-size: .78rem; font-weight: 800; line-height: 1.4; }
+    .rl-cuenta { font-family: var(--cond); font-weight: 800; font-size: 2.6rem; line-height: .9; color: var(--tinta); font-variant-numeric: tabular-nums; }
+    .rl-cuenta small { display: block; font-family: 'Inter', sans-serif; font-size: .78rem; font-weight: 700; color: var(--suave); }
+
+    .rl-form { padding: 0 1.15rem 1.15rem; }
+    .rl-form label { display: block; font-size: .8rem; font-weight: 800; color: var(--tinta); margin-bottom: .35rem; }
+    .rl-form textarea { min-height: 190px; resize: vertical; line-height: 1.7; font-weight: 600; }
+    .rl-form .form-control { border-radius: 12px; border-color: #CBD5E1; padding: .65rem .85rem; }
+    .rl-form .form-control:focus { border-color: #5E9C75; box-shadow: 0 0 0 4px rgba(22,101,52,.12); }
+    .rl-form .ayuda { color: var(--suave); font-size: .78rem; margin-top: .35rem; }
+    .rl-form .errorlist { list-style: none; padding: 0; margin: .3rem 0 0; color: #B91C1C; font-size: .8rem; font-weight: 700; }
+    .rl-otro { border-top: 1px solid var(--separador); }
+    .rl-otro summary { list-style: none; cursor: pointer; padding: .9rem 1.15rem; font-weight: 700; font-size: .9rem; color: var(--cesped); display: flex; align-items: center; gap: .45rem; }
+    .rl-otro summary::-webkit-details-marker { display: none; }
+    .rl-otro[open] summary i.bi-chevron-down { transform: rotate(180deg); }
+    .rl-otro summary i.bi-chevron-down { transition: transform .2s var(--ios-ease); margin-left: auto; }
+    .rl-editar { background: #FFFBEB; border-color: #FCD34D; }
+
+    .rl-lista { list-style: none; margin: 0; padding: 0; }
+    .rl-eq { display: flex; align-items: center; gap: .75rem; padding: .7rem 1.15rem; border-top: 1px solid var(--separador); }
+    .rl-eq:first-child { border-top: 0; }
+    .rl-eq .escudo { width: 38px; height: 38px; }
+    .rl-eq .nombre { font-weight: 700; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rl-eq .estado { font-size: .75rem; font-weight: 700; color: var(--suave); display: block; }
+    .rl-eq .estado.pend { color: #B45309; }
+    .rl-ico { width: 36px; height: 36px; border-radius: 10px; display: inline-grid; place-items: center; border: 1px solid var(--borde); background: #fff; color: var(--tinta); text-decoration: none; flex-shrink: 0; }
+    .rl-ico:hover { border-color: #9CC7AB; color: #166534; background: #F6FAF7; }
+    .rl-ico.peligro:hover { border-color: #DC2626; color: #DC2626; background: #FEF2F2; }
+    .rl-ico[aria-disabled="true"] { opacity: .35; pointer-events: none; }
+
+    .rl-aviso { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; border-radius: 16px; padding: .9rem 1.05rem; margin-bottom: 1.1rem; background: #FFFBEB; border: 1px solid #FCD34D; color: #78350F; font-size: .9rem; }
+    .rl-aviso .txt { flex: 1; min-width: 220px; }
+    @media (max-width: 576px) { .rl .acciones .btn-mar { flex: 1; justify-content: center; } }
+</style>
+{% endblock %}
+
+{% block contenido %}
+<div class="rl dp">
+    <header class="marcador">
+        <div class="d-flex flex-column flex-md-row gap-3 justify-content-between align-items-md-end">
+            <div>
+                <div class="marcador-meta">
+                    <span class="rl-chip"><i class="bi bi-lightning-charge-fill"></i>Relámpago</span>
+                    {% if torneo.categoria %}<span><i class="bi bi-tag-fill"></i>{{ torneo.categoria.nombre }}</span>{% endif %}
+                    <span><i class="bi bi-calendar3"></i>{{ torneo.fecha_inicio|date:"d M Y" }}</span>
+                </div>
+                <h1><small>Equipos de</small>{{ torneo.nombre }}</h1>
+            </div>
+            <div class="d-flex align-items-end gap-3 flex-wrap">
+                <div class="rl-cuenta">{{ aprobados }}<small>equipo{{ aprobados|pluralize }} listo{{ aprobados|pluralize }}</small></div>
+                <div class="acciones">
+                    <a href="{% url 'gestionar_torneos' %}" class="btn-mar"><i class="bi bi-chevron-left"></i>Torneos</a>
+                    {% if torneo.campeonato_iniciado %}
+                        <a href="{% url 'ver_campeonato' torneo.id %}" class="btn-mar verde"><i class="bi bi-diagram-3"></i>Campeonato</a>
+                    {% elif aprobados >= 2 and torneo.activo %}
+                        <a href="{% url 'iniciar_campeonato' torneo.id %}" class="btn-mar verde"><i class="bi bi-play-fill"></i>Armar fixture</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </header>
+
+    {% if not torneo.activo %}
+    <div class="rl-aviso"><i class="bi bi-archive-fill fs-5"></i><div class="txt"><strong>Relámpago finalizado.</strong> Los equipos quedan de consulta. Reábrelo desde Torneos si necesitas cambiar algo.</div></div>
+    {% elif torneo.campeonato_iniciado and pendientes %}
+    <div class="rl-aviso"><i class="bi bi-plus-circle-fill fs-5"></i>
+        <div class="txt"><strong>{{ pendientes }} equipo{{ pendientes|pluralize }} sin fixture.</strong> El campeonato ya empezó: súmalo{{ pendientes|pluralize }} sin perder lo jugado.</div>
+        <a href="{{ url_incorporar }}" class="btn-mar verde">Incorporar al fixture</a>
+    </div>
+    {% elif torneo.campeonato_iniciado %}
+    <div class="rl-aviso"><i class="bi bi-info-circle-fill fs-5"></i><div class="txt">El fixture ya está armado. Si inscribes otro equipo, después lo sumas desde «Incorporar equipo».</div></div>
+    {% endif %}
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            {% if editando %}
+            <section class="bloque rl-editar">
+                <div class="bloque-h"><h2><i class="bi bi-pencil-square rayo"></i>Editar equipo</h2></div>
+                <form method="post" enctype="multipart/form-data" class="rl-form" novalidate>
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="{{ form.nombre.id_for_label }}">{{ form.nombre.label }}</label>
+                        {{ form.nombre }}{{ form.nombre.errors }}
+                    </div>
+                    <div class="mb-3">
+                        <label for="{{ form.escudo.id_for_label }}">{{ form.escudo.label }}</label>
+                        {% if editando.escudo %}<div class="d-flex align-items-center gap-2 mb-2"><img src="{{ editando.escudo.url }}" alt="" class="escudo"><span class="ayuda m-0">Sube otro solo si quieres cambiarlo.</span></div>{% endif %}
+                        {{ form.escudo }}{{ form.escudo.errors }}
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'equipos_relampago' torneo.id %}" class="btn-mar">Cancelar</a>
+                        <button type="submit" class="btn-mar verde flex-grow-1 justify-content-center"><i class="bi bi-check2"></i>Guardar</button>
+                    </div>
+                </form>
+            </section>
+            {% else %}
+            <section class="bloque">
+                <div class="bloque-h"><h2><i class="bi bi-lightning-charge-fill rayo"></i>Inscribir equipos</h2></div>
+                <form method="post" class="rl-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="lote">
+                    <fieldset {% if not torneo.activo %}disabled{% endif %}>
+                        <label for="nombres">Nombres, uno por línea</label>
+                        <textarea name="nombres" id="nombres" class="form-control" placeholder="Barrio La Floresta&#10;Deportivo Los Pinos&#10;Juventud San Roque" autofocus></textarea>
+                        <div class="ayuda">Puedes pegar la lista completa del grupo de WhatsApp. Los repetidos se saltan solos.</div>
+                        <button type="submit" class="btn-mar verde w-100 justify-content-center mt-3"><i class="bi bi-plus-lg"></i>Inscribir</button>
+                    </fieldset>
+                </form>
+                <details class="rl-otro" {% if form.errors %}open{% endif %}>
+                    <summary><i class="bi bi-shield-fill"></i>Inscribir uno con escudo<i class="bi bi-chevron-down"></i></summary>
+                    <form method="post" enctype="multipart/form-data" class="rl-form" novalidate>
+                        {% csrf_token %}
+                        <fieldset {% if not torneo.activo %}disabled{% endif %}>
+                            <div class="mb-3">
+                                <label for="{{ form.nombre.id_for_label }}">{{ form.nombre.label }}</label>
+                                {{ form.nombre }}{{ form.nombre.errors }}
+                            </div>
+                            <div class="mb-3">
+                                <label for="{{ form.escudo.id_for_label }}">{{ form.escudo.label }}</label>
+                                {{ form.escudo }}{{ form.escudo.errors }}
+                            </div>
+                            <button type="submit" class="btn-mar w-100 justify-content-center"><i class="bi bi-plus-lg"></i>Inscribir equipo</button>
+                        </fieldset>
+                    </form>
+                </details>
+            </section>
+            {% endif %}
+            {% if torneo.costo_inscripcion > 0 %}
+            <p class="ayuda mt-2 px-1" style="color: var(--suave); font-size: .8rem;">Cada equipo queda debiendo ${{ torneo.costo_inscripcion }} de inscripción; lo cobras en Finanzas.</p>
+            {% endif %}
+        </div>
+
+        <div class="col-lg-7">
+            <section class="bloque">
+                <div class="bloque-h">
+                    <h2><i class="bi bi-people-fill" style="color: var(--cesped);"></i>Inscritos</h2>
+                    <span class="nota">{{ equipos|length }} equipo{{ equipos|length|pluralize }}{% if not torneo.campeonato_iniciado and aprobados < 2 %}; necesitas al menos 2 para armar el fixture{% endif %}</span>
+                </div>
+                {% if equipos %}
+                <ul class="rl-lista">
+                    {% for e in equipos %}
+                    <li class="rl-eq">
+                        {% if e.escudo %}<img src="{{ e.escudo.url }}" alt="" class="escudo">{% else %}<span class="escudo escudo-ini">{{ e.nombre|iniciales }}</span>{% endif %}
+                        <span class="nombre">{{ e.nombre }}
+                            {% if e.estado_inscripcion == 'PENDIENTE' %}<span class="estado pend">Falta sumarlo al fixture</span>
+                            {% elif e.jugo %}<span class="estado">Ya jugó</span>{% endif %}
+                        </span>
+                        {% if torneo.activo %}
+                        <a href="?editar={{ e.id }}" class="rl-ico" title="Editar" aria-label="Editar {{ e.nombre }}"><i class="bi bi-pencil"></i></a>
+                        <a href="{% url 'eliminar_equipo_relampago' e.id %}" data-post class="rl-ico peligro" title="{% if e.jugo %}Ya jugó: no se puede borrar{% else %}Quitar{% endif %}" aria-label="Quitar {{ e.nombre }}" {% if e.jugo %}aria-disabled="true"{% endif %} onclick="return confirm('¿Quitar a «{{ e.nombre|escapejs }}» del relámpago?');"><i class="bi bi-trash3"></i></a>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <div class="vacio text-center p-4">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+                    <strong>Aún no hay equipos</strong>
+                    <span>Escribe los nombres a la izquierda y pulsa «Inscribir».</span>
+                </div>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}

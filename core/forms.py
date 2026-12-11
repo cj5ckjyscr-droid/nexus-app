@@ -109,8 +109,19 @@ class TorneoForm(forms.ModelForm):
             'cobro_por_jugador': 'Si lo activas se cobra por cada jugador fichado en lugar de una tarifa por equipo.',
         }
 
-    def __init__(self, *args, complejo=None, **kwargs):
+    # En un relámpago no hay jugadores ni tarjetas, y los equipos los inscribe
+    # el organizador: no aplican estos campos.
+    CAMPOS_NO_RELAMPAGO = ('cobro_por_jugador', 'costo_inscripcion_jugador', 'costo_amarilla', 'costo_roja', 'inscripcion_abierta')
+
+    def __init__(self, *args, complejo=None, relampago=False, **kwargs):
         super().__init__(*args, **kwargs)
+        self.relampago = relampago or bool(self.instance.pk and self.instance.es_relampago)
+        if self.relampago:
+            for campo in self.CAMPOS_NO_RELAMPAGO:
+                self.fields.pop(campo)
+            self.fields['nombre'].label = 'Nombre del relámpago'
+            self.fields['nombre'].widget.attrs['placeholder'] = 'Ej: Relámpago de Fiestas 2026'
+            self.fields['activo'].label = 'Relámpago en curso'
         categoria = self.fields['categoria']
         categoria.required = True
         categoria.empty_label = '— Elige la categoría —'
@@ -119,12 +130,23 @@ class TorneoForm(forms.ModelForm):
         if complejo is not None:
             categoria.queryset = Categoria.objects.filter(complejo=complejo).order_by('nombre')
         for campo in ('costo_inscripcion', 'costo_inscripcion_jugador', 'costo_amarilla', 'costo_roja'):
-            self.fields[campo].widget.attrs['min'] = '0'
+            if campo in self.fields:
+                self.fields[campo].widget.attrs['min'] = '0'
         for campo in ('inscripcion_abierta', 'activo', 'cobro_por_jugador'):
-            self.fields[campo].widget.attrs.update({'class': 'form-check-input', 'role': 'switch'})
+            if campo in self.fields:
+                self.fields[campo].widget.attrs.update({'class': 'form-check-input', 'role': 'switch'})
         if not self.instance.pk and not self.is_bound:
             from django.utils import timezone
             self.initial.setdefault('fecha_inicio', timezone.localdate())  # hoy en Ecuador, no en UTC
+
+    def save(self, commit=True):
+        torneo = super().save(commit=False)
+        if self.relampago and not torneo.pk:
+            torneo.es_relampago = True
+            torneo.inscripcion_abierta = False   # nadie se inscribe desde el portal
+        if commit:
+            torneo.save()
+        return torneo
 
     def clean(self):
         datos = super().clean()
@@ -149,6 +171,31 @@ class EquipoSolicitudForm(forms.ModelForm):
             'telefono_contacto': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ej: 0963395614', 'required': 'True'}),   
         }
         
+class EquipoRelampagoForm(forms.ModelForm):
+    """Equipo de un campeonato relámpago: solo nombre y, si quieren, escudo."""
+    class Meta:
+        model = Equipo
+        fields = ['nombre', 'escudo']
+        widgets = {
+            'nombre': forms.TextInput(attrs={'class': 'form-control', 'maxlength': 100}),
+            'escudo': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
+        }
+        labels = {'nombre': 'Nombre del equipo', 'escudo': 'Escudo (opcional)'}
+
+    def __init__(self, *args, torneo=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.torneo = torneo or getattr(self.instance, 'torneo', None)
+
+    def clean_nombre(self):
+        nombre = ' '.join((self.cleaned_data.get('nombre') or '').split())
+        if not nombre:
+            raise forms.ValidationError('Escribe el nombre del equipo.')
+        repetido = Equipo.objects.filter(torneo=self.torneo, nombre__iexact=nombre).exclude(pk=self.instance.pk)
+        if self.torneo and repetido.exists():
+            raise forms.ValidationError(f'Ya hay un equipo llamado «{nombre}» en este relámpago.')
+        return nombre
+
+
 class EquipoForm(forms.ModelForm):
     # Queryset real se restringe en la vista a los usuarios del complejo
     # actual (nunca "todos los usuarios del sistema" — el sistema es
@@ -158,8 +205,18 @@ class EquipoForm(forms.ModelForm):
         label="Dirigente del Equipo",
         empty_label="-- Selecciona un usuario de esta cancha --",
         widget=forms.Select(attrs={'class': 'form-select'}),
-        help_text='¿La persona no aparece? Créala primero en "Usuarios".',
+        help_text='¿La persona no aparece? Créala primero en "Usuarios". En un relámpago no hace falta.',
+        required=False,
     )
+
+    def clean(self):
+        datos = super().clean()
+        torneo = datos.get('torneo')
+        if torneo and torneo.es_relampago:
+            datos['dirigente'] = None   # los equipos del relámpago no tienen dirigente
+        elif torneo and not datos.get('dirigente'):
+            self.add_error('dirigente', 'Elige el dirigente del equipo.')
+        return datos
 
     class Meta:
         model = Equipo
@@ -488,8 +545,11 @@ class PlanSuscripcionForm(forms.ModelForm):
 class ComplejoDeportivoForm(forms.ModelForm):
     class Meta:
         model = ComplejoDeportivo
-        fields = ['nombre', 'slug', 'organizador', 'plan', 'activo', 'fecha_vencimiento', 'logo', 'telefono_contacto']
+        fields = ['nombre', 'slug', 'organizador', 'plan', 'activo', 'fecha_vencimiento', 'logo', 'telefono_contacto',
+                  'relampago_habilitado', 'max_relampagos']
         labels = {
+            'relampago_habilitado': 'Campeonato Relámpago',
+            'max_relampagos': 'Relámpagos activos a la vez',
             'nombre': 'Nombre del complejo',
             'slug': 'Dirección web (slug)',
             'organizador': 'Dueño / organizador',
@@ -503,6 +563,8 @@ class ComplejoDeportivoForm(forms.ModelForm):
             'slug': 'Su portal queda en /cancha/<slug>/. Solo minúsculas, números y guiones.',
             'activo': 'Si lo apagas, el portal y el acceso del organizador se suspenden al instante.',
             'fecha_vencimiento': 'Hasta qué día cubre el último pago. Se actualiza solo al registrar pagos.',
+            'relampago_habilitado': 'Torneos rápidos: solo equipos, sin jugadores, y la vocalía lleva solo el marcador.',
+            'max_relampagos': 'Aparte del límite de torneos del plan. Al finalizar uno se libera el cupo.',
         }
         widgets = {
             'nombre': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Nombre de la Cancha'}),
@@ -512,7 +574,9 @@ class ComplejoDeportivoForm(forms.ModelForm):
             'activo': forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'}),
             'fecha_vencimiento': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
             'logo': forms.FileInput(attrs={'class': 'form-control'}),
-            'telefono_contacto': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '09...'})
+            'telefono_contacto': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '09...'}),
+            'relampago_habilitado': forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'}),
+            'max_relampagos': forms.NumberInput(attrs={'class': 'form-control', 'min': '0'}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -520,6 +584,12 @@ class ComplejoDeportivoForm(forms.ModelForm):
         from .services.pruebas import NOMBRE_PLAN_DEMO
         self.fields['plan'].queryset = PlanSuscripcion.objects.exclude(nombre=NOMBRE_PLAN_DEMO)
         self.fields['plan'].empty_label = '— Sin plan —'
+
+    def clean(self):
+        datos = super().clean()
+        if datos.get('relampago_habilitado') and not datos.get('max_relampagos'):
+            self.add_error('max_relampagos', 'Indica cuántos relámpagos puede tener activos (al menos 1).')
+        return datos
         
 class PagoSaaSForm(forms.ModelForm):
     class Meta:
