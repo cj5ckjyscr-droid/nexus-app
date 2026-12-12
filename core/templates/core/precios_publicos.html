@@ -145,7 +145,7 @@
                     <div class="d-flex justify-content-between align-items-start mb-3">
                         <h3 class="fw-black text-dark m-0" style="font-family: 'Outfit', sans-serif; font-size: 2rem;">{{ plan.nombre }}</h3>
                         {% if plan.destacado %}
-                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-3 py-2 rounded-pill fw-black text-uppercase shadow-sm" style="letter-spacing: 1px; font-size: 0.7rem;">Más Elegido</span>
+                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-3 py-2 rounded-pill fw-black text-uppercase shadow-sm" style="letter-spacing: 1px; font-size: max(11px, 0.7rem);">Más Elegido</span>
                         {% endif %}
                     </div>
                     <p class="text-slate-500 fw-medium m-0">{{ plan.descripcion|default:"Todo lo que tu complejo necesita para organizar torneos." }}</p>

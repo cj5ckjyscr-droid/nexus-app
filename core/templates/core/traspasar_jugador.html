@@ -34,14 +34,14 @@
                     
                     <div class="row g-3 mb-4">
                         <div class="col-md-8">
-                            <label class="form-label fw-bold text-uppercase mb-2" style="font-size: 0.75rem; color: var(--primary-navy); letter-spacing: 0.5px;">Equipo de Destino</label>
+                            <label class="form-label fw-bold text-uppercase mb-2" style="font-size: max(11px, 0.75rem); color: var(--primary-navy); letter-spacing: 0.5px;">Equipo de Destino</label>
                             {{ form.nuevo_equipo }}
                             {% if form.nuevo_equipo.errors %}
                                 <div class="text-danger small fw-bold mt-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>{{ form.nuevo_equipo.errors.0 }}</div>
                             {% endif %}
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-bold text-uppercase mb-2" style="font-size: 0.75rem; color: var(--primary-navy); letter-spacing: 0.5px;">Nuevo Dorsal</label>
+                            <label class="form-label fw-bold text-uppercase mb-2" style="font-size: max(11px, 0.75rem); color: var(--primary-navy); letter-spacing: 0.5px;">Nuevo Dorsal</label>
                             {{ form.nuevo_dorsal }}
                             {% if form.nuevo_dorsal.errors %}
                                 <div class="text-danger small fw-bold mt-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>{{ form.nuevo_dorsal.errors.0 }}</div>

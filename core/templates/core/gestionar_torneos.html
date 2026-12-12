@@ -28,12 +28,12 @@
     .form-tor { padding: 1.2rem 1.2rem 1.3rem; }
     .seccion { font-family: var(--cond); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: 1rem; color: var(--cesped); margin: 0 0 .7rem; display: flex; align-items: center; gap: .6rem; }
     .seccion::after { content: ""; flex: 1; height: 1px; background: var(--borde); }
-    .form-tor label.lbl { display: block; font-size: .78rem; font-weight: 800; color: var(--tinta); margin-bottom: .35rem; }
+    .form-tor label.lbl { display: block; font-size: max(11px, .78rem); font-weight: 800; color: var(--tinta); margin-bottom: .35rem; }
     .form-tor .form-control, .form-tor .form-select { border-radius: 12px; padding: .65rem .85rem; font-weight: 600; border-color: #CBD5E1; }
     .form-tor .form-control:focus, .form-tor .form-select:focus { border-color: #5E9C75; box-shadow: 0 0 0 4px rgba(22,101,52,.12); }
     .form-tor .is-invalid { border-color: #DC2626 !important; }
-    .form-tor .err { color: #B91C1C; font-size: .78rem; font-weight: 700; margin-top: .3rem; }
-    .form-tor .ayuda { color: var(--suave); font-size: .76rem; margin-top: .3rem; }
+    .form-tor .err { color: #B91C1C; font-size: max(11px, .78rem); font-weight: 700; margin-top: .3rem; }
+    .form-tor .ayuda { color: var(--suave); font-size: max(11px, .76rem); margin-top: .3rem; }
     .interruptor { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: .8rem .95rem; border: 1px solid var(--borde); border-radius: 14px; background: #F8FAFC; height: 100%; cursor: pointer; }
     .interruptor .t { font-weight: 800; font-size: .9rem; }
     .interruptor .form-check-input { width: 2.6rem; height: 1.35rem; margin: 0; flex-shrink: 0; cursor: pointer; }
@@ -49,13 +49,13 @@
     .cat-grupo { margin-bottom: 1.3rem; }
     .cat-titulo { display: flex; align-items: center; gap: .55rem; font-family: var(--cond); font-weight: 800; text-transform: uppercase; font-size: 1.25rem; letter-spacing: .03em; margin: 0 0 .6rem; }
     .cat-titulo i { width: 14px; height: 14px; border-radius: 4px; background: var(--cat); display: inline-block; }
-    .cat-titulo span { font-family: 'Inter', sans-serif; font-size: .78rem; font-weight: 700; color: var(--suave); text-transform: none; letter-spacing: 0; }
+    .cat-titulo span { font-family: 'Inter', sans-serif; font-size: max(11px, .78rem); font-weight: 700; color: var(--suave); text-transform: none; letter-spacing: 0; }
     .t-fila { display: grid; grid-template-columns: 1fr auto; gap: .9rem 1.2rem; align-items: center; padding: 1rem 1.15rem; border-top: 1px solid #EEF2F6; transition: background-color .15s; }
     .t-fila:first-child { border-top: 0; }
     .t-fila:hover { background: var(--fondo-fila); }
     .t-fila.archivado .t-nombre { color: #64748B; }
     .t-tags { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-bottom: .35rem; }
-    .tag { font-size: .72rem; font-weight: 800; border-radius: 999px; padding: .18rem .55rem; }
+    .tag { font-size: max(11px, .72rem); font-weight: 800; border-radius: 999px; padding: .18rem .55rem; }
     .tag.curso { background: #EEF5F0; color: #166534; }
     .tag.archivo { background: #E2E8F0; color: #334155; }
     .tag.abiertas { background: #DCFCE7; color: #166534; }
@@ -63,7 +63,7 @@
     .tag.fecha { background: transparent; color: var(--suave); font-weight: 700; padding-left: .2rem; }
     .t-nombre { font-family: var(--cond); font-weight: 800; text-transform: uppercase; font-size: 1.45rem; line-height: 1; margin: 0 0 .5rem; letter-spacing: .01em; }
     .t-costos { display: flex; flex-wrap: wrap; gap: .45rem; }
-    .costo { display: inline-flex; align-items: baseline; gap: .35rem; background: #F1F5F9; border-radius: 10px; padding: .3rem .6rem; font-size: .76rem; color: var(--suave); font-weight: 600; }
+    .costo { display: inline-flex; align-items: baseline; gap: .35rem; background: #F1F5F9; border-radius: 10px; padding: .3rem .6rem; font-size: max(11px, .76rem); color: var(--suave); font-weight: 600; }
     .costo b { font-family: var(--cond); font-size: 1.05rem; color: var(--tinta); font-weight: 800; font-variant-numeric: tabular-nums; }
     .t-acciones { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; justify-content: flex-end; }
     .btn-ico { width: 38px; height: 38px; border-radius: 11px; display: inline-grid; place-items: center; border: 1px solid var(--borde); background: #fff; color: var(--tinta); text-decoration: none; transition: border-color .15s, color .15s, background-color .15s; }

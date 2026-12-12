@@ -67,7 +67,7 @@
                     <h6 class="fw-black mb-2" style="color: var(--accent-red-dark) !important; font-size: 0.8rem; letter-spacing: 0.5px;">
                         <i class="bi bi-exclamation-triangle-fill me-1"></i>IMPACTO GLOBAL:
                     </h6>
-                    <ul class="small mb-0 ps-3 fw-bold" style="color: var(--text-dark-strict) !important; line-height: 1.5; font-size: 0.75rem;">
+                    <ul class="small mb-0 ps-3 fw-bold" style="color: var(--text-dark-strict) !important; line-height: 1.5; font-size: max(11px, 0.75rem);">
                         <li class="mb-1">Equipo <strong>expulsado</strong> de competiciones.</li>
                         <li class="mb-1">Dirigente <strong>bloqueado</strong> para nuevos registros.</li>
                         <li><strong>Ningún jugador</strong> podrá ser fichado por otro club.</li>
@@ -78,18 +78,18 @@
                     {% csrf_token %}
                     
                     <div class="mb-4">
-                        <label class="form-label fw-black text-uppercase mb-2" style="color: var(--accent-red-bg) !important; font-size: 0.75rem; letter-spacing: 0.5px;">
+                        <label class="form-label fw-black text-uppercase mb-2" style="color: var(--accent-red-bg) !important; font-size: max(11px, 0.75rem); letter-spacing: 0.5px;">
                             <i class="bi bi-calendar-x me-1"></i>{{ form.sancionado_hasta.label }}
                         </label>
                         {{ form.sancionado_hasta }}
                         
                         <div class="mt-2 p-2 rounded-3 border" style="background-color: var(--slate-50) !important; border-color: var(--border-light) !important;">
-                            <div class="fw-bold d-flex align-items-start" style="color: var(--text-muted-strict) !important; font-size: 0.7rem; line-height: 1.4;">
+                            <div class="fw-bold d-flex align-items-start" style="color: var(--text-muted-strict) !important; font-size: max(11px, 0.7rem); line-height: 1.4;">
                                 <i class="bi bi-info-circle-fill me-2 mt-1" style="color: var(--accent-red-bg) !important;"></i>
                                 <span>{{ form.sancionado_hasta.help_text }}</span>
                             </div>
                             <hr class="my-2" style="border-color: #CBD5E1 !important;">
-                            <div class="fw-bold d-flex align-items-center" style="color: var(--text-dark-strict) !important; font-size: 0.7rem;">
+                            <div class="fw-bold d-flex align-items-center" style="color: var(--text-dark-strict) !important; font-size: max(11px, 0.7rem);">
                                 <i class="bi bi-eraser-fill me-2" style="color: #2563EB !important;"></i> 
                                 Para LEVANTAR la sanción, borra la fecha.
                             </div>

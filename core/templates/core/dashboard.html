@@ -45,7 +45,7 @@
        ========================================== */
     .hero-header { padding: 20px 10px 10px 10px; margin-bottom: 25px; }
     .hero-subtitle {
-        font-size: 0.75rem; font-weight: 800; text-transform: uppercase;
+        font-size: max(11px, 0.75rem); font-weight: 800; text-transform: uppercase;
         letter-spacing: 1.5px; color: var(--primary-blue); margin-bottom: 4px;
     }
     .hero-title { font-size: 2.2rem; font-weight: 900; letter-spacing: -1px; color: #000; line-height: 1.1; }
@@ -79,7 +79,7 @@
        ========================================== */
     .date-pill {
         display: inline-block; background: #E5E5EA; color: var(--text-main);
-        padding: 6px 16px; border-radius: 14px; font-size: 0.75rem;
+        padding: 6px 16px; border-radius: 14px; font-size: max(11px, 0.75rem);
         font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px;
     }
 
@@ -115,7 +115,7 @@
         font-family: 'Courier New', Courier, monospace; font-weight: 900; font-size: 0.85rem;
     }
     .match-tournament {
-        color: #fff; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
+        color: #fff; font-size: max(11px, 0.75rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
     }
     .match-tournament span { color: var(--neon-accent); }
 
@@ -151,7 +151,7 @@
     }
     .admin-btn:active { background: #E5E5EA; transform: scale(0.96); }
     .admin-btn i { font-size: 1.6rem; margin-bottom: 8px; font-weight: 300; }
-    .admin-btn span { font-size: 0.75rem; font-weight: 600; }
+    .admin-btn span { font-size: max(11px, 0.75rem); font-weight: 600; }
     @media (min-width: 768px) { .admin-btn { flex: 1 1 calc(16.666% - 12px); } }
 
     /* ==========================================
@@ -265,17 +265,17 @@
     }
     .dash .btn-estadisticas .escudo-est .corona { /* medalla dorada */
         position: absolute; top: -7px; right: -7px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
-        background: #D4A72C; color: #fff; font-size: .72rem; border: 2px solid #fff; box-shadow: 0 4px 8px -4px rgba(120,90,10,.7);
+        background: #D4A72C; color: #fff; font-size: max(11px, .72rem); border: 2px solid #fff; box-shadow: 0 4px 8px -4px rgba(120,90,10,.7);
     }
     .dash .btn-estadisticas .txt { display: flex; flex-direction: column; gap: .3rem; min-width: 0; line-height: 1; }
-    .dash .btn-estadisticas .kicker { font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #166534; }
+    .dash .btn-estadisticas .kicker { font-size: max(11px, .7rem); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #166534; }
     .dash .btn-estadisticas b { font-family: var(--cond); font-weight: 800; text-transform: uppercase; font-size: clamp(1.55rem, 3.4vw, 1.95rem); letter-spacing: .02em; color: #12261B; }
     .dash .btn-estadisticas .chips { display: flex; flex-wrap: nowrap; gap: .3rem; margin-top: .1rem; overflow: hidden; }
     .dash .btn-estadisticas .chips span {
         display: inline-flex; align-items: center; gap: .25rem; padding: .2rem .5rem; border-radius: 999px;
-        background: rgba(255,255,255,.85); border: 1px solid rgba(22,101,52,.14); font-size: .7rem; font-weight: 700; color: #2A3B31; white-space: nowrap;
+        background: rgba(255,255,255,.85); border: 1px solid rgba(22,101,52,.14); font-size: max(11px, .7rem); font-weight: 700; color: #2A3B31; white-space: nowrap;
     }
-    .dash .btn-estadisticas .chips i { color: #166534; font-size: .72rem; }
+    .dash .btn-estadisticas .chips i { color: #166534; font-size: max(11px, .72rem); }
 
     .dash .btn-estadisticas .balon-carril { margin-left: auto; position: relative; flex-shrink: 0; width: 88px; height: 44px; display: grid; place-items: center end; }
     .dash .btn-estadisticas .ir {
@@ -321,6 +321,16 @@
     }
     @media (prefers-reduced-motion: no-preference) {
         .dash .match-card-premium, .dash .admin-btn { animation: subir .45s var(--ease-out) .25s both; }
+    }
+    @media (max-width: 576px) {
+        /* Cuatro accesos por fila, parejos: sin tarjetas sueltas a lo ancho */
+        .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 8px; margin-bottom: 16px; }
+        /* un acceso que queda solo en su fila: barra delgada a lo ancho */
+        .admin-grid > .admin-btn:last-child:nth-child(4n+1) { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: .6rem; padding: .55rem; }
+        .admin-grid > .admin-btn:last-child:nth-child(4n+1) i { margin-bottom: 0; }
+        .admin-btn, .dash .admin-btn { padding: .7rem .2rem .6rem; border-radius: 14px; }
+        .admin-btn i, .dash .admin-btn i { width: 34px; height: 34px; border-radius: 10px; font-size: 1.1rem; margin-bottom: .4rem; }
+        .admin-btn span, .dash .admin-btn span { font-size: max(11px, .74rem); line-height: 1.25; overflow-wrap: anywhere; }
     }
 </style>
 
@@ -517,7 +527,7 @@
                     <tr>
                         <td class="text-start ps-4 py-3">
                             <span class="fw-bold text-dark d-block lh-1" style="font-size: 0.85rem;">{{ partido.fecha_hora|time:"H:i" }}</span>
-                            <span class="text-muted" style="font-size: 0.7rem;">{{ partido.fecha_hora|date:"d M" }}</span>
+                            <span class="text-muted" style="font-size: max(11px, 0.7rem);">{{ partido.fecha_hora|date:"d M" }}</span>
                         </td>
                         <td>
                             <div class="d-flex justify-content-center align-items-center gap-2" style="font-size: 0.8rem;">
@@ -552,7 +562,7 @@
                 <div class="mb-3 mt-2">
                     <span class="badge bg-danger rounded-pill">{{ equipos_pendientes.count }} Novedades</span>
                 </div>
-                <a href="{% url 'gestionar_solicitudes' %}" class="btn btn-outline-primary btn-sm w-100 rounded-pill fw-bold py-2 mt-auto" style="font-size: 0.75rem;">Revisar</a>
+                <a href="{% url 'gestionar_solicitudes' %}" class="btn btn-outline-primary btn-sm w-100 rounded-pill fw-bold py-2 mt-auto" style="font-size: max(11px, 0.75rem);">Revisar</a>
             </div>
         </div>
     </div>

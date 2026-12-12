@@ -436,7 +436,7 @@
             background-color: var(--slate-50);
         }
         .table > thead th {
-            font-size: 0.78rem;
+            font-size: max(11px, 0.78rem);
             text-transform: uppercase;
             letter-spacing: 0.04em;
             color: var(--text-soft);
@@ -580,12 +580,16 @@
         /* Celular: inputs de 16px (evita el zoom automático de iOS) y
            tablas que se deslizan en vez de romper la página */
         @media (max-width: 576px) {
+            /* Celular más compacto: casi todo está en rem, así que bajar la base
+               achica textos, márgenes y tarjetas en proporción (menos scroll). */
+            html { font-size: 14px; }
             .form-control, .form-select { font-size: 16px; }
-            body { padding-top: 76px; }
+            body { padding-top: 64px; }
             .container, .container-fluid { padding-left: 12px; padding-right: 12px; }
         }
         .table-responsive { -webkit-overflow-scrolling: touch; }
         @media (max-width: 576px) {
+            .footer-pro { padding: 1.1rem 0; }
             .btn-flotante-wsp { width: 46px; height: 46px; bottom: 16px; right: 14px; font-size: 22px; }
             .main-content { overflow-x: clip; }
         }
@@ -642,19 +646,19 @@
         .nx-item:hover > i { background: #E2EFE6; }
         .nx-item span { display: flex; flex-direction: column; line-height: 1.2; }
         .nx-item b { font-weight: 700; font-size: .9rem; }
-        .nx-item small { font-size: .76rem; color: #5B6670; }
+        .nx-item small { font-size: max(11px, .76rem); color: #5B6670; }
         .nx-salir b, .nx-salir > i { color: #B42318 !important; }
         .nx-salir > i { background: #FDF1F0 !important; }
         .nx-salir:hover { background: #FDF6F5; }
         .nx-menu-cab { padding: .5rem .65rem .6rem; border-bottom: 1px solid #EEF1EF; margin-bottom: .35rem; display: flex; flex-direction: column; }
-        .nx-menu-cab small { color: #5B6670; font-size: .78rem; }
+        .nx-menu-cab small { color: #5B6670; font-size: max(11px, .78rem); }
         .nx-perfil { display: flex; align-items: center; gap: .55rem; padding: .3rem .6rem .3rem .3rem; border-radius: 999px; border: 1px solid #E3E8E5; text-decoration: none; color: #12261B; margin-left: .35rem; background: #fff; transition: background-color .15s, border-color .15s; }
         .nx-perfil:hover, .nx-perfil.show { background: #F3F6F4; border-color: #CFE0D5; color: #12261B; }
         .nx-perfil::after { opacity: .45; }
         .nx-avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #166534; color: #fff; font-weight: 800; font-family: 'Barlow Condensed', sans-serif; font-size: 1.05rem; }
         .nx-perfil-txt { display: flex; flex-direction: column; line-height: 1.05; }
         .nx-perfil-txt b { font-size: .86rem; }
-        .nx-perfil-txt small { font-size: .7rem; color: #6B7A72; font-weight: 600; }
+        .nx-perfil-txt small { font-size: max(11px, .7rem); color: #6B7A72; font-weight: 600; }
         .nx-acceso { display: flex; gap: .5rem; margin-left: .5rem; }
         .nx-btn-claro, .nx-btn-verde { border-radius: 11px; padding: .5rem 1rem; font-weight: 700; font-size: .9rem; text-decoration: none; transition: background-color .15s, border-color .15s; }
         .nx-btn-claro { color: #12261B; border: 1px solid #DCE3DF; background: #fff; }
@@ -700,7 +704,7 @@
         <div class="container">
             <div class="d-flex align-items-center" style="min-width: 0;">
                 {% if user.is_authenticated and request.resolver_match.url_name != 'dashboard' and request.resolver_match.url_name != 'dashboard_saas' and request.resolver_match.url_name != 'landing_principal' %}
-                    <a href="javascript:history.back()" class="nx-atras" title="Volver a la pantalla anterior" aria-label="Volver"><i class="bi bi-arrow-left"></i></a>
+                    <a href="{% if user.is_superuser and not complejo_soporte %}{% url 'dashboard_saas' %}{% else %}{% url 'dashboard' %}{% endif %}" data-inicio="{% if user.is_superuser and not complejo_soporte %}{% url 'dashboard_saas' %}{% else %}{% url 'dashboard' %}{% endif %}" class="nx-atras" title="Volver a la pantalla anterior" aria-label="Volver"><i class="bi bi-arrow-left"></i></a>
                 {% endif %}
 
                 <a class="nx-marca" href="{% if user.is_superuser and not complejo_soporte %}{% url 'dashboard_saas' %}{% elif user.is_authenticated and rol_nav_efectivo != 'FAN' %}{% url 'dashboard' %}{% elif complejo %}{% url 'portal_complejo' complejo.slug %}{% else %}{% url 'landing_principal' %}{% endif %}">
@@ -956,14 +960,14 @@
                 t.type = 'hidden'; t.name = 'csrfmiddlewaretoken'; t.value = csrf;
                 f.appendChild(t);
                 document.body.appendChild(f);
-                f.submit();
+                enviarSinHistorial(f, null, function () { a.classList.remove('enviando'); });
             });
 
             // Evita envíos dobles de formularios (goles/cobros duplicados con
             // internet lento) y bloquea el envío si no hay conexión.
             document.addEventListener('submit', function (e) {
                 var f = e.target;
-                if (e.defaultPrevented || f.method.toLowerCase() !== 'post' || f.target === '_blank') return;
+                if (e.defaultPrevented || (f.getAttribute('method') || 'get').toLowerCase() !== 'post' || f.target === '_blank') return;
                 if (e.submitter && e.submitter.hasAttribute('data-descarga')) return;  // descargas (PDF) no bloquean
                 if (!navigator.onLine) { e.preventDefault(); avisarSinConexion(); return; }
                 if (f.dataset.enviando === '1') { e.preventDefault(); return; }
@@ -972,6 +976,93 @@
                 setTimeout(function () { if (boton) boton.classList.add('enviando'); }, 0);
                 // Si la red se cuelga, se libera a los 20 s para poder reintentar
                 setTimeout(function () { f.dataset.enviando = ''; if (boton) boton.classList.remove('enviando'); }, 20000);
+                if (window.fetch && mismoOrigen(urlDeFormulario(f))) {
+                    e.preventDefault();
+                    enviarSinHistorial(f, boton, function () { f.dataset.enviando = ''; if (boton) boton.classList.remove('enviando'); });
+                }
+            });
+
+            // Filtros (formularios GET a la misma página): cambiar un filtro
+            // reemplaza la página en el historial en vez de apilarla.
+            document.addEventListener('submit', function (e) {
+                var f = e.target;
+                if (e.defaultPrevented || (f.getAttribute('method') || 'get').toLowerCase() !== 'get' || f.target === '_blank') return;
+                var url = urlDeFormulario(f);
+                if (!mismoOrigen(url) || url.pathname !== location.pathname) return;
+                e.preventDefault();
+                url.search = new URLSearchParams(datosDe(f, e.submitter)).toString();
+                location.replace(url.href);
+            });
+
+            // ---------- Envío sin dejar rastro en el historial ----------
+            // Cada «guardar» recargaba la página y sumaba una entrada: el botón
+            // atrás del celular repasaba pasos ya hechos. Ahora el formulario se
+            // envía en segundo plano y el resultado reemplaza la página actual.
+            function urlDeFormulario(f) {
+                return new URL(f.getAttribute('action') || location.href, location.href);
+            }
+            function mismoOrigen(url) { return url.origin === location.origin; }
+            function datosDe(f, boton) {
+                var datos;
+                try { datos = new FormData(f, boton || undefined); }
+                catch (err) {
+                    datos = new FormData(f);
+                    if (boton && boton.name) datos.append(boton.name, boton.value);
+                }
+                return datos;
+            }
+            function nombreDeArchivo(res) {
+                var m = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(res.headers.get('Content-Disposition') || '');
+                return m ? decodeURIComponent(m[1]) : 'archivo';
+            }
+            function enviarSinHistorial(f, boton, alFallar) {
+                fetch(urlDeFormulario(f).href, {
+                    method: 'POST', body: datosDe(f, boton), credentials: 'same-origin',
+                    headers: { 'X-Nexus-Envio': '1' }
+                }).then(function (res) {
+                    var tipo = res.headers.get('Content-Type') || '';
+                    if (tipo.indexOf('application/json') === 0) {
+                        return res.json().then(function (d) {
+                            if (d.redirigir) location.replace(d.redirigir); else alFallar();
+                        });
+                    }
+                    if (tipo.indexOf('text/html') === 0) {
+                        // Formulario con errores u otra página: se muestra en el lugar de la actual
+                        return res.text().then(function (html) {
+                            history.replaceState(null, '', res.url);
+                            document.open(); document.write(html); document.close();
+                        });
+                    }
+                    // Un archivo (PDF, Excel): se descarga sin salir de la página
+                    return res.blob().then(function (blob) {
+                        var a = document.createElement('a');
+                        a.href = URL.createObjectURL(blob); a.download = nombreDeArchivo(res);
+                        document.body.appendChild(a); a.click(); a.remove();
+                        setTimeout(function () { URL.revokeObjectURL(a.href); }, 30000);
+                        alFallar();
+                    });
+                }).catch(function () {
+                    if (!navigator.onLine) { alFallar(); avisarSinConexion(); return; }
+                    // Respaldo: si el envío en segundo plano falla por otra causa,
+                    // se envía de la forma tradicional (como antes de este cambio).
+                    if (boton && boton.name) {
+                        var oculto = document.createElement('input');
+                        oculto.type = 'hidden'; oculto.name = boton.name; oculto.value = boton.value;
+                        f.appendChild(oculto);
+                    }
+                    HTMLFormElement.prototype.submit.call(f);
+                });
+            }
+
+            // Flecha «volver» de la cabecera: a la pantalla anterior de NEXUS;
+            // si se llegó por un enlace externo (WhatsApp), al panel.
+            document.addEventListener('click', function (e) {
+                var a = e.target.closest('a.nx-atras');
+                if (!a) return;
+                e.preventDefault();
+                var desdeNexus = false;
+                try { desdeNexus = document.referrer && new URL(document.referrer).origin === location.origin; } catch (err) {}
+                if (desdeNexus && history.length > 1) history.back(); else location.href = a.dataset.inicio;
             });
 
             window.addEventListener('pageshow', function () {

@@ -9,18 +9,18 @@
     .cuenta-hero h1 { font-family: 'Outfit', sans-serif; font-weight: 900; font-size: 1.6rem; margin: .2rem 0; color: #12261B; }
     .cuenta-hero p { color: #5B6670; margin: 0; font-size: .9rem; }
     .cuenta-card { background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: 18px; box-shadow: var(--shadow-float); padding: 1.3rem; }
-    .cuenta-card .lbl { display: block; font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--text-main); margin-bottom: .35rem; }
+    .cuenta-card .lbl { display: block; font-size: max(11px, .74rem); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--text-main); margin-bottom: .35rem; }
     .cuenta-card .form-control { border-radius: 12px; padding: .65rem .85rem; font-weight: 600; }
-    .cuenta-card .ayuda { font-size: .75rem; color: var(--text-soft); margin-top: .3rem; }
-    .cuenta-card .errorlist { list-style: none; padding: 0; margin: .3rem 0 0; color: #B91C1C; font-size: .78rem; font-weight: 700; }
-    .paso { font-size: .72rem; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; color: var(--brand-primary); margin: 0 0 .7rem; display: flex; gap: .5rem; align-items: center; }
+    .cuenta-card .ayuda { font-size: max(11px, .75rem); color: var(--text-soft); margin-top: .3rem; }
+    .cuenta-card .errorlist { list-style: none; padding: 0; margin: .3rem 0 0; color: #B91C1C; font-size: max(11px, .78rem); font-weight: 700; }
+    .paso { font-size: max(11px, .72rem); font-weight: 900; text-transform: uppercase; letter-spacing: .08em; color: var(--brand-primary); margin: 0 0 .7rem; display: flex; gap: .5rem; align-items: center; }
     .paso::after { content: ""; flex: 1; height: 1px; background: var(--border-light); }
     .roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
     .roles label { border: 2px solid var(--border-light); border-radius: 14px; padding: .7rem; cursor: pointer; display: block; height: 100%; transition: border-color .15s, background .15s; }
     .roles input { position: absolute; opacity: 0; pointer-events: none; }
     .roles label:has(input:checked) { border-color: var(--brand-primary); background: #EEF5F0; }
     .roles .t { font-weight: 800; color: var(--text-main); font-size: .9rem; display: flex; align-items: center; gap: .4rem; }
-    .roles .d { font-size: .74rem; color: var(--text-soft); margin-top: .2rem; }
+    .roles .d { font-size: max(11px, .74rem); color: var(--text-soft); margin-top: .2rem; }
     .clave-box { display: flex; gap: .4rem; }
     .clave-box .form-control { font-family: ui-monospace, monospace; letter-spacing: .05em; }
     @media (max-width: 576px) { .roles { grid-template-columns: 1fr; } }

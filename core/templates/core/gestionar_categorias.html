@@ -71,7 +71,7 @@
     .btn-submit-pro:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3); }
 
     /* Estilos de Tabla */
-    .table-pro th { background-color: #F1F5F9 !important; color: var(--text-muted) !important; font-size: 0.75rem; font-weight: 800; border-bottom: 2px solid #E2E8F0 !important; }
+    .table-pro th { background-color: #F1F5F9 !important; color: var(--text-muted) !important; font-size: max(11px, 0.75rem); font-weight: 800; border-bottom: 2px solid #E2E8F0 !important; }
     .table-pro td { color: var(--text-main) !important; border-bottom: 1px solid #F1F5F9 !important; vertical-align: middle; }
     .table-pro tr:hover td { background-color: #F8FAFC !important; }
 
@@ -124,19 +124,19 @@
                     {% csrf_token %}
                     
                     <div class="mb-3">
-                        <label class="form-label fw-bold text-uppercase mb-2" style="color: var(--text-muted) !important; font-size: 0.7rem; letter-spacing: 0.5px;">
+                        <label class="form-label fw-bold text-uppercase mb-2" style="color: var(--text-muted) !important; font-size: max(11px, 0.7rem); letter-spacing: 0.5px;">
                             Nombre de Categoría
                         </label>
                         <input type="text" name="nombre" class="clean-input" placeholder="Ej: Femenino, Sub 14, Libre..." required>
                     </div>
 
                     <div class="mb-4">
-                        <label class="form-label fw-bold text-uppercase mb-2" style="color: var(--text-muted) !important; font-size: 0.7rem; letter-spacing: 0.5px;">
+                        <label class="form-label fw-bold text-uppercase mb-2" style="color: var(--text-muted) !important; font-size: max(11px, 0.7rem); letter-spacing: 0.5px;">
                             Color de Carnet
                         </label>
                         <div class="color-picker-wrapper">
                             <input type="color" name="color_carnet" class="color-input-pro" value="#1D4ED8" title="Selecciona un color">
-                            <span class="text-muted" style="font-size: 0.75rem; line-height: 1.2;">
+                            <span class="text-muted" style="font-size: max(11px, 0.75rem); line-height: 1.2;">
                                 Este color se pintará en la cabecera del jugador.
                             </span>
                         </div>
@@ -144,7 +144,7 @@
                     
                     <div class="mb-3">
                         <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="text-muted fw-bold" style="font-size: 0.7rem; text-transform: uppercase;">Cupo de tu plan</span>
+                            <span class="text-muted fw-bold" style="font-size: max(11px, 0.7rem); text-transform: uppercase;">Cupo de tu plan</span>
                             <span class="small fw-black {% if actuales >= limite %}text-danger{% else %}text-success{% endif %}">{{ actuales }} / {{ limite }} Categorías</span>
                         </div>
                         <div class="progress" style="height: 6px; border-radius: 4px;">

@@ -81,7 +81,7 @@
                             <tr class="transition-all">
                                 <td class="ps-4">
                                     <span class="fw-bold text-dark d-block" style="font-size: 0.95rem;">{{ pago.fecha|date:"d M, Y" }}</span>
-                                    <code class="text-muted" style="font-size: 0.7rem;">ID: #{{ pago.id|stringformat:"04d" }}</code>
+                                    <code class="text-muted" style="font-size: max(11px, 0.7rem);">ID: #{{ pago.id|stringformat:"04d" }}</code>
                                 </td>
                                 <td>
                                     <span class="fw-black fs-5" style="color: var(--primary-blue);">${{ pago.monto }}</span>

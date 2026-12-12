@@ -71,7 +71,7 @@
     }
     .ios-panel-oculto { background: var(--ios-surface); border-radius: 20px; padding: 20px; margin-top: 10px; border: 1px solid rgba(255, 59, 48, 0.15); }
     
-    .ios-input-label { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px; }
+    .ios-input-label { font-size: max(11px, 0.7rem); font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px; }
     .ios-input { width: 100%; padding: 10px 14px; border-radius: 10px; border: none; background: #7676801F; color: var(--text-main); font-size: 0.9rem; }
     .ios-input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--apple-red); background: #7676802E; }
 
@@ -99,7 +99,7 @@
     .tag-red { background: rgba(255, 59, 48, 0.15); color: var(--apple-red); }
     .tag-gray { background: rgba(142, 142, 147, 0.15); color: var(--text-main); }
 
-    .debt-context { font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; margin-top: 4px; }
+    .debt-context { font-size: max(11px, 0.75rem); color: var(--text-muted); line-height: 1.4; margin-top: 4px; }
     .debt-context span { color: var(--text-main); font-weight: 600; }
 
     /* Input de Cobro */
@@ -109,7 +109,7 @@
     .ios-pay-capsule button { background: var(--apple-green); color: white; border: none; padding: 0 14px; font-weight: 700; font-size: 0.8rem; height: 100%; transition: opacity 0.2s; }
     .ios-pay-capsule button:active { opacity: 0.7; }
 
-    .abono-mini-list { font-size: 0.7rem; color: var(--text-muted); margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--ios-separator); }
+    .abono-mini-list { font-size: max(11px, 0.7rem); color: var(--text-muted); margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--ios-separator); }
 
     /* ==========================================
        PAGINACIÓN iOS
@@ -154,17 +154,17 @@
         <div class="ios-wallet-card wallet-blue">
             <div class="d-flex align-items-center mb-2"><i class="bi bi-journal-check fs-5 me-2" style="color: var(--apple-blue);"></i><h6 class="fw-bold m-0">Inscripciones</h6></div>
             <h3 class="fw-black m-0" style="color: var(--apple-blue);">${{ inscripciones_pagadas|floatformat:2 }}</h3>
-            <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top" style="font-size: 0.75rem;"><span class="text-muted">Pendiente:</span><span class="fw-bold text-danger">${{ inscripciones_pendientes|floatformat:2 }}</span></div>
+            <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top" style="font-size: max(11px, 0.75rem);"><span class="text-muted">Pendiente:</span><span class="fw-bold text-danger">${{ inscripciones_pendientes|floatformat:2 }}</span></div>
         </div>
         <div class="ios-wallet-card wallet-orange">
             <div class="d-flex align-items-center mb-2"><i class="bi bi-exclamation-triangle fs-5 me-2" style="color: var(--apple-orange);"></i><h6 class="fw-bold m-0">Multas y Tarjetas</h6></div>
             <h3 class="fw-black m-0" style="color: var(--apple-orange);">${{ multas_pagadas|floatformat:2 }}</h3>
-            <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top" style="font-size: 0.75rem;"><span class="text-muted">Pendiente:</span><span class="fw-bold text-danger">${{ multas_pendientes|floatformat:2 }}</span></div>
+            <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top" style="font-size: max(11px, 0.75rem);"><span class="text-muted">Pendiente:</span><span class="fw-bold text-danger">${{ multas_pendientes|floatformat:2 }}</span></div>
         </div>
         <a href="{% url 'cierre_diario_caja' %}" class="ios-wallet-card wallet-green text-decoration-none">
             <div class="d-flex align-items-center mb-2"><i class="bi bi-calendar2-check fs-5 me-2" style="color: var(--apple-green);"></i><h6 class="fw-bold m-0" style="color: var(--text-main);">Caja Diaria</h6></div>
             <h3 class="fw-black m-0" style="color: var(--apple-green);">Ver Corte</h3>
-            <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top" style="font-size: 0.75rem;"><span class="text-muted">Ingresos de hoy</span><i class="bi bi-arrow-right-circle-fill" style="color: var(--apple-green);"></i></div>
+            <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top" style="font-size: max(11px, 0.75rem);"><span class="text-muted">Ingresos de hoy</span><i class="bi bi-arrow-right-circle-fill" style="color: var(--apple-green);"></i></div>
         </a>
     </div>
 
@@ -264,7 +264,7 @@
                                     <i class="bi bi-whatsapp"></i> Notificar por WhatsApp
                                 </a>
                             {% else %}
-                                <div class="text-center text-muted fw-bold py-2" style="font-size: 0.75rem;">
+                                <div class="text-center text-muted fw-bold py-2" style="font-size: max(11px, 0.75rem);">
                                     <i class="bi bi-exclamation-circle me-1"></i> Sin número de celular registrado, no se puede notificar
                                 </div>
                             {% endif %}
@@ -313,7 +313,7 @@
                                         {% endfor %}
                                     </div>
                                     {% else %}
-                                        <div class="text-muted fw-bold mt-1" style="font-size: 0.75rem;">Monto inicial: ${{ s.monto }}</div>
+                                        <div class="text-muted fw-bold mt-1" style="font-size: max(11px, 0.75rem);">Monto inicial: ${{ s.monto }}</div>
                                     {% endif %}
                                 </div>
 
@@ -322,7 +322,7 @@
                                         <span class="text-muted fw-bold d-md-none small">Saldo:</span>
                                         {% if s.monto_pagado > 0 %}
                                         <form action="{% url 'revertir_cobro_sancion' s.id %}" method="POST" class="m-0" onsubmit="return confirm('⚠️ ¿Anular el último abono?');">
-                                            {% csrf_token %} <button type="submit" class="btn btn-link text-danger p-0" style="font-size: 0.75rem; text-decoration: none;">Deshacer</button>
+                                            {% csrf_token %} <button type="submit" class="btn btn-link text-danger p-0" style="font-size: max(11px, 0.75rem); text-decoration: none;">Deshacer</button>
                                         </form>
                                         {% endif %}
                                         <h4 class="fw-black text-danger m-0">${{ s.saldo }}</h4>

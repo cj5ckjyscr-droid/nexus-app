@@ -91,7 +91,7 @@
     @media (max-width: 768px) {
         .player-row { padding: 0.5rem !important; }
         .avatar-img, .avatar-placeholder { width: 40px; height: 40px; }
-        .action-btn { width: 28px; height: 28px; font-size: 0.75rem; }
+        .action-btn { width: 28px; height: 28px; font-size: max(11px, 0.75rem); }
         #toast-container { top: 10px; right: 10px; left: 10px; align-items: stretch; }
     }
     .aviso-fichaje { display: flex; gap: .75rem; align-items: flex-start; border-radius: 14px; padding: .85rem 1rem; margin-bottom: 1rem; font-size: .86rem; }
@@ -166,7 +166,7 @@
                     </div>
                     <div class="flex-grow-1 min-w-0">
                         <h6 class="fw-bold mb-0 text-dark text-truncate" style="font-size: 0.95rem;">{{ jugador.nombres }}</h6>
-                        <small class="text-muted fw-medium" style="font-size: 0.7rem;"><i class="bi bi-upc-scan me-1"></i>{% if jugador.tipo_documento != 'EC' %}{{ jugador.tipo_documento }} · {% endif %}{{ jugador.cedula }}</small>
+                        <small class="text-muted fw-medium" style="font-size: max(11px, 0.7rem);"><i class="bi bi-upc-scan me-1"></i>{% if jugador.tipo_documento != 'EC' %}{{ jugador.tipo_documento }} · {% endif %}{{ jugador.cedula }}</small>
                         {% if not jugador.esta_habilitado %}<span class="badge bg-danger ms-1" style="font-size: 0.62rem;" title="{{ jugador.motivo_suspension }}"><i class="bi bi-slash-circle"></i> {{ jugador.motivo_inhabilitacion }}</span>{% endif %}
                         {% if es_admin and not es_dirigente %}{% with j=jugador volver=request.get_full_path %}{% include 'core/_suspender_jugador.html' %}{% endwith %}{% endif %}
                         {% if jugador.otros_equipos %}
@@ -353,7 +353,7 @@
 
 {% block extra_js %}
 <style>
-    .foto-estado{display:inline-flex;align-items:center;gap:3px;font-size:.72rem;font-weight:700;color:#166534;background:#EEF5F0;border:1px solid #CFE3D6;border-radius:999px;padding:1px 8px 1px 6px;position:relative}
+    .foto-estado{display:inline-flex;align-items:center;gap:3px;font-size:max(11px, .72rem);font-weight:700;color:#166534;background:#EEF5F0;border:1px solid #CFE3D6;border-radius:999px;padding:1px 8px 1px 6px;position:relative}
     .foto-estado .bi-camera-fill{font-size:.8rem}
     .foto-estado .ok{font-size:.55rem;margin-left:-6px;margin-top:-8px;background:#fff;border-radius:50%}
 </style>

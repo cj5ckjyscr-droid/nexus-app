@@ -22,9 +22,9 @@
     .sancion:first-child { border-top: 0; }
     .sancion .tarjeta { width: 16px; height: 22px; grid-row: span 3; margin-top: .15rem; }
     .sancion .quien { font-weight: 800; font-size: .92rem; }
-    .sancion .de { font-size: .78rem; color: var(--suave); }
+    .sancion .de { font-size: max(11px, .78rem); color: var(--suave); }
     .sancion .motivo { font-size: .8rem; color: #7C2D12; }
-    .sancion .resta { justify-self: start; margin-top: .25rem; font-size: .72rem; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; color: #fff; background: var(--roja); border-radius: 6px; padding: .2rem .5rem; }
+    .sancion .resta { justify-self: start; margin-top: .25rem; font-size: max(11px, .72rem); font-weight: 800; letter-spacing: .03em; text-transform: uppercase; color: #fff; background: var(--roja); border-radius: 6px; padding: .2rem .5rem; }
     .sancion.expulsado .resta { background: var(--tinta); }
 
     /* ---------- Plantel (fair play) ---------- */
@@ -36,7 +36,7 @@
     .plantel td { padding: .55rem .5rem; text-align: center; border-top: 1px solid #EEF2F6; background: #fff; }
     .plantel tr:hover td { background: var(--fondo-fila); }
     .plantel .jug { font-weight: 700; max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .plantel .inhab { display: block; font-size: .72rem; font-weight: 800; color: var(--roja); text-transform: uppercase; letter-spacing: .04em; }
+    .plantel .inhab { display: block; font-size: max(11px, .72rem); font-weight: 800; color: var(--roja); text-transform: uppercase; letter-spacing: .04em; }
     .plantel .cero { color: #64748B; font-weight: 400; }
     .plantel-scroll { max-height: 440px; overflow: auto; scrollbar-width: thin; scrollbar-color: #C7D0DB transparent; }
 

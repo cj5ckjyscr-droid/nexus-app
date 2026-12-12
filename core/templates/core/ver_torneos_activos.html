@@ -64,7 +64,7 @@
     .ios-tournament-card:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(0,0,0,0.06); }
 
     .card-ios-header { padding: 24px 24px 16px 24px; border-bottom: 1px dashed var(--ios-separator); }
-    .ios-badge-date { background: rgba(52, 199, 89, 0.1); color: #248A3D; font-weight: 800; font-size: 0.7rem; padding: 6px 12px; border-radius: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .ios-badge-date { background: rgba(52, 199, 89, 0.1); color: #248A3D; font-weight: 800; font-size: max(11px, 0.7rem); padding: 6px 12px; border-radius: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
     
     .card-ios-body { padding: 20px 24px; flex-grow: 1; }
     
@@ -73,9 +73,9 @@
         background: #F9F9FB; border-radius: 16px; padding: 16px; margin-bottom: 20px;
         display: flex; justify-content: space-between; align-items: center; border: 1px solid rgba(0,0,0,0.03);
     }
-    .ios-price-box span { font-size: 0.75rem; font-weight: 800; color: var(--text-muted); letter-spacing: 0.5px; }
+    .ios-price-box span { font-size: max(11px, 0.75rem); font-weight: 800; color: var(--text-muted); letter-spacing: 0.5px; }
     .ios-price-amount { font-size: 1.8rem; font-weight: 900; color: var(--apple-dark); line-height: 1; }
-    .ios-price-sub { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; margin-left: 4px; }
+    .ios-price-sub { font-size: max(11px, 0.75rem); color: var(--text-muted); font-weight: 600; margin-left: 4px; }
 
     .ios-features { list-style: none; padding: 0; margin: 0; }
     .ios-features li { display: flex; align-items: center; gap: 12px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); margin-bottom: 12px; }
@@ -230,7 +230,7 @@
                                             <div class="enrolled-icon"><i class="bi bi-check-lg"></i></div>
                                             <div>
                                                 <h6 class="fw-bold text-dark m-0">{{ t.nombre }}</h6>
-                                                <div class="text-muted" style="font-size: 0.75rem;">Ya participas en este torneo</div>
+                                                <div class="text-muted" style="font-size: max(11px, 0.75rem);">Ya participas en este torneo</div>
                                             </div>
                                         </div>
                                         <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-2 fw-bold">Inscrito</span>
@@ -282,9 +282,9 @@
                                     <div>
                                         <i class="bi bi-trophy-fill history-icon"></i>
                                         <h6 class="fw-bold text-dark mb-1" style="font-size: 0.9rem;">{{ t.nombre }}</h6>
-                                        <div class="text-muted" style="font-size: 0.7rem;">{{ t.categoria.nombre|default:"General"|upper }}</div>
+                                        <div class="text-muted" style="font-size: max(11px, 0.7rem);">{{ t.categoria.nombre|default:"General"|upper }}</div>
                                     </div>
-                                    <a href="{% url 'tabla_posiciones' t.id %}" class="btn btn-sm btn-outline-secondary rounded-pill fw-bold w-100 mt-3" style="font-size: 0.75rem;">
+                                    <a href="{% url 'tabla_posiciones' t.id %}" class="btn btn-sm btn-outline-secondary rounded-pill fw-bold w-100 mt-3" style="font-size: max(11px, 0.75rem);">
                                         Resultados
                                     </a>
                                 </div>

@@ -64,7 +64,7 @@
     .ronda-llaves { display: flex; flex-direction: column; justify-content: space-around; flex: 1; gap: .7rem; }
     .llave { background: var(--bg-surface); border: 1px solid #E3E8EF; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 14px -12px rgba(11,18,32,.45); transition: transform .18s var(--cmp-ease), box-shadow .18s var(--cmp-ease); }
     .llave:hover { transform: translateY(-2px); box-shadow: 0 12px 20px -14px rgba(11,18,32,.5); }
-    .llave-num { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #556072; padding: .3rem .65rem; background: #F1F5F9; border-bottom: 1px solid #E3E8EF; display: flex; justify-content: space-between; }
+    .llave-num { font-size: max(11px, .72rem); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #556072; padding: .3rem .65rem; background: #F1F5F9; border-bottom: 1px solid #E3E8EF; display: flex; justify-content: space-between; }
     .llave-eq { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem .65rem; font-size: .88rem; }
     .llave-eq + .llave-eq { border-top: 1px solid #EEF2F6; }
     .llave-eq .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: var(--text-main); }
@@ -98,7 +98,7 @@
     .grupo-box li:first-child { border-top: none; }
     .grupo-box select { width: auto; min-height: 32px; padding: .1rem 1.8rem .1rem .5rem; font-size: .8rem; }
     .jornada-mini { font-size: .84rem; color: var(--text-main); }
-    .jornada-mini .f { font-weight: 800; color: #15803D; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; margin-top: .5rem; }
+    .jornada-mini .f { font-weight: 800; color: #15803D; font-size: max(11px, .78rem); text-transform: uppercase; letter-spacing: .05em; margin-top: .5rem; }
 
     /* Movimiento: entrada del marcador y de las llaves (una sola vez) */
     @media (prefers-reduced-motion: no-preference) {

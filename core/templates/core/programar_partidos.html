@@ -135,7 +135,7 @@
     .badge-ida { background: #E2E3E5; color: var(--text-main); border: 1px solid #D6D8DB; font-size: 0.55rem; font-weight: 900; }
     .badge-vuelta { background: #D0C9FF; color: var(--apple-purple-dark); border: 1px solid #B4A6FF; font-size: 0.55rem; font-weight: 900; }
 
-    .imc-time { font-size: 0.75rem; font-weight: 800; color: var(--text-muted); }
+    .imc-time { font-size: max(11px, 0.75rem); font-weight: 800; color: var(--text-muted); }
     .imc-time strong { color: var(--text-main); font-size: 0.85rem; }
     .imc-time.empty { color: var(--apple-orange-dark); background: #FFF3CD; padding: 3px 8px; border-radius: 6px; border: 1px solid #FFEEBA; }
 
@@ -157,7 +157,7 @@
     .imc-footer { display: flex; justify-content: space-between; gap: 8px; padding-top: 12px; border-top: 2px dashed #E5E5EA; }
     
     .btn-action-ios { 
-        padding: 8px; border-radius: 12px; font-weight: 900; font-size: 0.75rem; flex-grow: 1;
+        padding: 8px; border-radius: 12px; font-weight: 900; font-size: max(11px, 0.75rem); flex-grow: 1;
         text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 4px; transition: 0.2s; border: 1px solid;
     }
     .btn-action-ios:active { transform: scale(0.96); }
@@ -180,7 +180,7 @@
         .ios-search-bar { flex-direction: column; }
         .imc-body { gap: 4px; }
         .imc-logo { width: 32px; height: 32px; }
-        .imc-name { font-size: 0.75rem; max-width: 85px; }
+        .imc-name { font-size: max(11px, 0.75rem); max-width: 85px; }
         .imc-score { font-size: 1.2rem; }
     }
 

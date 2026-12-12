@@ -50,7 +50,7 @@
                             <div class="text-danger small mt-1 fw-bold"><i class="bi bi-exclamation-circle me-1"></i>{{ field.errors|striptags }}</div>
                         {% endif %}
                         {% if field.help_text %}
-                            <div class="form-text text-muted mt-1" style="font-size: 0.75rem;">{{ field.help_text }}</div>
+                            <div class="form-text text-muted mt-1" style="font-size: max(11px, 0.75rem);">{{ field.help_text }}</div>
                         {% endif %}
                     </div>
                     {% endfor %}
