@@ -13,6 +13,7 @@ from django.utils import timezone
 from datetime import datetime, time, timedelta, date
 from django.core.exceptions import ValidationError
 from urllib.parse import quote
+from functools import wraps
 import os
 import urllib.parse
 from decimal import Decimal
@@ -122,9 +123,25 @@ def equipos_del_dirigente(request):
     return Equipo.objects.filter(dirigente=request.user)
 
 
+def solo_si_cancha_al_dia(vista):
+    """Páginas públicas de un torneo: si la cancha no pagó o está suspendida,
+    se muestra el aviso de portal en pausa (igual que en el portal de la
+    cancha). El superusuario sigue viendo todo para dar soporte."""
+    @wraps(vista)
+    def envuelta(request, torneo_id, *args, **kwargs):
+        complejo = get_object_or_404(Torneo.objects.select_related('complejo'), id=torneo_id).complejo
+        if complejo and not complejo.esta_al_dia() and not request.user.is_superuser:
+            return render(request, 'core/suspendido.html', {'complejo': complejo})
+        return vista(request, torneo_id, *args, **kwargs)
+    return envuelta
+
+
 def asegurar_rol_dirigente(user, complejo):
     """Al tener un equipo, el usuario pasa a Dirigente en ESA cancha, pero
-    nunca se le baja un rol superior (un Vocal o el Staff no pierden su rol)."""
+    nunca se le baja un rol superior (un Vocal o el Staff no pierden su rol).
+    Los equipos del relámpago no tienen dirigente: no hay rol que dar."""
+    if user is None:
+        return None
     rc, creado = RolComplejo.objects.get_or_create(usuario=user, complejo=complejo, defaults={'rol': 'DIR'})
     if not creado and PRIORIDAD_ROL.get(rc.rol, 0) < PRIORIDAD_ROL['DIR']:
         rc.rol = 'DIR'
@@ -355,7 +372,8 @@ def dashboard(request):
             
             ctx['deudas'] = deudas_pendientes
             ctx['total_por_cobrar'] = total + saldo_inscripciones 
-            ctx['equipos_pendientes'] = Equipo.objects.filter(torneo__complejo=mi_complejo, estado_inscripcion='PENDIENTE')
+            ctx['equipos_pendientes'] = Equipo.objects.filter(torneo__complejo=mi_complejo, estado_inscripcion='PENDIENTE',
+                                                              torneo__es_relampago=False)
             ctx['progreso_ayuda'] = _progreso_organizador(mi_complejo)
             ctx['uso_plan'] = uso_plan(mi_complejo)
 
@@ -2285,6 +2303,7 @@ def toggle_asistencia(request, partido_id, jugador_id):
 # 4. REPORTES Y ESTADÍSTICAS
 # =========================================================
 
+@solo_si_cancha_al_dia
 def tabla_posiciones(request, torneo_id):
     torneo = get_object_or_404(Torneo, id=torneo_id)
     if torneo.formato != 'CLASICO':
@@ -2339,6 +2358,7 @@ def generar_fase2(request, torneo_id):
     messages.success(request, f'✅ Fase 2 generada en formato: {formato_texto}. Equipos divididos y bonos asignados.')
     return redirect('tabla_posiciones_f2', torneo_id=torneo.id)
 
+@solo_si_cancha_al_dia
 def tabla_posiciones_f2(request, torneo_id):
     torneo = get_object_or_404(Torneo, id=torneo_id)
     if torneo.formato != 'CLASICO':
@@ -2484,6 +2504,7 @@ def reporte_estadisticas(request, torneo_id):
         'top_mvps': top_mvps
     })
 
+@solo_si_cancha_al_dia
 def tabla_goleadores(request, torneo_id):
     torneo = get_object_or_404(Torneo, id=torneo_id)
     
@@ -2700,7 +2721,7 @@ def generar_recibo_pago_pdf(request, pago_id):
         return redirect('dashboard')
     # Lógica PDF
     template_path = 'core/acta_pago_pdf.html'
-    context = {'pago': pago}
+    context = {'pago': pago, 'subtotal': pago.monto, 'total': pago.monto}
     
     response = HttpResponse(content_type='application/pdf')
     response['Content-Disposition'] = f'filename="Recibo_Pago_{pago.id}_{pago.equipo.nombre}.pdf"'
@@ -2910,12 +2931,13 @@ def solicitar_inscripcion(request, torneo_id):
 @user_passes_test(es_organizador)
 def gestionar_solicitudes(request):
     mi_complejo = obtener_mi_complejo(request.user)
-    solicitudes = Equipo.objects.filter(torneo__complejo=mi_complejo, estado_inscripcion='PENDIENTE').select_related('torneo', 'dirigente')
+    solicitudes = Equipo.objects.filter(torneo__complejo=mi_complejo, estado_inscripcion='PENDIENTE',
+                                        torneo__es_relampago=False).select_related('torneo', 'dirigente')
     
     if request.method == 'POST':
         equipo_id = request.POST.get('equipo_id')
         accion = request.POST.get('accion') 
-        equipo = get_object_or_404(Equipo, id=equipo_id, torneo__complejo=mi_complejo)
+        equipo = get_object_or_404(Equipo, id=equipo_id, torneo__complejo=mi_complejo, torneo__es_relampago=False)
         
         if accion == 'APROBAR' and equipo.torneo.campeonato_iniciado:
             messages.info(request, f'El campeonato "{equipo.torneo.nombre}" ya empezó: usa «Incorporar equipo» para sumar a {equipo.nombre} sin perder las fechas jugadas.')
@@ -3269,7 +3291,7 @@ def notificar_equipo_whatsapp(request, equipo_id):
     mi_complejo = obtener_mi_complejo(request.user)
     equipo = get_object_or_404(Equipo, id=equipo_id, torneo__complejo=mi_complejo)
 
-    numero = equipo.telefono_contacto or (equipo.dirigente.perfil.telefono if hasattr(equipo.dirigente, 'perfil') else None)
+    numero = equipo.celular_contacto
     if not numero:
         messages.error(request, f"⚠️ El equipo {equipo.nombre} no tiene un número de celular registrado.")
         return redirect(request.META.get('HTTP_REFERER', 'gestionar_finanzas'))
@@ -3546,6 +3568,7 @@ def mis_finanzas_equipo(request):
     })
 
 
+@solo_si_cancha_al_dia
 def proxima_jornada(request, torneo_id):
     """Fixture público: SOLO los partidos que el organizador ya programó con
     día y hora (de hoy en adelante), agrupados por día. Las jornadas que aún
@@ -4100,6 +4123,7 @@ def _preview_cuadro(slots, cfg):
     return rondas
 
 
+@solo_si_cancha_al_dia
 def ver_campeonato(request, torneo_id):
     """Vista pública del campeonato: tablas de grupos/liga con zonas de
     clasificación, cuadro de llaves completo y fixture por jornada."""
@@ -4174,11 +4198,13 @@ def _fixture_cruces(titulo, cruces):
         {'local': c['a'] or c['etiqueta_a'], 'visita': c['b'] or c['etiqueta_b']} for c in cruces]}]
 
 
+@solo_si_cancha_al_dia
 def fixture_pdf_campeonato(request, torneo_id):
     """Descarga el fixture de una fase ya guardada: ?fase=regular o el código
     de la ronda (8VOS, 4TOS, SEMI, FINAL...)."""
     torneo = get_object_or_404(Torneo, id=torneo_id)
-    if torneo.complejo and torneo.complejo.es_demo and rol_en_complejo(request.user, torneo.complejo) != 'ORG':
+    rol = rol_en_complejo(request.user, torneo.complejo) if torneo.complejo else None
+    if torneo.complejo and torneo.complejo.es_demo and rol != 'ORG':
         raise Http404()
     fase = request.GET.get('fase', 'regular')
     if fase == 'regular':
@@ -4413,6 +4439,7 @@ def reiniciar_campeonato(request, torneo_id):
     return redirect('iniciar_campeonato', torneo_id=torneo.id)
 
 
+@solo_si_cancha_al_dia
 def llaves_eliminatorias(request, torneo_id):
     torneo = get_object_or_404(Torneo, id=torneo_id)
     if torneo.formato != 'CLASICO':

@@ -1,0 +1,44 @@
+{% extends 'core/base.html' %}
+
+{% block title %}{{ complejo.nombre }} | Torneos NEXUS{% endblock %}
+
+{% block contenido %}
+<style>
+    .pausa { max-width: 620px; margin: 0 auto; padding: 1rem 0 3rem; }
+    .pausa .marcador { padding: 2.2rem 1.6rem 2rem; text-align: center; }
+    .pausa .logo-cancha { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; background: #fff;
+        border: 4px solid #fff; box-shadow: 0 0 0 1px #E3E8E5; filter: grayscale(.6); }
+    .pausa .logo-vacio { display: inline-grid; place-items: center; width: 88px; height: 88px; border-radius: 50%;
+        background: #F1F5F9; border: 4px solid #fff; box-shadow: 0 0 0 1px #E3E8E5; color: #64748B; font-size: 2.1rem; }
+    .pausa h1 { margin-top: .9rem; }
+    .pausa .bajada { color: #5B6670; margin: .6rem auto 0; max-width: 44ch; font-size: .98rem; line-height: 1.55; }
+    .pausa .estado { display: inline-flex; align-items: center; gap: .45rem; margin-top: 1rem; padding: .4rem .9rem;
+        border-radius: 999px; background: #F1F5F9; color: #475569; font-size: .82rem; font-weight: 700; line-height: 1.4; }
+    .pausa .estado.dueno { background: #FEF2F2; color: #991B1B; }
+    .pausa .acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin-top: 1.4rem; }
+</style>
+
+<div class="pausa dp">
+    <header class="marcador">
+        {% if complejo.logo %}<img src="{{ complejo.logo.url }}" alt="Logo de {{ complejo.nombre }}" class="logo-cancha">
+        {% else %}<span class="logo-vacio" aria-hidden="true"><i class="bi bi-pause-fill"></i></span>{% endif %}
+        <h1>{{ complejo.nombre }}</h1>
+
+        {% if user == complejo.organizador %}
+            <span class="estado dueno"><i class="bi bi-exclamation-circle"></i>
+                {% if not complejo.activo %}Tu cancha está suspendida{% else %}Tu plan venció el {{ complejo.fecha_vencimiento|date:"d/m/Y" }}{% endif %}
+            </span>
+            <p class="bajada">Mientras tanto, los espectadores no pueden ver tus torneos. Regulariza el pago con soporte de NEXUS y el portal vuelve a abrirse al instante.</p>
+            <div class="acciones">
+                <a href="{% url 'dashboard' %}" class="btn-mar verde"><i class="bi bi-speedometer2"></i> Ir a mi panel</a>
+            </div>
+        {% else %}
+            <span class="estado"><i class="bi bi-clock"></i> Portal en pausa</span>
+            <p class="bajada">Por ahora no se pueden ver los torneos, posiciones ni horarios de esta cancha. Vuelve a intentarlo más tarde o consulta directamente con la organización.</p>
+            <div class="acciones">
+                <a href="{% url 'landing_principal' %}" class="btn-mar"><i class="bi bi-house"></i> Ver otras canchas</a>
+            </div>
+        {% endif %}
+    </header>
+</div>
+{% endblock %}

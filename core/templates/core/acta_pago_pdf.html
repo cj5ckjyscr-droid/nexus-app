@@ -120,7 +120,7 @@
     <table class="info-grid">
         <tr>
             <td class="info-label">Fecha:</td>
-            <td class="info-val">{{ pago.fecha|date:"d/m/Y H:i" }}</td>
+            <td class="info-val">{{ pago.fecha|date:"d/m/Y" }}</td>
             <td class="info-label">Equipo:</td>
             <td class="info-val" style="font-weight: 900; text-transform: uppercase; color: #1D4ED8;">{{ pago.equipo.nombre }}</td>
         </tr>
@@ -147,7 +147,7 @@
                     <small style="color: #64748B;"><i>Correspondiente a gestión del torneo actual.</i></small>
                 </td>
                 <td style="vertical-align: top; text-align: right; font-size: 14px;">
-                    ${{ subtotal|floatform:2 }}
+                    ${{ subtotal|floatformat:2 }}
                 </td>
             </tr>
         </tbody>
@@ -159,15 +159,17 @@
                 <table style="width: 100%; border-collapse: collapse;">
                     <tr class="total-row">
                         <td style="text-align: right; font-weight: bold; color: #0A192F;">Subtotal:</td>
-                        <td style="text-align: right;">$ {{ subtotal|floatform:2 }}</td>
+                        <td style="text-align: right;">$ {{ subtotal|floatformat:2 }}</td>
                     </tr>
+                    {% if iva_porcentaje %}
                     <tr class="total-row">
                         <td style="text-align: right; color: #64748B;">IVA ({{ iva_porcentaje }}%):</td>
-                        <td style="text-align: right; color: #64748B;">$ {{ iva_monto|floatform:2 }}</td>
+                        <td style="text-align: right; color: #64748B;">$ {{ iva_monto|floatformat:2 }}</td>
                     </tr>
+                    {% endif %}
                     <tr class="total-row">
                         <td class="gran-total" style="text-align: right; font-weight: 900;">TOTAL PAGADO:</td>
-                        <td class="gran-total" style="text-align: right; font-weight: 900;">$ {{ total|floatform:2 }}</td>
+                        <td class="gran-total" style="text-align: right; font-weight: 900;">$ {{ total|floatformat:2 }}</td>
                     </tr>
                 </table>
             </td>

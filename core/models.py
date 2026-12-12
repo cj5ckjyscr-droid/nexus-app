@@ -358,7 +358,16 @@ class Equipo(models.Model):
 
     def __str__(self):
         return self.nombre
-    
+
+    @property
+    def celular_contacto(self):
+        """Celular del equipo o, si no tiene, el del dirigente. Los equipos
+        del relámpago no tienen dirigente."""
+        if self.telefono_contacto:
+            return self.telefono_contacto
+        perfil = getattr(self.dirigente, 'perfil', None) if self.dirigente_id else None
+        return getattr(perfil, 'telefono', None) or None
+
     @property
     def esta_sancionado(self):
         return self.sancionado_hasta and self.sancionado_hasta >= date.today()
