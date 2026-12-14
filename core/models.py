@@ -805,6 +805,57 @@ class EnvioProcesado(models.Model):
         return f"{self.codigo} {self.ruta}"
 
 
+class PlanillaPartido(models.Model):
+    """Qué dispositivo lleva la planilla (vocalía) de un partido. Solo ese
+    dispositivo puede anotar, con o sin internet. No vence por tiempo: si el
+    vocal se queda sin señal, nadie se la quita salvo el dueño o el staff de la
+    cancha (o soporte), forzando el traspaso. Cada toma recibe un `turno`
+    nuevo: lo que llegue con un turno viejo no se aplica solo."""
+    partido = models.OneToOneField('Partido', on_delete=models.CASCADE, related_name='planilla')
+    dispositivo_id = models.CharField(max_length=36)
+    etiqueta = models.CharField(max_length=80, blank=True)
+    usuario = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    turno = models.UUIDField()
+    tomada_en = models.DateTimeField(auto_now_add=True)
+    ultimo_latido = models.DateTimeField()
+    pendientes = models.PositiveIntegerField(default=0)
+
+    def __str__(self):
+        return f"Planilla de {self.partido_id} en {self.etiqueta or self.dispositivo_id}"
+
+
+class BitacoraPlanilla(models.Model):
+    """Lo que soporte necesita para entender un problema de una planilla: quién
+    la tomó, soltó, trajo o forzó, las subidas tras un rato sin señal, lo que
+    el servidor rechazó y lo que quedó en revisión. No copia cada gol (eso ya
+    está en DetallePartido y EdicionPartido). Se borra a los
+    DIAS_RETENCION_TRAZABILIDAD días, salvo lo que espera revisión."""
+    TIPOS = [
+        ('TOMADA', 'Tomó la planilla'),
+        ('SOLTADA', 'Soltó la planilla'),
+        ('TRAIDA', 'Trajo la planilla de otro dispositivo'),
+        ('FORZADA', 'Traspaso forzado'),
+        ('SINCRONIZADO', 'Subió cambios hechos sin señal'),
+        ('RECHAZADO', 'Cambio rechazado'),
+        ('EN_REVISION', 'Cambios por revisar'),
+        ('RESUELTO', 'Revisión resuelta'),
+    ]
+    partido = models.ForeignKey('Partido', on_delete=models.CASCADE, related_name='bitacora_planilla')
+    tipo = models.CharField(max_length=12, choices=TIPOS)
+    usuario = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    dispositivo = models.CharField(max_length=80, blank=True)
+    detalle = models.JSONField(default=dict, blank=True)
+    resuelto = models.BooleanField(default=True)
+    fecha = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-fecha', '-id']
+        indexes = [models.Index(fields=['tipo', 'resuelto'])]
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} · partido {self.partido_id}"
+
+
 DIAS_RETENCION_ENVIOS = 2
 DIAS_RETENCION_TRAZABILIDAD = 20
 
@@ -822,4 +873,6 @@ def limpiar_trazabilidad_vieja(forzar=False):
     cambios, _ = RegistroCambio.objects.filter(fecha__lt=corte).delete()
     movimientos, _ = MovimientoFinanciero.objects.filter(fecha__lt=corte).delete()
     EnvioProcesado.objects.filter(fecha__lt=timezone.now() - timedelta(days=DIAS_RETENCION_ENVIOS)).delete()
+    # Lo que espera revisión no se borra nunca hasta que alguien lo resuelva.
+    BitacoraPlanilla.objects.filter(fecha__lt=corte, resuelto=True).delete()
     return cambios, movimientos
