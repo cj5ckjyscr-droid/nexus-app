@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.urls import path, include
-from core import views, views_app, views_relampago
+from core import views, views_api_vocalia, views_app, views_relampago
 from django.contrib.auth import views as auth_views
 from django.conf import settings
 from django.conf.urls.static import static
@@ -69,6 +69,9 @@ urlpatterns = [
     path('partido/resultado/<int:partido_id>/', views.registrar_resultado, name='registrar_resultado'),
     
     path('vocalia/<int:partido_id>/', views.gestionar_vocalia, name='gestionar_vocalia'),
+    path('api/vocalia/<int:partido_id>/estado', views_api_vocalia.estado, name='api_vocalia_estado'),
+    path('api/vocalia/<int:partido_id>/planilla', views_api_vocalia.accion_planilla, name='api_vocalia_planilla'),
+    path('api/vocalia/<int:partido_id>/eventos', views_api_vocalia.subir_eventos, name='api_vocalia_eventos'),
     path('vocalia/incidencia/<int:partido_id>/', views.registrar_incidencia, name='registrar_incidencia'),
     path('vocalia/eliminar-evento/<int:partido_id>/<int:jugador_id>/<str:tipo>/', views.eliminar_evento_ultimo, name='eliminar_evento_ultimo'),
     path('vocalia/eliminar_evento_exacto/<int:evento_id>/', views.eliminar_evento, name='eliminar_evento'),
