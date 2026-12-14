@@ -1,4 +1,5 @@
 {% extends 'core/base.html' %}
+{% load static %}
 
 {% block title %}Planes y Precios | NEXUS SPORTOPS{% endblock %}
 
@@ -21,7 +22,7 @@
     /* Tipografía y Espaciados Premium */
     .fey-title {
         font-family: 'Outfit', sans-serif; font-weight: 900;
-        font-size: clamp(3.5rem, 7vw, 5.5rem); letter-spacing: -0.04em;
+        font-size: clamp(2.2rem, 5vw, 3.4rem); letter-spacing: -0.02em;
         line-height: 1.05; color: #0F172A; text-shadow: 0 10px 30px rgba(0,0,0,0.05);
     }
     
@@ -122,16 +123,10 @@
 <div class="container" style="padding-top: 80px; padding-bottom: 80px;">
     
     <div class="text-center mb-5 reveal-up">
-        <div class="fey-pill">
-            <span class="bg-success rounded-circle animate__animated animate__pulse animate__infinite" style="width: 10px; height: 10px;"></span>
-            El nuevo estándar en gestión deportiva
-        </div>
-        <h1 class="fey-title mb-4">
-            Organiza torneos de <br>
-            clase mundial. <span class="fey-gradient-text">Sin estrés.</span>
-        </h1>
+        <img src="{% static 'core/marca/escudo-chico.webp' %}" width="80" height="80" alt="Escudo de NEXUS SPORTOPS" class="mb-3">
+        <h1 class="fey-title mb-4">Planes para tu cancha</h1>
         <p class="text-muted fs-5 mx-auto fw-medium" style="max-width: 700px; line-height: 1.6;">
-            Automatiza la creación de fixtures, elimina la morosidad y ofrécele a tus jugadores un portal de estadísticas en vivo con la plataforma más avanzada del mercado.
+            Elige según cuántos torneos y jugadores manejas. Todos incluyen el fixture automático, la vocalía desde el celular, el portal público de tu cancha y la app instalable.
         </p>
         <a href="{% url 'vitrina_nexus' %}" class="d-inline-flex align-items-center gap-2 mt-2 fw-bold text-decoration-none" style="color:#166534;"><i class="bi bi-play-circle-fill"></i>Mira cómo funciona, con capturas reales</a>
     </div>
@@ -165,7 +160,7 @@
                     {% else %}
                         <div class="d-inline-flex align-items-center bg-success bg-opacity-10 border border-success border-opacity-25 rounded-pill px-3 py-2 mt-2 shadow-sm">
                             <i class="bi bi-stars text-success me-2"></i>
-                            <span class="text-success fw-bold" style="font-size: 0.85rem;">Setup Inicial GRATIS</span>
+                            <span class="text-success fw-bold" style="font-size: 0.85rem;">Configuración inicial gratis</span>
                         </div>
                     {% endif %}
                 </div>
@@ -184,7 +179,7 @@
 
                 <div class="mt-4 pt-4 border-top">
                     <a href="https://wa.me/593987408528?text={{ "Hola, quiero el "|add:plan.nombre|add:" para mi cancha."|urlencode }}" target="_blank" rel="noopener" class="btn-plan {% if plan.destacado %}popular-btn{% endif %}">
-                        Comenzar Ahora
+                        Elegir este plan
                     </a>
                 </div>
 
@@ -202,8 +197,8 @@
 
     <div class="mt-5 pt-5 reveal-up delay-3">
         <div class="text-center mb-5">
-            <h2 class="fw-black text-dark mb-2" style="font-family: 'Outfit', sans-serif; font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -1px;">Software diseñado para ganar tiempo.</h2>
-            <p class="text-muted fs-5 fw-medium">Descubre por qué los mejores complejos deportivos confían en NEXUS.</p>
+            <h2 class="fw-black text-dark mb-2" style="font-family: 'Outfit', sans-serif; font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -1px;">Lo que te ahorras cada fecha</h2>
+            <p class="text-muted fs-5 fw-medium">Lo que antes se hacía en cuaderno, Excel y WhatsApp, ahora sale solo.</p>
         </div>
 
         <div class="row g-4">
@@ -211,8 +206,8 @@
                 <div class="bento-card blue">
                     <div>
                         <div class="bento-icon shadow-sm"><i class="bi bi-magic"></i></div>
-                        <h3 class="fw-black text-dark mb-3" style="font-family: 'Outfit', sans-serif; font-size: 2rem;">Generación de Fixture Automática</h3>
-                        <p class="text-slate-600 fs-6 fw-medium m-0" style="max-width: 550px; line-height: 1.6;">Olvídate de cruzar equipos a mano en Excel. Nuestro motor algorítmico procesa llaves y grupos, generando el calendario completo de tu torneo en exactamente 1.2 segundos.</p>
+                        <h3 class="fw-black text-dark mb-3" style="font-family: 'Outfit', sans-serif; font-size: 2rem;">Fixture automático</h3>
+                        <p class="text-slate-600 fs-6 fw-medium m-0" style="max-width: 550px; line-height: 1.6;">Olvídate de cruzar equipos a mano en Excel. Con un clic salen los grupos, las llaves y el calendario completo de tu torneo.</p>
                     </div>
                 </div>
             </div>
@@ -221,8 +216,8 @@
                 <div class="bento-card dark">
                     <div>
                         <div class="bento-icon shadow-sm"><i class="bi bi-phone"></i></div>
-                        <h3 class="fw-black mb-3" style="font-family: 'Outfit', sans-serif;">Mesa de Control Móvil</h3>
-                        <p class="fs-6 fw-medium m-0" style="line-height: 1.6;">Tus vocales registran goles, tarjetas y resultados en vivo desde su celular. Cero papel.</p>
+                        <h3 class="fw-black mb-3" style="font-family: 'Outfit', sans-serif;">Vocalía en el celular</h3>
+                        <p class="fs-6 fw-medium m-0" style="line-height: 1.6;">Tus vocales registran goles, tarjetas y resultados en vivo desde su celular. Sin planillas de papel, y siguen anotando aunque se vaya el internet.</p>
                     </div>
                 </div>
             </div>
@@ -231,7 +226,7 @@
                 <div class="bento-card green">
                     <div>
                         <div class="bento-icon shadow-sm"><i class="bi bi-shield-check"></i></div>
-                        <h3 class="fw-black text-dark mb-3" style="font-family: 'Outfit', sans-serif;">Sistema Anti-Morosos</h3>
+                        <h3 class="fw-black text-dark mb-3" style="font-family: 'Outfit', sans-serif;">Cobros al día</h3>
                         <p class="text-slate-600 fs-6 fw-medium m-0" style="line-height: 1.6;">Lleva la contabilidad exacta de la caja. Bloquea automáticamente a equipos con deudas y multas impagas.</p>
                     </div>
                 </div>
@@ -241,7 +236,7 @@
                 <div class="bento-card" style="background: url('data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%234f46e5\' fill-opacity=\'0.03\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E');">
                     <div>
                         <div class="bento-icon bg-white border text-dark shadow-sm"><i class="bi bi-globe"></i></div>
-                        <h3 class="fw-black text-dark mb-3" style="font-family: 'Outfit', sans-serif; font-size: 2rem;">El ESPN de tu Cancha</h3>
+                        <h3 class="fw-black text-dark mb-3" style="font-family: 'Outfit', sans-serif; font-size: 2rem;">El portal de tu cancha</h3>
                         <p class="text-slate-600 fs-6 fw-medium m-0" style="max-width: 550px; line-height: 1.6;">Cada plan incluye un portal web público y dedicado para tu complejo. Tus jugadores podrán entrar 24/7 a ver la tabla de posiciones, los goleadores, sus amonestaciones y sus estadísticas en tiempo real.</p>
                     </div>
                 </div>

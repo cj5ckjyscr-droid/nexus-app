@@ -6,8 +6,7 @@
 {% block contenido %}
 <div class="ay">
     <header class="ay-hero">
-        <span class="eyebrow"><i class="bi bi-life-preserver"></i> Centro de ayuda</span>
-        <h1>¿En qué te ayudamos?</h1>
+        <h1>Ayuda para {% if rol_vista == "ORG" %}organizadores{% elif rol_vista == "DIR" %}dirigentes{% elif rol_vista == "VOC" %}vocales de mesa{% else %}seguir tu campeonato{% endif %}</h1>
         <p>{% if rol_vista == 'ORG' %}Guías paso a paso para armar tu campeonato, aprobar equipos, imprimir carnets y cobrar.{% elif rol_vista == 'DIR' %}Guías para inscribir a tu equipo, fichar jugadores y revisar lo que debes.{% elif rol_vista == 'VOC' %}Guías para llevar la mesa: entrar, anotar el partido y cerrar el acta.{% else %}Guías para seguir tu campeonato: tablas, goleadores, fixture y avisos en tu celular.{% endif %}</p>
         <div class="ay-buscar">
             <i class="bi bi-search"></i>
