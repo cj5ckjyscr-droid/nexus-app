@@ -1,0 +1,30 @@
+# Despierta al servidor cada 10 minutos para enviar los recordatorios de
+# "Tu partido empieza en 1 hora" y los avisos de plan por vencer.
+# Necesita dos secretos del repositorio:
+#   NEXUS_URL     la dirección pública del sitio, sin barra final (https://...)
+#   TAREAS_TOKEN  el mismo valor que la variable TAREAS_TOKEN del servidor
+name: Recordatorios
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  recordatorios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Llamar a la tarea de recordatorios
+        env:
+          NEXUS_URL: ${{ secrets.NEXUS_URL }}
+          TAREAS_TOKEN: ${{ secrets.TAREAS_TOKEN }}
+        run: |
+          if [ -z "$NEXUS_URL" ] || [ -z "$TAREAS_TOKEN" ]; then
+            echo "Faltan los secretos NEXUS_URL o TAREAS_TOKEN: no se hace nada."
+            exit 0
+          fi
+          # El servidor puede estar dormido: se le da tiempo y se reintenta.
+          curl --fail --silent --show-error --max-time 90 --retry 3 --retry-delay 20 --retry-all-errors \
+            -X POST -H "X-Tarea-Token: $TAREAS_TOKEN" "$NEXUS_URL/tareas/recordatorios"

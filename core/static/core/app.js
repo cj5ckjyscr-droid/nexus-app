@@ -169,11 +169,147 @@
         a.addEventListener('click', function (e) { if (e.target === a || e.target.closest('.nx-ios-cerrar')) a.remove(); });
     }
 
+    /* ---------- Avisos push ---------- */
+    function csrf() { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.content : ''; }
+    function enviarJSON(url, datos) {
+        return fetch(url, {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf(), 'X-Requested-With': 'fetch' },
+            body: JSON.stringify(datos),
+        }).then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || 'Error'); return d; }); });
+    }
+    function claveBinaria(b64) {
+        var relleno = '='.repeat((4 - b64.length % 4) % 4), crudo = atob((b64 + relleno).replace(/-/g, '+').replace(/_/g, '/'));
+        var arr = new Uint8Array(crudo.length);
+        for (var i = 0; i < crudo.length; i++) arr[i] = crudo.charCodeAt(i);
+        return arr;
+    }
+    var Avisos = {
+        soportados: function () { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; },
+        // En iPhone los avisos solo funcionan con la app instalada en la pantalla de inicio.
+        requiereInstalar: function () { return App.esIOS() && !App.esInstalada(); },
+        suscripcion: function () {
+            if (!Avisos.soportados()) return Promise.resolve(null);
+            return navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); });
+        },
+        activar: function () {
+            if (Avisos.requiereInstalar()) { pasosIOS(); return Promise.reject(new Error('instalar')); }
+            if (!Avisos.soportados()) return Promise.reject(new Error('Este navegador no permite avisos.'));
+            return Notification.requestPermission().then(function (permiso) {
+                if (permiso !== 'granted') throw new Error('Los avisos están bloqueados. Actívalos en los permisos del navegador.');
+                return Promise.all([navigator.serviceWorker.ready, fetch('/push/clave').then(function (r) { return r.json(); })]);
+            }).then(function (r) {
+                if (!r[1].clave) throw new Error('Los avisos aún no están activos en NEXUS.');
+                return r[0].pushManager.getSubscription().then(function (sub) {
+                    return sub || r[0].pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: claveBinaria(r[1].clave) });
+                });
+            }).then(function (sub) {
+                return enviarJSON('/push/suscribir', sub.toJSON()).then(function () {
+                    localStorage.setItem('nexus-push-usuario', usuarioActual());
+                    marcarBotonAvisos();
+                    return sub;
+                });
+            });
+        },
+    };
+    App.avisos = Avisos;
+    function usuarioActual() { var m = document.querySelector('meta[name="nexus-usuario"]'); return (m && m.content) || ''; }
+
+    /* Si cambió la sesión en este teléfono (otro usuario o nadie), el servidor
+       lo sabe enseguida: los avisos privados no le llegan a quien no es. */
+    function sincronizarAvisos() {
+        if (!Avisos.soportados() || Notification.permission !== 'granted' || !navigator.onLine) return;
+        if (localStorage.getItem('nexus-push-usuario') === usuarioActual()) return;
+        Avisos.suscripcion().then(function (sub) {
+            if (!sub) return;
+            return enviarJSON('/push/suscribir', sub.toJSON()).then(function () { localStorage.setItem('nexus-push-usuario', usuarioActual()); });
+        }).catch(function () { /* se reintenta en la próxima página */ });
+    }
+
+    function marcarBotonAvisos() {
+        var items = document.querySelectorAll('[data-avisos]');
+        if (!items.length) return;
+        if (!Avisos.soportados() && !Avisos.requiereInstalar()) return;
+        if (Avisos.soportados() && Notification.permission === 'denied') return;
+        Avisos.suscripcion().then(function (sub) {
+            items.forEach(function (b) { b.hidden = !!sub; });
+        });
+    }
+
+    function pintarSeguir(b, siguiendo) {
+        b.setAttribute('aria-pressed', siguiendo ? 'true' : 'false');
+        b.classList.toggle('siguiendo', siguiendo);
+        var i = b.querySelector('.bi');
+        if (i) { i.classList.toggle('bi-bell-fill', siguiendo); i.classList.toggle('bi-bell', !siguiendo); }
+        var t = b.querySelector('[data-texto]');
+        if (t) t.textContent = siguiendo ? 'Siguiendo' : 'Seguir';
+    }
+    function prepararSeguir() {
+        document.querySelectorAll('[data-seguir-torneo]').forEach(function (b) {
+            if (!Avisos.soportados() && !Avisos.requiereInstalar()) return;
+            b.hidden = false;
+            Avisos.suscripcion().then(function (sub) {
+                if (!sub) return;
+                return fetch('/push/siguiendo?torneo=' + b.dataset.seguirTorneo + '&endpoint=' + encodeURIComponent(sub.endpoint))
+                    .then(function (r) { return r.json(); }).then(function (d) { pintarSeguir(b, d.siguiendo); });
+            }).catch(function () { /* sin red */ });
+        });
+    }
+
+    var avisoT = null;
+    function avisar(texto) {
+        var t = document.getElementById('nxAviso');
+        if (!t) { t = document.createElement('div'); t.id = 'nxAviso'; t.className = 'nx-aviso'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+        t.textContent = texto;
+        t.classList.add('ver');
+        clearTimeout(avisoT);
+        avisoT = setTimeout(function () { t.classList.remove('ver'); }, 3200);
+    }
+    App.avisar = avisar;
+
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-avisos]');
+        if (b) {
+            e.preventDefault();
+            Avisos.activar().then(function () { avisar('Listo: este teléfono recibirá los avisos de NEXUS.'); })
+                .catch(function (err) { if (err.message !== 'instalar') avisar(err.message); });
+            return;
+        }
+        var s = e.target.closest('[data-seguir-torneo]');
+        if (s) {
+            e.preventDefault();
+            if (!navigator.onLine) { avisar('Necesitas internet para seguir un campeonato.'); return; }
+            s.disabled = true;
+            Avisos.suscripcion().then(function (sub) { return sub || Avisos.activar(); }).then(function (sub) {
+                return enviarJSON('/push/seguir', { endpoint: sub.endpoint, torneo: Number(s.dataset.seguirTorneo) });
+            }).then(function (d) {
+                pintarSeguir(s, d.siguiendo);
+                avisar(d.siguiendo ? 'Te avisaremos cuando empiecen y terminen sus partidos, y 1 hora antes de cada uno.' : 'Ya no sigues este campeonato.');
+            }).catch(function (err) { if (err.message !== 'instalar') avisar(err.message); })
+                .finally(function () { s.disabled = false; });
+        }
+        var c = e.target.closest('[data-compartir]');
+        if (c) {
+            e.preventDefault();
+            var datos = { title: c.dataset.titulo || document.title, text: c.dataset.texto || '', url: c.dataset.url || location.href };
+            if (navigator.share) {
+                navigator.share(datos).catch(function () { /* el usuario canceló */ });
+            } else if (navigator.clipboard) {
+                navigator.clipboard.writeText(datos.url).then(function () { avisar('Enlace copiado. Pégalo en WhatsApp o donde quieras.'); });
+            } else {
+                window.prompt('Copia este enlace:', datos.url);
+            }
+        }
+    });
+
     function iniciar() {
         actualizarConexion();
         avisarCopia();
         recordarPagina();
         if (App.esIOS() && !App.esInstalada()) mostrarBotones();
+        sincronizarAvisos();
+        marcarBotonAvisos();
+        prepararSeguir();
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();

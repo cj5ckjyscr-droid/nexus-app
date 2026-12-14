@@ -92,9 +92,11 @@ def accion_planilla(request, partido_id):
     elif accion == 'forzar':
         if rol_en_complejo(request.user, p.torneo.complejo) != 'ORG':
             return JsonResponse({'error': 'Solo el dueño o el staff de la cancha pueden pasar la planilla.'}, status=403)
+        previa = PlanillaPartido.objects.filter(partido=p).select_related('usuario').first()
         planilla.forzar(p, dispositivo, etiqueta, request.user, por=request.user)
-        from .notificaciones import avisar_planilla_forzada
-        avisar_planilla_forzada(p, request.user)
+        if previa and previa.dispositivo_id != dispositivo:
+            from .notificaciones import avisar_planilla_forzada
+            avisar_planilla_forzada(p, request.user, previa.usuario)
     else:
         return JsonResponse({'error': 'Acción desconocida.'}, status=400)
     return JsonResponse({'ok': ok, 'planilla': _info_planilla(p, dispositivo)})

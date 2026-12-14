@@ -94,6 +94,8 @@ class ComplejoDeportivo(models.Model):
     # Control SaaS
     activo = models.BooleanField(default=True, help_text="Desmarcar para suspender la plataforma por falta de pago")
     fecha_vencimiento = models.DateField(help_text="Fecha máxima de cobertura del pago", null=True, blank=True)
+    # Fecha de vencimiento sobre la que ya se avisó (para avisar una sola vez)
+    aviso_vencimiento = models.DateField(null=True, blank=True, editable=False)
     logo = models.ImageField(upload_to='complejos/logos/', null=True, blank=True)
     telefono_contacto = models.CharField(max_length=15, blank=True, null=True)
     es_demo = models.BooleanField(default=False, verbose_name="Es entorno de prueba (demo)")
@@ -543,6 +545,7 @@ class Partido(models.Model):
     equipo_visita = models.ForeignKey(Equipo, related_name='visita', on_delete=models.CASCADE)
     
     fecha_hora = models.DateTimeField(null=True, blank=True)
+    recordatorio_enviado = models.BooleanField(default=False, editable=False)
     
     goles_local = models.PositiveIntegerField(default=0)
     goles_visita = models.PositiveIntegerField(default=0)
@@ -822,6 +825,33 @@ class PlanillaPartido(models.Model):
 
     def __str__(self):
         return f"Planilla de {self.partido_id} en {self.etiqueta or self.dispositivo_id}"
+
+
+class SuscripcionPush(models.Model):
+    """Un teléfono o navegador que aceptó recibir avisos. Si el usuario cierra
+    sesión, queda anónima (solo recibe lo que sigue). Se borra sola cuando el
+    servicio de avisos responde que ya no existe."""
+    endpoint = models.URLField(max_length=600, unique=True)
+    p256dh = models.CharField(max_length=200)
+    auth = models.CharField(max_length=100)
+    usuario = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='suscripciones_push')
+    fecha = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Avisos de {self.usuario or 'anónimo'}"
+
+
+class Seguimiento(models.Model):
+    """Un teléfono que sigue un campeonato o un equipo."""
+    suscripcion = models.ForeignKey(SuscripcionPush, on_delete=models.CASCADE, related_name='seguimientos')
+    torneo = models.ForeignKey('Torneo', on_delete=models.CASCADE, null=True, blank=True, related_name='seguidores')
+    equipo = models.ForeignKey('Equipo', on_delete=models.CASCADE, null=True, blank=True, related_name='seguidores')
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['suscripcion', 'torneo'], name='seguir_torneo_una_vez'),
+            models.UniqueConstraint(fields=['suscripcion', 'equipo'], name='seguir_equipo_una_vez'),
+        ]
 
 
 class BitacoraPlanilla(models.Model):

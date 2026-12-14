@@ -7,6 +7,7 @@
     <meta name="color-scheme" content="light">
     <meta name="theme-color" content="#FFFFFF">
     <meta name="csrf-token" content="{{ csrf_token }}">
+    <meta name="nexus-usuario" content="{% if user.is_authenticated %}{{ user.id }}{% endif %}">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="icon" href="{% static 'core/iconos/favicon-32.png' %}" sizes="32x32">
     <link rel="apple-touch-icon" href="{% static 'core/iconos/apple-touch-icon.png' %}">
@@ -515,6 +516,9 @@
         .nx-ios-ico { width: 40px; height: 40px; border-radius: 12px; background: #EEF5F0; color: #166534; display: grid; place-items: center; font-size: 1.2rem; flex-shrink: 0; }
         .nx-ios-nota { font-size: .82rem !important; }
         .nx-ios-cerrar { width: 100%; min-height: 48px; border: 0; border-radius: 14px; background: #166534; color: #fff; font-weight: 700; }
+        .nx-aviso { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translate(-50%, 16px); opacity: 0; z-index: 2000; max-width: min(92vw, 440px); background: #12261B; color: #fff; padding: 11px 16px; border-radius: 14px; font-weight: 600; font-size: .9rem; transition: opacity .2s, transform .25s cubic-bezier(.16, 1, .3, 1); pointer-events: none; }
+        .nx-aviso.ver { opacity: 1; transform: translate(-50%, 0); }
+        @media (prefers-reduced-motion: reduce) { .nx-aviso { transition: none; } }
         @keyframes nxSubeHoja { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
         @media (prefers-reduced-motion: reduce) { .nx-ios-hoja { animation: none; } }
         @media (max-width: 576px) { .nx-copia { top: 56px; } }
@@ -840,6 +844,7 @@
                             <div class="dropdown-menu dropdown-menu-end nx-menu nx-menu-usuario">
                                 <div class="nx-menu-cab"><b>{{ user.get_full_name|default:user.username }}</b><small>{{ user.username }}</small></div>
                                 <a class="nx-item" href="{% url 'landing_principal' %}"><i class="bi bi-house-door"></i><span><b>Inicio global</b><small>Todas las canchas</small></span></a>
+                                <button type="button" class="nx-item" data-avisos hidden><i class="bi bi-bell"></i><span><b>Activar avisos</b><small>Partidos, solicitudes y planillas en este teléfono</small></span></button>
                                 <a class="nx-item" href="{% url 'centro_ayuda' %}"><i class="bi bi-life-preserver"></i><span><b>Centro de ayuda</b><small>Guías paso a paso</small></span></a>
                                 <a class="nx-item" href="https://wa.me/593987408528?text=Hola,%20necesito%20ayuda%20con%20NEXUS%20SPORTOPS." target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i><span><b>Soporte por WhatsApp</b><small>Te ayudamos al instante</small></span></a>
                                 <form action="{% url 'logout' %}" method="post" class="m-0">

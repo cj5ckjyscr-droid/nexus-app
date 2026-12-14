@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.urls import path, include
-from core import views, views_api_vocalia, views_app, views_planillas, views_relampago
+from core import views, views_api_vocalia, views_app, views_planillas, views_push, views_relampago
 from django.contrib.auth import views as auth_views
 from django.conf import settings
 from django.conf.urls.static import static
@@ -70,6 +70,11 @@ urlpatterns = [
     
     path('vocalia/app/', views.vocalia_app, name='vocalia_app'),
     path('vocalia/<int:partido_id>/', views.gestionar_vocalia, name='gestionar_vocalia'),
+    path('push/clave', views_push.clave, name='push_clave'),
+    path('push/suscribir', views_push.suscribir, name='push_suscribir'),
+    path('push/seguir', views_push.seguir, name='push_seguir'),
+    path('push/siguiendo', views_push.estado_seguimiento, name='push_siguiendo'),
+    path('tareas/recordatorios', views_push.tareas_recordatorios, name='tareas_recordatorios'),
     path('planillas/', views_planillas.planillas_cancha, name='planillas_cancha'),
     path('planillas/revision/<int:bitacora_id>/', views_planillas.resolver_revision, name='resolver_revision'),
     path('planillas/liberar/<int:partido_id>/', views_planillas.liberar_planilla, name='liberar_planilla'),
