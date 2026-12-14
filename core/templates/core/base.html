@@ -807,6 +807,7 @@
                                 <a class="nx-link dropdown-toggle {% if seccion_nav == 'cancha' %}activo{% endif %}" href="#" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-geo-alt"></i>Mi cancha</a>
                                 <div class="dropdown-menu dropdown-menu-end nx-menu">
                                     <a class="nx-item" href="{% url 'gestionar_usuarios' %}"><i class="bi bi-person-gear"></i><span><b>Usuarios y roles</b><small>Vocales, staff y dirigentes</small></span></a>
+                                    <a class="nx-item" href="{% url 'planillas_cancha' %}"><i class="bi bi-clipboard-check"></i><span><b>Planillas de vocalía{% if revisiones_planilla %} <span class="badge rounded-pill text-bg-warning">{{ revisiones_planilla }}</span>{% endif %}</b><small>Qué teléfono lleva cada partido</small></span></a>
                                     <a class="nx-item" href="{% url 'gestionar_medios' %}"><i class="bi bi-image"></i><span><b>Medios</b><small>Galería de fotos</small></span></a>
                                     <a class="nx-item" href="{% url 'gestionar_configuracion' %}"><i class="bi bi-sliders"></i><span><b>Ajustes</b><small>Logo y valores base</small></span></a>
                                     {% if cancha_nav %}<a class="nx-item" href="{% url 'portal_complejo' cancha_nav.slug %}"><i class="bi bi-globe"></i><span><b>Portal público</b><small>Lo que ven jugadores e hinchas</small></span></a>{% endif %}

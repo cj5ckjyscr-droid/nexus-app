@@ -7,7 +7,7 @@ from .services.pruebas import obtener_equipo_simulado
 
 # Pantalla → grupo del menú superior que se marca como activo
 SECCION_POR_PANTALLA = {
-    'dashboard': 'inicio',
+    'dashboard': 'inicio', 'planillas_cancha': 'cancha',
     'gestionar_torneos': 'competicion', 'editar_torneo': 'competicion', 'gestionar_categorias': 'competicion',
     'editar_categoria': 'competicion', 'programar_partidos': 'competicion', 'ver_campeonato': 'competicion',
     'iniciar_campeonato': 'competicion', 'cerrar_fase_regular': 'competicion', 'editar_partido': 'competicion',
@@ -54,6 +54,13 @@ def configuracion_global(request):
             rc = RolComplejo.objects.filter(usuario=request.user, rol='ORG').select_related('complejo').first()
             cancha_nav = rc.complejo if rc else None
 
+    # Cambios de vocalía que esperan revisión del dueño, el staff o soporte
+    revisiones_planilla = 0
+    if cancha_nav is not None:
+        from .models import BitacoraPlanilla
+        revisiones_planilla = BitacoraPlanilla.objects.filter(
+            partido__torneo__complejo=cancha_nav, tipo='EN_REVISION', resuelto=False).count()
+
     # Guía que explica la pantalla actual (botón flotante de ayuda)
     pantalla = getattr(getattr(request, 'resolver_match', None), 'url_name', None)
     guia_pantalla = GUIAS_POR_SLUG.get(AYUDA_POR_PANTALLA.get(pantalla, ''))
@@ -61,6 +68,7 @@ def configuracion_global(request):
         'guia_pantalla': guia_pantalla,
         'complejo_soporte': complejo_soporte,
         'cancha_nav': cancha_nav,
+        'revisiones_planilla': revisiones_planilla,
         'seccion_nav': SECCION_POR_PANTALLA.get(pantalla, ''),
         'config_global': config,
         'es_entorno_prueba': es_entorno_prueba,

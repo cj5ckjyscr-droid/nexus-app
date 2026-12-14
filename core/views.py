@@ -37,7 +37,7 @@ from .forms import (
 
 # Modelos SaaS (De .models) - Añadido RolComplejo
 from .models import (
-    Configuracion, Torneo, Equipo, Jugador, Partido, 
+    BitacoraPlanilla, Configuracion, Torneo, Equipo, Jugador, Partido, 
     DetallePartido, Pago, Perfil, Sancion, FotoGaleria, 
     AbonoSancion, ComplejoDeportivo, PlanSuscripcion, Categoria, RegistroCambio,
     DIAS_RETENCION_TRAZABILIDAD, limpiar_trazabilidad_vieja,
@@ -5033,6 +5033,8 @@ def soporte_entrar(request, cancha_id):
     request.session['complejo_soporte_id'] = cancha.id
     request.session.pop('equipo_simulado_id', None)
     messages.info(request, f"🛟 Modo soporte: estás administrando {cancha.nombre}. Todo lo que hagas queda a tu nombre.")
+    if request.POST.get('siguiente') == 'planillas':
+        return redirect('planillas_cancha')
     return redirect('dashboard')
 
 
@@ -5075,6 +5077,12 @@ def gestionar_canchas_saas(request):
     canchas = paginar_lista(request, _con_uso(canchas))
     _marcar_estados(canchas, hoy)
     _marcar_uso(canchas)
+    from django.db.models import Count
+    revisiones = dict(BitacoraPlanilla.objects.filter(tipo='EN_REVISION', resuelto=False,
+                                                      partido__torneo__complejo__in=[c.id for c in canchas])
+                      .values_list('partido__torneo__complejo').annotate(n=Count('id')))
+    for c in canchas:
+        c.revisiones_planilla = revisiones.get(c.id, 0)
 
     return render(request, 'core/saas_gestionar_canchas.html', {
         'seccion_saas': 'canchas', 'form': form, 'canchas': canchas,

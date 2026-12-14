@@ -73,6 +73,13 @@
                     {% csrf_token %}
                     <button type="submit" class="s-btn-ico" title="Entrar como administrador de esta cancha" aria-label="Entrar a {{ c.nombre }} en modo soporte"><i class="bi bi-box-arrow-in-right"></i></button>
                 </form>
+                {% if c.revisiones_planilla %}
+                <form method="post" action="{% url 'soporte_entrar' c.id %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="siguiente" value="planillas">
+                    <button type="submit" class="s-btn-ico" style="color:#B45309; width:auto; padding:0 10px; font-weight:700;" title="Planillas de vocalía por revisar" aria-label="{{ c.revisiones_planilla }} planillas por revisar en {{ c.nombre }}"><i class="bi bi-clipboard-check me-1"></i>{{ c.revisiones_planilla }}</button>
+                </form>
+                {% endif %}
             </div>
         </div>
         {% empty %}
