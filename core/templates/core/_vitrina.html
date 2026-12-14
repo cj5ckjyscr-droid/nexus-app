@@ -128,23 +128,52 @@ Colores del escudo, tipografía Outfit muy pesada, capturas reales sin marcos.{%
         </div>
     </section>
 
-    <!-- QUÉ HACE: tablero de recortes reales del sistema -->
-    <section class="vt-tablero" id="recorrido" aria-labelledby="vt-funciones">
-        <div class="mz">
-            <div class="mz-t mz-cab">
+    <!-- QUÉ HACE: la temporada de un campeonato, de los fichajes a la caja.
+         Se elige una función y su pantalla sale entera en computadora y celular.
+         Sin script se ven todas, una debajo de otra. -->
+    <section class="vt-temporada" id="recorrido" aria-labelledby="vt-funciones">
+        <div class="vt-marco tp">
+            <div class="tp-cab">
                 <h2 id="vt-funciones">Lo que hace NEXUS por tu campeonato</h2>
-                {% if con_canchas %}<a href="{% url 'vitrina_nexus' %}" class="vt-enlace-tinta">Ver las pantallas completas</a>{% endif %}
+                <p>Del primer fichaje al cierre de caja. Elige un momento y mira la pantalla real, entera, como la ves en la computadora y en el celular.</p>
             </div>
-            {% for f in funciones %}
-            <figure class="mz-t mz-{{ f.clave }}">
-                <div class="mz-foto"><img src="{% static 'core/vitrina/'|add:f.clave|add:'-'|add:f.recorte|add:'.webp' %}" loading="lazy" alt="{{ f.nombre }} en NEXUS, captura real"></div>
-                <figcaption><b>{{ f.nombre }}</b><span>{{ f.titulo }}</span></figcaption>
-            </figure>
-            {% endfor %}
-            <figure class="mz-t mz-fixture">
-                <div class="mz-foto"><img src="{% static 'core/vitrina/fixture-pc.webp' %}" loading="lazy" alt="Fixture de NEXUS, captura real"></div>
-                <figcaption><b>Fixture</b><span>Grupos, llaves y el calendario completo con un clic</span></figcaption>
-            </figure>
+
+            <nav class="tp-menu" aria-label="Funciones de NEXUS">
+                {% regroup funciones by momento as momentos %}
+                {% for m in momentos %}
+                <div class="tp-momento" style="--n:{{ m.list|length }}">
+                    <p class="tp-momento-nombre">{{ m.grouper }}</p>
+                    {% for f in m.list %}
+                    <button type="button" class="tp-op" data-pantalla="{{ f.clave }}" aria-controls="tp-{{ f.clave }}" aria-pressed="false">
+                        <b>{{ f.nombre }}</b><span>{{ f.kicker }}</span>
+                    </button>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </nav>
+
+            <div class="tp-paneles">
+                {% for f in funciones %}
+                <article class="tp-panel" id="tp-{{ f.clave }}" data-pantalla="{{ f.clave }}" aria-labelledby="tp-t-{{ f.clave }}">
+                    <div class="tp-escena">
+                        <div class="tp-texto">
+                        <h3 id="tp-t-{{ f.clave }}">{{ f.titulo }}</h3>
+                        <ul>{% for p in f.puntos %}<li>{{ p }}</li>{% endfor %}</ul>
+                    </div>
+                        <a class="tp-pc" href="{% static 'core/vitrina/'|add:f.clave|add:'-pc.webp' %}" target="_blank" rel="noopener" aria-label="Abrir {{ f.nombre }} en la computadora, en tamaño real">
+                            <img src="{% static 'core/vitrina/'|add:f.clave|add:'-pc.webp' %}" width="1200" height="750" {% if not forloop.first %}loading="lazy"{% endif %} alt="{{ f.nombre }} de NEXUS en la computadora, captura real">
+                        </a>
+                        <a class="tp-cel" href="{% static 'core/vitrina/'|add:f.clave|add:'-cel.webp' %}" target="_blank" rel="noopener" aria-label="Abrir {{ f.nombre }} en el celular, en tamaño real">
+                            <img src="{% static 'core/vitrina/'|add:f.clave|add:'-cel.webp' %}" width="480" height="1038" {% if not forloop.first %}loading="lazy"{% endif %} alt="{{ f.nombre }} de NEXUS en el celular, captura real">
+                        </a>
+                    </div>
+                    <div class="tp-pasos" hidden>
+                        {% if not forloop.first %}<button type="button" class="tp-paso" data-ir="-1"><i class="bi bi-arrow-left" aria-hidden="true"></i><span data-nombre-anterior></span></button>{% else %}<span></span>{% endif %}
+                        {% if not forloop.last %}<button type="button" class="tp-paso tp-sig" data-ir="1"><span data-nombre-siguiente></span><i class="bi bi-arrow-right" aria-hidden="true"></i></button>{% endif %}
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
         </div>
     </section>
 
