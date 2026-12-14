@@ -139,6 +139,10 @@ class VocaliaApiTest(VocaliaMotorTest):
         self.post(url, lote)   # reintento: no se duplica la revisión
         self.assertEqual(BitacoraPlanilla.objects.filter(partido=self.p, tipo='EN_REVISION', resuelto=False).count(), 1)
         self.assertFalse(DetallePartido.objects.filter(partido=self.p).exists())
+        # Resuelta la revisión, un reintento tardío del mismo lote no la vuelve a abrir.
+        BitacoraPlanilla.objects.filter(partido=self.p, tipo='EN_REVISION').update(resuelto=True)
+        self.post(url, lote)
+        self.assertFalse(BitacoraPlanilla.objects.filter(partido=self.p, tipo='EN_REVISION', resuelto=False).exists())
 
     def test_sin_rol_no_entra(self):
         extrano = User.objects.create_user('extrano', password='x')

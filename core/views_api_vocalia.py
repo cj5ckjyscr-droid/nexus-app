@@ -106,7 +106,7 @@ def _a_revision(p, request, dispositivo, eventos):
     """Eventos de un dispositivo que ya no tiene la planilla: no se aplican,
     quedan para que el dueño, el staff o soporte decidan."""
     ya = set()
-    for b in BitacoraPlanilla.objects.filter(partido=p, tipo='EN_REVISION', resuelto=False):
+    for b in BitacoraPlanilla.objects.filter(partido=p, tipo='EN_REVISION'):
         ya.update(e.get('codigo') for e in b.detalle.get('eventos', []))
     nuevos = [e for e in eventos if e.get('codigo') not in ya]
     if nuevos:
