@@ -64,6 +64,10 @@ def configuracion_global(request):
     # Guía que explica la pantalla actual (botón flotante de ayuda)
     pantalla = getattr(getattr(request, 'resolver_match', None), 'url_name', None)
     guia_pantalla = GUIAS_POR_SLUG.get(AYUDA_POR_PANTALLA.get(pantalla, ''))
+    # Solo se ofrece si la guía es del rol de quien mira (el superusuario ve todas)
+    rol_ayuda = rol_nav_efectivo or 'FAN'
+    if guia_pantalla and not request.user.is_superuser and rol_ayuda not in guia_pantalla['roles']:
+        guia_pantalla = None
     return {
         'guia_pantalla': guia_pantalla,
         'complejo_soporte': complejo_soporte,

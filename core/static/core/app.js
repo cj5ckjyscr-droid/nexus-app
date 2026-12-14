@@ -87,13 +87,31 @@
         avisoInstalar = e;
         mostrarBotones();
     });
-    window.addEventListener('appinstalled', function () { avisoInstalar = null; ocultarBotones(); });
+    window.addEventListener('appinstalled', function () {
+        avisoInstalar = null; ocultarBotones();
+        document.dispatchEvent(new CustomEvent('nexus:instalada'));
+    });
 
+    // «Instalar app» se ve siempre que NEXUS no esté instalada: si el navegador
+    // permite instalar con un toque lo hace; si no, el enlace lleva a la guía /instalar/.
     function mostrarBotones() {
         if (App.esInstalada()) return;
         document.querySelectorAll('[data-instalar]').forEach(function (b) { b.hidden = false; });
+        document.dispatchEvent(new CustomEvent('nexus:puede-instalar'));
     }
     function ocultarBotones() { document.querySelectorAll('[data-instalar]').forEach(function (b) { b.hidden = true; }); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mostrarBotones); else mostrarBotones();
+
+    window.NexusInstalar = {
+        directo: function () { return !!avisoInstalar; },
+        instalada: function () { return App.esInstalada(); },
+        instalar: function () {
+            if (!avisoInstalar) return Promise.resolve(false);
+            var aviso = avisoInstalar;
+            aviso.prompt();
+            return aviso.userChoice.then(function (r) { avisoInstalar = null; return r.outcome === 'accepted'; });
+        }
+    };
 
     function pasosIOS() {
         var m = document.getElementById('nxInstalarIOS');
@@ -127,14 +145,9 @@
 
     document.addEventListener('click', function (e) {
         var b = e.target.closest('[data-instalar]');
-        if (!b) return;
+        if (!b || !avisoInstalar) return;  // sin instalación directa, el enlace abre la guía
         e.preventDefault();
-        if (avisoInstalar) {
-            avisoInstalar.prompt();
-            avisoInstalar.userChoice.finally(function () { avisoInstalar = null; ocultarBotones(); });
-        } else if (App.esIOS()) {
-            pasosIOS();
-        }
+        window.NexusInstalar.instalar().then(function (ok) { if (ok) ocultarBotones(); });
     });
 
     /* ---------- Cerrar sesión: nada pendiente y nada guardado en el teléfono ---------- */

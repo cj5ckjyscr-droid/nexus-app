@@ -1,0 +1,85 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Deyvi Rivera | Desarrollo de sistemas, páginas web y apps{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'core/desarrollador.css' %}">{% endblock %}
+
+{% block contenido %}
+{% with wsp="https://wa.me/"|add:whatsapp|add:"?text=Hola%20Deyvi,%20vi%20tu%20trabajo%20en%20NEXUS%20y%20quiero%20contarte%20una%20idea." %}
+<div class="dv">
+
+    <section class="dv-portada" aria-labelledby="dv-nombre">
+        <img class="dv-logo" src="{% static 'core/marca/desarrollador.webp' %}" width="190" height="190" alt="Logo de Deyvi Rivera">
+        <div>
+            <h1 id="dv-nombre">Deyvi Rivera</h1>
+            <p class="dv-rol">Desarrollador de software en Ecuador</p>
+            <p class="dv-lead">Hago sistemas que la gente usa todos los días: en la cancha, en el negocio y en el celular. Tú me cuentas cómo trabajas y yo lo convierto en una herramienta que te ahorra tiempo.</p>
+            <div class="dv-ctas">
+                <a href="{{ wsp }}" target="_blank" rel="noopener" class="dv-btn azul"><i class="bi bi-whatsapp"></i>Cuéntame tu idea</a>
+                <a href="#nexus" class="dv-btn borde">Mira NEXUS, uno de mis sistemas</a>
+            </div>
+        </div>
+    </section>
+
+    <section class="dv-seccion" aria-labelledby="dv-hago">
+        <h2 id="dv-hago">Lo que puedo hacer por ti</h2>
+        <div class="dv-servicios">
+            <article>
+                <i class="bi bi-boxes" aria-hidden="true"></i>
+                <h3>Sistemas a medida</h3>
+                <p>Inventario, ventas, citas, reservas o caja: el sistema se adapta a tu negocio y no al revés. Para que dejes el cuaderno y las hojas de Excel sueltas.</p>
+            </article>
+            <article>
+                <i class="bi bi-window-sidebar" aria-hidden="true"></i>
+                <h3>Páginas web</h3>
+                <p>La página de tu negocio o tu marca: rápida, que se vea bien en el celular y que tus clientes te escriban con un toque.</p>
+            </article>
+            <article>
+                <i class="bi bi-phone" aria-hidden="true"></i>
+                <h3>Apps instalables</h3>
+                <p>Como NEXUS: se instalan desde el navegador en Android y en iPhone, mandan avisos y siguen funcionando sin internet. Un solo desarrollo para todos.</p>
+            </article>
+            <article>
+                <i class="bi bi-trophy" aria-hidden="true"></i>
+                <h3>Sistemas deportivos</h3>
+                <p>Ligas, canchas, academias y escuelas de fútbol: inscripciones, fixture, estadísticas, carnets y cobros en un mismo lugar.</p>
+            </article>
+        </div>
+    </section>
+
+    <section class="dv-caso" id="nexus" aria-labelledby="dv-caso-t">
+        <div class="dv-caso-texto">
+            <img src="{% static 'core/marca/escudo-chico.webp' %}" width="72" height="72" alt="Escudo de NEXUS SPORTOPS">
+            <h2 id="dv-caso-t">NEXUS SPORTOPS, hecho de principio a fin</h2>
+            <p>Un sistema para campeonatos barriales que usan organizadores, vocales, dirigentes e hinchas, cada uno con su propio acceso.</p>
+            <ul>
+                <li><i class="bi bi-check-lg" aria-hidden="true"></i>Fixture, tablas y llaves que se arman solas.</li>
+                <li><i class="bi bi-check-lg" aria-hidden="true"></i>Vocalía en vivo desde el celular, incluso sin internet.</li>
+                <li><i class="bi bi-check-lg" aria-hidden="true"></i>Carnets con foto, fichajes con cédula y cobros con historial.</li>
+                <li><i class="bi bi-check-lg" aria-hidden="true"></i>Se instala como app y avisa una hora antes de cada partido.</li>
+            </ul>
+            <a href="{% url 'landing_principal' %}" class="dv-btn verde">Ver NEXUS</a>
+        </div>
+        <div class="dv-caso-capturas" aria-hidden="true">
+            <img class="pc" src="{% static 'core/vitrina/estadisticas-pc.webp' %}" width="1200" height="750" alt="" loading="lazy">
+            <img class="cel" src="{% static 'core/vitrina/vocalia-cel.webp' %}" width="480" height="1039" alt="" loading="lazy">
+        </div>
+    </section>
+
+    <section class="dv-seccion" aria-labelledby="dv-como">
+        <h2 id="dv-como">Cómo trabajamos</h2>
+        <ol class="dv-pasos">
+            <li><span>1</span><div><b>Conversamos</b><p>Me cuentas qué haces hoy, qué te quita tiempo y qué te gustaría tener. Sin tecnicismos.</p></div></li>
+            <li><span>2</span><div><b>Te muestro una primera versión</b><p>La pruebas con tu gente y me dices qué cambiar antes de seguir.</p></div></li>
+            <li><span>3</span><div><b>La dejamos funcionando</b><p>Publicada, con tus datos y con acompañamiento para que tu equipo la use desde el primer día.</p></div></li>
+        </ol>
+    </section>
+
+    <section class="dv-contacto" aria-labelledby="dv-contacto-t">
+        <h2 id="dv-contacto-t">¿Tienes un proyecto en mente?</h2>
+        <p>Escríbeme por WhatsApp y te respondo personalmente.</p>
+        <a href="{{ wsp }}" target="_blank" rel="noopener" class="dv-btn azul"><i class="bi bi-whatsapp"></i>WhatsApp 0987 408 528</a>
+    </section>
+</div>
+{% endwith %}
+{% endblock %}

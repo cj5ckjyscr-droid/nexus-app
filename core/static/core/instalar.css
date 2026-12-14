@@ -1,0 +1,141 @@
+/* Guía para instalar NEXUS: pasos con dibujos de celular que marcan
+   dónde tocar (anillo dorado). Claro, con los colores del escudo. */
+.ins { --tinta: #16241C; --suave: #55645B; --borde: #E1E8E3; --cancha: #0E4A2E; --oro: #C9A24A; --fondo: #F4F7F3;
+       max-width: 1040px; margin: 0 auto; padding: 8px 0 32px; color: var(--tinta); }
+.ins h1, .ins h2 { font-family: 'Outfit', sans-serif; color: var(--tinta); letter-spacing: -.01em; }
+
+/* Cabecera */
+.ins-cab { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 24px; align-items: start; margin: 8px 0 30px; }
+.ins-icono { width: 84px; height: 84px; border-radius: 22px; box-shadow: 0 14px 26px -14px rgba(14,74,46,.7); }
+.ins-cab h1 { font-weight: 800; font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.1; margin: 4px 0 10px; }
+.ins-cab p { color: var(--suave); font-size: 1.05rem; line-height: 1.55; margin: 0; max-width: 62ch; }
+.ins-directo { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 18px; }
+.ins-directo span { color: var(--suave); font-size: .92rem; }
+.ins-btn { display: inline-flex; align-items: center; gap: 9px; min-height: 50px; padding: 12px 22px; border: 0; border-radius: 13px; background: var(--cancha); color: #fff; font-weight: 700; font-size: 1rem; }
+.ins-btn:hover { background: #0A3822; }
+.ins-btn:focus-visible, .ins-tab:focus-visible { outline: 3px solid var(--oro); outline-offset: 2px; }
+.ins-lista-ya { margin-top: 14px !important; color: var(--cancha) !important; font-weight: 700; display: flex; gap: 8px; align-items: center; }
+
+/* Pestañas */
+.ins-tabs { display: inline-flex; gap: 4px; padding: 5px; background: #fff; border: 1px solid var(--borde); border-radius: 16px; }
+.ins-tab { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 10px 18px; border: 0; border-radius: 12px; background: none; font-weight: 700; color: var(--suave); }
+.ins-tab i { font-size: 1.1rem; }
+.ins-tab:hover { color: var(--tinta); background: var(--fondo); }
+.ins-tab[aria-selected="true"] { background: var(--cancha); color: #fff; }
+.ins-detectado { margin: 10px 2px 0; color: var(--suave); font-size: .9rem; }
+
+/* Pasos */
+.ins-pasos { list-style: none; padding: 0; margin: 26px 0 0; display: grid; gap: 14px; }
+.ins-paso { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 34px; align-items: center; padding: 22px 26px; background: #fff; border: 1px solid var(--borde); border-radius: 22px; }
+.ins-paso.ancho { grid-template-columns: 380px minmax(0, 1fr); }
+.ins-texto .n { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--oro); color: #8A6A1F; font-family: 'Outfit', sans-serif; font-weight: 800; margin-bottom: 10px; }
+.ins-texto h2 { font-weight: 800; font-size: 1.35rem; margin: 0 0 8px; }
+.ins-texto p { color: #3C4B42; line-height: 1.6; margin: 0 0 8px; max-width: 56ch; }
+.ins-texto b { color: var(--tinta); }
+
+/* ---------- Dibujos ---------- */
+.ins-dibujo { display: flex; justify-content: center; }
+.tel { position: relative; width: 200px; height: 300px; border-radius: 30px 30px 0 0; border: 8px solid #1B2530; border-bottom: 0; background: #fff; overflow: hidden;
+       font-family: 'Inter', sans-serif; font-size: 11px; color: #24313A; }
+.tel.ios { border-radius: 34px 34px 0 0; }
+.tel::before { content: ""; position: absolute; top: 6px; left: 50%; transform: translateX(-50%); width: 46px; height: 9px; border-radius: 6px; background: #1B2530; z-index: 5; }
+.tel .pagina { padding: 12px; display: grid; gap: 8px; }
+.tel .pagina.tenue { opacity: .35; }
+.pg-cab { display: flex; align-items: center; gap: 6px; font-family: 'Outfit', sans-serif; font-size: 11px; }
+.pg-cab img { width: 22px; height: 22px; border-radius: 50%; }
+.pg-l { height: 8px; border-radius: 4px; background: #E3E9E5; }
+.pg-l.c { width: 60%; }
+.pg-caja { height: 70px; border-radius: 10px; background: #EAF2EC; }
+
+/* Chrome Android */
+.barra-android { display: flex; align-items: center; gap: 6px; padding: 22px 8px 8px; background: #F1F3F4; }
+.barra-android .url { flex: 1; display: flex; align-items: center; gap: 4px; padding: 6px 9px; border-radius: 999px; background: #fff; color: #5F6368; white-space: nowrap; overflow: hidden; }
+.barra-android .url i { font-size: 9px; }
+.menu-android { position: absolute; top: 22px; right: 6px; width: 150px; padding: 6px 0; background: #fff; border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.25); display: grid; }
+.menu-android span { display: flex; align-items: center; gap: 9px; padding: 8px 12px; white-space: nowrap; }
+.dialogo { position: absolute; left: 12px; right: 12px; top: 90px; padding: 14px; background: #fff; border-radius: 16px; box-shadow: 0 14px 32px rgba(0,0,0,.28); display: grid; gap: 12px; }
+.dialogo > b { font-size: 13px; }
+.dialogo .app, .hoja-app, .ficha-ios { display: flex; align-items: center; gap: 9px; }
+.dialogo .app img, .hoja-app img, .ficha-ios img { width: 34px; height: 34px; border-radius: 9px; }
+.dialogo .app span, .hoja-app span, .ficha-ios span { display: flex; flex-direction: column; font-weight: 600; line-height: 1.25; }
+.dialogo small, .hoja-app small, .ficha-ios small { color: #6B7680; font-weight: 400; }
+.dialogo .botones { display: flex; justify-content: flex-end; gap: 14px; font-weight: 700; color: #1A73E8; }
+.dialogo .botones span { padding: 4px 6px; border-radius: 8px; }
+
+/* Pantalla de inicio */
+.tel.inicio { background: linear-gradient(170deg, #2E6B53, #13332A); }
+.rejilla { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 10px; padding: 56px 14px 0; }
+.rejilla > span { aspect-ratio: 1; border-radius: 10px; background: rgba(255,255,255,.16); }
+.rejilla .app-nexus { background: none; aspect-ratio: auto; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.rejilla .app-nexus img { width: 100%; height: auto; border-radius: 10px; }
+.rejilla .app-nexus small { color: #fff; font-size: 9px; font-weight: 600; }
+
+/* Safari iPhone */
+.barra-safari { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 10px 12px; background: #F6F6F7; border-top: 1px solid #E1E1E3; }
+.barra-safari .url { display: flex; justify-content: center; align-items: center; gap: 4px; padding: 6px; border-radius: 10px; background: #fff; color: #3C3C43; margin-bottom: 9px; }
+.barra-safari .iconos { display: flex; justify-content: space-between; align-items: center; padding: 0 6px; color: #0A84FF; font-size: 15px; }
+.hoja-ios { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 10px 14px; background: #F2F2F7; border-radius: 16px 16px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.2); display: grid; gap: 1px; }
+.hoja-app { padding: 4px 4px 10px; }
+.hoja-ios > span { display: flex; align-items: center; justify-content: space-between; flex-direction: row-reverse; padding: 9px 10px; background: #fff; }
+.hoja-ios > span:nth-child(2) { border-radius: 10px 10px 0 0; }
+.hoja-ios > span:last-child { border-radius: 0 0 10px 10px; }
+.cab-ios { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 26px 10px 10px; background: #F2F2F7; color: #0A84FF; font-size: 10.5px; }
+.cab-ios b { white-space: nowrap; }
+.cab-ios b { color: #1C1C1E; }
+.cab-ios .toque-txt { font-weight: 700; }
+.ficha-ios { margin: 12px 10px 0; padding: 10px; background: #F2F2F7; border-radius: 12px; }
+.nota-ios { margin: 10px 14px 0; color: #6B7680; font-size: 10px; line-height: 1.4; }
+
+/* Menú de NEXUS y permiso */
+.barra-app { display: flex; align-items: center; gap: 6px; padding: 22px 10px 8px; border-bottom: 1px solid #EEF1EF; font-family: 'Outfit', sans-serif; }
+.barra-app img { width: 22px; height: 22px; border-radius: 50%; }
+.barra-app .avatar { margin-left: auto; width: 22px; height: 22px; border-radius: 50%; background: #0E4A2E; color: #fff; display: grid; place-items: center; font-size: 10px; font-weight: 700; }
+.menu-nexus { margin: 8px 8px 0 40px; padding: 4px; border: 1px solid #E3E9E5; border-radius: 10px; display: grid; box-shadow: 0 10px 22px -12px rgba(0,0,0,.3); }
+.menu-nexus span { display: flex; gap: 8px; align-items: center; padding: 7px 8px; border-radius: 7px; font-weight: 600; }
+.menu-nexus i { color: #0E4A2E; }
+.permiso { position: absolute; left: 10px; right: 10px; bottom: 14px; padding: 11px; border-radius: 14px; background: #fff; box-shadow: 0 10px 26px rgba(0,0,0,.25); display: grid; gap: 8px; font-size: 10.5px; }
+.permiso .toque-txt { justify-self: end; color: #1A73E8; font-weight: 700; padding: 3px 8px; border-radius: 8px; }
+
+/* Computadora */
+.pc { position: relative; width: 360px; height: 220px; border: 8px solid #1B2530; border-radius: 14px; background: #fff; overflow: hidden; font-family: 'Inter', sans-serif; font-size: 11px; color: #24313A; }
+.barra-pc { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: #F1F3F4; color: #5F6368; }
+.barra-pc .punto { width: 8px; height: 8px; border-radius: 50%; background: #D3D7DA; }
+.barra-pc .url { flex: 1; display: flex; align-items: center; gap: 5px; margin-left: 6px; padding: 5px 8px; border-radius: 999px; background: #fff; }
+.barra-pc .url .toque { margin-left: auto; }
+.pc .pagina { padding: 14px; display: grid; gap: 8px; }
+.pc-dialogo { top: 52px; left: auto; right: 14px; width: 210px; }
+
+/* ---------- Dónde tocar: anillo dorado ---------- */
+.toque, .toque-fila, .toque-txt, .toque-app { position: relative; }
+.toque { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; }
+.toque::after, .toque-fila::after, .toque-txt::after, .toque-app::after { content: ""; position: absolute; inset: -3px; border: 2.5px solid var(--oro);
+       border-radius: inherit; box-shadow: 0 0 0 4px rgba(201,162,74,.22); animation: ins-toque 1.8s ease-in-out infinite; pointer-events: none; }
+.toque-fila { background: #FBF5E6; border-radius: 8px; font-weight: 700; }
+.toque-txt { border-radius: 8px; }
+.toque-app { border-radius: 12px; }
+@keyframes ins-toque { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+
+/* Dudas */
+.ins-dudas { margin-top: 36px; padding: 26px; background: #fff; border: 1px solid var(--borde); border-radius: 22px; }
+.ins-dudas h2 { font-weight: 800; font-size: 1.35rem; margin: 0 0 10px; }
+.ins-dudas details { border-bottom: 1px solid var(--borde); }
+.ins-dudas summary { padding: 14px 4px; font-weight: 700; cursor: pointer; list-style-position: outside; }
+.ins-dudas details p { margin: 0 4px 14px; color: #3C4B42; line-height: 1.6; }
+.ins-soporte { margin: 18px 0 0; color: var(--suave); }
+.ins-soporte a { color: var(--cancha); font-weight: 700; text-decoration: none; margin-left: 4px; }
+.ins-soporte a i { margin-right: 4px; }
+
+@media (max-width: 767.98px) {
+    .ins-cab { grid-template-columns: 64px minmax(0, 1fr); gap: 16px; }
+    .ins-icono { width: 64px; height: 64px; border-radius: 17px; }
+    .ins-tabs { display: flex; width: 100%; }
+    .ins-tab { flex: 1; justify-content: center; padding: 10px 8px; }
+    .ins-paso, .ins-paso.ancho { grid-template-columns: 1fr; gap: 18px; padding: 20px 18px 0; overflow: hidden; }
+    .ins-paso .ins-texto { order: -1; }
+    .ins-paso.ancho { padding-bottom: 20px; }
+    .pc { width: 100%; max-width: 340px; }
+    .ins-dudas { padding: 20px 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .toque::after, .toque-fila::after, .toque-txt::after, .toque-app::after { animation: none; }
+}

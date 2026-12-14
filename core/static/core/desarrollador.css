@@ -1,0 +1,75 @@
+/* Página de Deyvi Rivera. Su identidad es el azul sobre azul noche del
+   logo: va solo en la portada; el resto es claro y legible. */
+.dv { --noche: #0F1B2D; --noche-2: #16263D; --azul: #1E7BE0; --celeste: #3FB8F2; --tinta: #152030; --suave: #56637A; --borde: #E2E7EF;
+      max-width: 1100px; margin: 0 auto; padding: 8px 0 32px; color: var(--tinta); }
+.dv h1, .dv h2, .dv h3 { font-family: 'Outfit', sans-serif; letter-spacing: -.01em; color: var(--tinta); }
+.dv h2 { font-weight: 800; font-size: clamp(1.6rem, 3vw, 2.2rem); line-height: 1.15; margin: 0 0 22px; }
+.dv p { line-height: 1.6; }
+
+.dv-btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 50px; padding: 12px 22px; border-radius: 13px; font-weight: 700; text-decoration: none; border: 1px solid transparent; transition: background-color .15s, border-color .15s; }
+.dv-btn:focus-visible { outline: 3px solid var(--celeste); outline-offset: 2px; }
+.dv-btn.azul { background: var(--azul); color: #fff; }
+.dv-btn.azul:hover { background: #1765BB; color: #fff; }
+.dv-btn.borde { color: #fff; border-color: rgba(255,255,255,.35); }
+.dv-btn.borde:hover { border-color: #fff; background: rgba(255,255,255,.06); color: #fff; }
+.dv-btn.verde { background: #0E4A2E; color: #fff; }
+.dv-btn.verde:hover { background: #0A3822; color: #fff; }
+
+/* Portada */
+.dv-portada { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 44px; align-items: center; margin: 8px 0 72px; padding: 52px 56px; border-radius: 30px;
+              background: radial-gradient(90% 120% at 0% 0%, #1A3150 0%, var(--noche) 60%); color: #fff; }
+.dv-logo { width: 190px; height: 190px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(63,184,242,.35), 0 24px 40px -18px rgba(0,0,0,.7); }
+.dv-portada h1 { color: #fff; font-weight: 800; font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.05; margin: 0 0 6px; }
+.dv-rol { color: var(--celeste); font-weight: 700; margin: 0 0 16px; }
+.dv-lead { color: rgba(255,255,255,.84); font-size: 1.08rem; max-width: 58ch; margin: 0 0 26px; }
+.dv-ctas { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* Servicios: lista en dos columnas con filetes, no tarjetas */
+.dv-seccion { margin: 0 0 76px; }
+.dv-servicios { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--borde); }
+.dv-servicios article { display: grid; grid-template-columns: 48px minmax(0, 1fr); grid-template-rows: auto 1fr; align-content: start; gap: 4px 18px; padding: 26px 8px; border-bottom: 1px solid var(--borde); }
+.dv-servicios article:nth-child(odd) { border-right: 1px solid var(--borde); padding-right: 30px; }
+.dv-servicios article:nth-child(even) { padding-left: 30px; }
+.dv-servicios i { grid-row: span 2; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: #EAF3FD; color: var(--azul); font-size: 1.35rem; }
+.dv-servicios h3 { font-weight: 800; font-size: 1.2rem; margin: 2px 0 4px; }
+.dv-servicios p { margin: 0; color: var(--suave); }
+
+/* Caso NEXUS */
+.dv-caso { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 40px; align-items: center; margin: 0 0 76px; padding: 40px 44px; border-radius: 26px; background: #EEF4EF; border: 1px solid #D7E5DB; }
+.dv-caso-texto > img { width: 72px; height: 72px; margin-bottom: 14px; }
+.dv-caso h2 { margin-bottom: 12px; }
+.dv-caso-texto > p { color: #4A5A50; margin: 0 0 16px; }
+.dv-caso ul { list-style: none; padding: 0; margin: 0 0 24px; display: grid; gap: 9px; }
+.dv-caso li { display: flex; gap: 10px; color: #2E3D34; }
+.dv-caso li i { color: #1F7A4D; font-size: 1.1rem; }
+.dv-caso-capturas { position: relative; padding: 0 0 30px; }
+.dv-caso-capturas .pc { display: block; width: 92%; height: auto; border-radius: 14px; border: 8px solid #1B2530; box-shadow: 0 30px 50px -30px rgba(14,74,46,.6); }
+.dv-caso-capturas .cel { position: absolute; right: 0; bottom: 0; width: 28%; height: auto; border-radius: 20px; border: 6px solid #1B2530; box-shadow: 0 20px 40px -18px rgba(0,0,0,.5); }
+
+/* Pasos (secuencia real) */
+.dv-pasos { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px; }
+.dv-pasos li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; }
+.dv-pasos li > span { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--azul); color: var(--azul); font-family: 'Outfit', sans-serif; font-weight: 800; }
+.dv-pasos b { font-size: 1.08rem; }
+.dv-pasos p { margin: 4px 0 0; color: var(--suave); }
+
+/* Contacto */
+.dv-contacto { text-align: center; padding: 44px 24px; border-radius: 26px; background: #fff; border: 1px solid var(--borde); }
+.dv-contacto h2 { margin-bottom: 8px; }
+.dv-contacto p { color: var(--suave); margin: 0 0 20px; }
+
+@media (max-width: 991.98px) {
+    .dv-portada { grid-template-columns: 1fr; padding: 36px 30px; gap: 24px; }
+    .dv-logo { width: 140px; height: 140px; }
+    .dv-caso { grid-template-columns: 1fr; padding: 30px 26px; }
+    .dv-pasos { grid-template-columns: 1fr; gap: 18px; }
+}
+@media (max-width: 575.98px) {
+    .dv-portada { padding: 28px 20px; border-radius: 22px; margin-bottom: 52px; }
+    .dv-logo { width: 116px; height: 116px; }
+    .dv-ctas .dv-btn { flex: 1 1 100%; }
+    .dv-servicios { grid-template-columns: 1fr; }
+    .dv-servicios article, .dv-servicios article:nth-child(odd), .dv-servicios article:nth-child(even) { padding: 20px 4px; border-right: 0; }
+    .dv-caso { padding: 24px 18px; border-radius: 22px; }
+    .dv-seccion, .dv-caso { margin-bottom: 52px; }
+}

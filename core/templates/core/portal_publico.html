@@ -1,4 +1,5 @@
 {% extends 'core/base.html' %}
+{% load static %}
 
 {% block title %}{{ complejo.nombre }} | Torneos NEXUS{% endblock %}
 
@@ -43,7 +44,7 @@
 <div class="portal dp">
     <header class="marcador">
         {% if complejo.logo %}<img src="{{ complejo.logo.url }}" alt="Logo de {{ complejo.nombre }}" class="logo-cancha">
-        {% else %}<span class="logo-vacio" aria-hidden="true"><i class="bi bi-trophy-fill"></i></span>{% endif %}
+        {% else %}<img src="{% static 'core/marca/emblema.webp' %}" alt="" class="logo-cancha">{% endif %}
         <h1><small><span class="en-vivo">Portal oficial de torneos</span></small>{{ complejo.nombre }}</h1>
         <p class="bajada">
             {% if user.is_authenticated %}Hola, {{ user.first_name|default:user.username }}. Sigue posiciones, fixture y goleadores, o inscribe a tu equipo.

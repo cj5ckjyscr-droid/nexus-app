@@ -340,6 +340,7 @@ def dashboard(request):
         if equipo_simulado:
             rol = 'DIR'
         ctx['mi_rol_principal'] = rol # Pasamos el rol a la plantilla
+        ctx['guias_ayuda'] = contenido_ayuda.destacadas_de(rol)  # «Ayuda para ti», solo de su rol
 
         if rol == 'ORG':
             # 🔥 MAGIA SAAS: Buscamos la cancha exclusiva de este organizador
@@ -5536,23 +5537,28 @@ def _progreso_organizador(complejo):
 
 
 def centro_ayuda(request):
+    """Ayuda de cada rol. Cada persona ve solo sus guías, preguntas y palabras;
+    solo el superusuario puede mirar la ayuda de otro rol con ?rol=."""
     mi_rol = _rol_para_ayuda(request)
-    rol_vista = request.GET.get('rol', mi_rol)
-    if rol_vista not in contenido_ayuda.ROLES:
-        rol_vista = mi_rol
+    rol_vista = mi_rol
+    if request.user.is_superuser and request.GET.get('rol') in contenido_ayuda.ROLES:
+        rol_vista = request.GET['rol']
     progreso = None
     if mi_rol == 'ORG' and request.user.is_authenticated and not request.user.is_superuser:
         complejo = obtener_mi_complejo(request.user)
         if complejo:
             progreso = _progreso_organizador(complejo)
+    guias = contenido_ayuda.guias_de(rol_vista)
     return render(request, 'core/ayuda.html', {
         'mi_rol': mi_rol, 'rol_vista': rol_vista,
+        'puede_cambiar_rol': request.user.is_superuser,
         'roles': contenido_ayuda.ROLES, 'rol_info': contenido_ayuda.ROLES[rol_vista],
-        'guias': [g for g in contenido_ayuda.GUIAS if rol_vista in g['roles']],
-        'todas_las_guias': contenido_ayuda.GUIAS,
-        'ruta': [dict(p, guia_obj=contenido_ayuda.GUIAS_POR_SLUG[p['guia']]) for p in contenido_ayuda.RUTA_CAMPEONATO],
-        'preguntas': [q for q in contenido_ayuda.PREGUNTAS if rol_vista in q['roles']] or contenido_ayuda.PREGUNTAS,
-        'glosario': contenido_ayuda.GLOSARIO,
+        'guias': guias,
+        'todas_las_guias': guias,
+        'ruta': ([dict(p, guia_obj=contenido_ayuda.GUIAS_POR_SLUG[p['guia']]) for p in contenido_ayuda.RUTA_CAMPEONATO]
+                 if rol_vista == 'ORG' else []),
+        'preguntas': [q for q in contenido_ayuda.PREGUNTAS if rol_vista in q['roles']],
+        'glosario': [(t, d) for t, d, roles in contenido_ayuda.GLOSARIO if rol_vista in roles],
         'progreso': progreso,
     })
 
@@ -5562,6 +5568,8 @@ def guia_ayuda(request, slug):
     if not guia:
         raise Http404()
     mi_rol = _rol_para_ayuda(request)
+    if mi_rol not in guia['roles'] and not request.user.is_superuser:
+        return redirect('centro_ayuda')
     # Guías relacionadas: las del mismo rol, en orden; la siguiente sirve de "continuar"
     rol = mi_rol if mi_rol in guia['roles'] else guia['roles'][0]
     del_rol = [g for g in contenido_ayuda.GUIAS if rol in g['roles']]

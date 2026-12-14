@@ -6,22 +6,23 @@
 {% block contenido %}
 <div class="ay">
     <header class="ay-hero">
-        <span class="eyebrow"><i class="bi bi-life-preserver"></i> Centro de ayuda</span>
-        <h1>¿En qué te ayudamos?</h1>
-        <p>Guías paso a paso para organizar tu campeonato, inscribir equipos y jugadores, imprimir carnets y llevar la vocalía.</p>
+        <h1>Ayuda para {% if rol_vista == "ORG" %}organizadores{% elif rol_vista == "DIR" %}dirigentes{% elif rol_vista == "VOC" %}vocales de mesa{% else %}seguir tu campeonato{% endif %}</h1>
+        <p>{% if rol_vista == 'ORG' %}Guías paso a paso para armar tu campeonato, aprobar equipos, imprimir carnets y cobrar.{% elif rol_vista == 'DIR' %}Guías para inscribir a tu equipo, fichar jugadores y revisar lo que debes.{% elif rol_vista == 'VOC' %}Guías para llevar la mesa: entrar, anotar el partido y cerrar el acta.{% else %}Guías para seguir tu campeonato: tablas, goleadores, fixture y avisos en tu celular.{% endif %}</p>
         <div class="ay-buscar">
             <i class="bi bi-search"></i>
             <input type="search" id="ay-buscar" placeholder="Busca: carnets, fichar, W.O., multas…" autocomplete="off" aria-label="Buscar en la ayuda">
         </div>
     </header>
 
-    <nav class="ay-roles" aria-label="Guías por rol">
+    {% if puede_cambiar_rol %}
+    <nav class="ay-roles" aria-label="Ver la ayuda de otro rol">
         {% for clave, r in roles.items %}
         <a href="?rol={{ clave }}" class="ay-rol {% if rol_vista == clave %}activo{% endif %}" style="--c: {{ r.color }};" title="{{ r.desc }}">
             <i class="bi {{ r.icono }}"></i>{{ r.nombre }}{% if mi_rol == clave and user.is_authenticated %} <span class="tu">Tú</span>{% endif %}
         </a>
         {% endfor %}
     </nav>
+    {% endif %}
 
     {% if progreso %}
     <section class="ay-card ay-progreso mb-2" id="bloque-progreso">
@@ -52,6 +53,7 @@
     </section>
     {% endif %}
 
+    {% if ruta %}
     <section class="bloque-buscable" id="bloque-ruta">
         <h2 class="ay-sec"><i class="bi bi-signpost-split"></i>Cómo funciona un campeonato en NEXUS</h2>
         <p class="ay-sub">Este es el camino completo, de la primera categoría hasta cobrar las multas. Toca cualquier paso para ver su guía.</p>
@@ -66,13 +68,14 @@
             {% endfor %}
         </div>
     </section>
+    {% endif %}
 
     <section>
-        <h2 class="ay-sec"><i class="bi bi-journal-check"></i>Guías · {{ rol_info.nombre }}</h2>
+        <h2 class="ay-sec"><i class="bi bi-journal-check"></i>Guías para {% if rol_vista == "FAN" %}el público{% else %}{{ rol_info.nombre|lower }}{% endif %}</h2>
         <p class="ay-sub">{{ rol_info.desc }}</p>
         <div class="row g-3" id="lista-guias">
             {% for g in todas_las_guias %}
-            <div class="col-md-6 col-lg-4 item-guia {% if rol_vista not in g.roles %}ay-oculto fuera-de-rol{% endif %}"
+            <div class="col-md-6 col-lg-4 item-guia"
                  data-buscar="{{ g.titulo|lower }} {{ g.resumen|lower }} {% for p in g.pasos %}{{ p.titulo|lower }} {{ p.texto|striptags|lower }} {% endfor %}">
                 <a href="{% url 'guia_ayuda' g.slug %}" class="ay-card ay-guia" data-slug="{{ g.slug }}">
                     <span class="ay-leida"><i class="bi bi-check2"></i> Leída</span>
@@ -91,6 +94,7 @@
         </div>
     </section>
 
+    {% if preguntas %}
     <section class="bloque-buscable">
         <h2 class="ay-sec"><i class="bi bi-question-circle"></i>Preguntas frecuentes</h2>
         <div class="ay-card ay-faq">
@@ -99,6 +103,7 @@
             {% endfor %}
         </div>
     </section>
+    {% endif %}
 
     <section class="bloque-buscable">
         <h2 class="ay-sec"><i class="bi bi-book"></i>Palabras que verás en el sistema</h2>
@@ -127,7 +132,7 @@
             if (leidas.includes(a.dataset.slug)) a.classList.add('leida');
         });
 
-        // Búsqueda: al escribir se busca en TODAS las guías (de cualquier rol)
+        // Búsqueda: solo entre las guías de este rol (las de otros roles ni llegan a la página)
         const input = document.getElementById('ay-buscar');
         const items = document.querySelectorAll('.item-guia');
         const otros = document.querySelectorAll('.ay-paso, .ay-faq details, .ay-glosario > div');
@@ -139,7 +144,7 @@
             const q = normalizar(input.value.trim());
             let visibles = 0;
             items.forEach(el => {
-                const coincide = q ? normalizar(el.dataset.buscar).includes(q) : !el.classList.contains('fuera-de-rol');
+                const coincide = !q || normalizar(el.dataset.buscar).includes(q);
                 el.classList.toggle('ay-oculto', !coincide);
                 if (coincide) visibles++;
             });

@@ -1,0 +1,199 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Instalar NEXUS en tu celular | NEXUS SPORTOPS{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'core/instalar.css' %}">{% endblock %}
+
+{% block contenido %}
+<div class="ins">
+
+    <header class="ins-cab">
+        <img src="{% static 'core/iconos/icono-192.png' %}" alt="Ícono de NEXUS" width="84" height="84" class="ins-icono">
+        <div>
+            <h1>Instala NEXUS en tu celular</h1>
+            <p>Queda en tu pantalla de inicio como una app: abre al instante, te avisa de tus partidos y se puede ver sin internet. No pasa por ninguna tienda y casi no ocupa espacio.</p>
+            <div class="ins-directo" id="insDirecto" hidden>
+                <button type="button" class="ins-btn" id="insInstalar"><i class="bi bi-download"></i>Instalar ahora</button>
+                <span>Tu navegador permite instalarla con un toque.</span>
+            </div>
+            <p class="ins-lista-ya" id="insYa" hidden><i class="bi bi-check-circle-fill"></i>Ya estás usando NEXUS instalada en este aparato.</p>
+        </div>
+    </header>
+
+    <div class="ins-tabs" role="tablist" aria-label="Elige tu aparato">
+        <button type="button" role="tab" class="ins-tab" id="tab-android" aria-controls="pasos-android" aria-selected="true"><i class="bi bi-android2"></i>Android</button>
+        <button type="button" role="tab" class="ins-tab" id="tab-iphone" aria-controls="pasos-iphone" aria-selected="false" tabindex="-1"><i class="bi bi-apple"></i>iPhone</button>
+        <button type="button" role="tab" class="ins-tab" id="tab-pc" aria-controls="pasos-pc" aria-selected="false" tabindex="-1"><i class="bi bi-laptop"></i>Computadora</button>
+    </div>
+    <p class="ins-detectado" id="insDetectado" hidden></p>
+
+    <!-- ==================== ANDROID ==================== -->
+    <section class="ins-panel" role="tabpanel" id="pasos-android" aria-labelledby="tab-android">
+        <ol class="ins-pasos">
+            <li class="ins-paso">
+                <div class="ins-dibujo" aria-hidden="true">
+                    <div class="tel">
+                        <div class="barra-android"><span class="url"><i class="bi bi-lock-fill"></i>nexus-sportops…</span><span class="toque"><i class="bi bi-three-dots-vertical"></i></span></div>
+                        <div class="pagina"><div class="pg-cab"><img src="{% static 'core/marca/emblema.webp' %}" alt=""><b>NEXUS SPORTOPS</b></div><span class="pg-l"></span><span class="pg-l c"></span><span class="pg-caja"></span><span class="pg-l"></span></div>
+                    </div>
+                </div>
+                <div class="ins-texto"><span class="n">1</span><h2>Abre NEXUS en Chrome</h2><p>Entra a la página de NEXUS con <b>Google Chrome</b>. Si te llegó el enlace por WhatsApp, toca los tres puntos y elige <b>Abrir en Chrome</b>.</p><p>Arriba a la derecha toca los <b>tres puntos</b> <i class="bi bi-three-dots-vertical"></i>.</p></div>
+            </li>
+            <li class="ins-paso">
+                <div class="ins-dibujo" aria-hidden="true">
+                    <div class="tel">
+                        <div class="barra-android"><span class="url"><i class="bi bi-lock-fill"></i>nexus-sportops…</span><span><i class="bi bi-three-dots-vertical"></i></span></div>
+                        <div class="pagina tenue"><span class="pg-l"></span><span class="pg-caja"></span></div>
+                        <div class="menu-android">
+                            <span><i class="bi bi-plus-square"></i>Nueva pestaña</span>
+                            <span><i class="bi bi-clock-history"></i>Historial</span>
+                            <span><i class="bi bi-download"></i>Descargas</span>
+                            <span class="toque-fila"><i class="bi bi-phone"></i>Instalar aplicación</span>
+                            <span><i class="bi bi-gear"></i>Configuración</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="ins-texto"><span class="n">2</span><h2>Toca «Instalar aplicación»</h2><p>En el menú elige <b>Instalar aplicación</b>. En algunos celulares dice <b>Agregar a la pantalla principal</b>: sirve igual.</p></div>
+            </li>
+            <li class="ins-paso">
+                <div class="ins-dibujo" aria-hidden="true">
+                    <div class="tel">
+                        <div class="pagina tenue"><span class="pg-l"></span><span class="pg-caja"></span><span class="pg-l c"></span></div>
+                        <div class="dialogo">
+                            <b>¿Instalar aplicación?</b>
+                            <div class="app"><img src="{% static 'core/iconos/icono-192.png' %}" alt=""><span>NEXUS SPORTOPS<small>nexus-sportops</small></span></div>
+                            <div class="botones"><span>Cancelar</span><span class="toque-txt">Instalar</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="ins-texto"><span class="n">3</span><h2>Confirma con «Instalar»</h2><p>Aparece un cuadro con el escudo de NEXUS. Toca <b>Instalar</b> y espera unos segundos.</p></div>
+            </li>
+            <li class="ins-paso">
+                <div class="ins-dibujo" aria-hidden="true">
+                    <div class="tel inicio">
+                        <div class="rejilla"><span></span><span></span><span></span><span></span><span></span><span class="app-nexus toque-app"><img src="{% static 'core/iconos/icono-192.png' %}" alt=""><small>NEXUS</small></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                    </div>
+                </div>
+                <div class="ins-texto"><span class="n">4</span><h2>Ábrela desde su ícono</h2><p>El escudo de NEXUS queda en tu pantalla de inicio. Desde ahí abre a pantalla completa, sin la barra del navegador.</p></div>
+            </li>
+            <li class="ins-paso">
+                <div class="ins-dibujo" aria-hidden="true">
+                    <div class="tel">
+                        <div class="barra-app"><img src="{% static 'core/marca/emblema.webp' %}" alt=""><b>NEXUS</b><span class="avatar">M</span></div>
+                        <div class="menu-nexus">
+                            <span><i class="bi bi-globe-americas"></i>Inicio de NEXUS</span>
+                            <span class="toque-fila"><i class="bi bi-bell"></i>Activar avisos</span>
+                            <span><i class="bi bi-life-preserver"></i>Ayuda</span>
+                        </div>
+                        <div class="permiso"><b>¿Permitir notificaciones?</b><span class="toque-txt">Permitir</span></div>
+                    </div>
+                </div>
+                <div class="ins-texto"><span class="n">5</span><h2>Activa los avisos</h2><p>Abre tu menú (tu inicial, arriba a la derecha), toca <b>Activar avisos</b> y luego <b>Permitir</b>. Así te llega el aviso una hora antes de cada partido.</p></div>
+            </li>
+        </ol>
+    </section>
+
+    <!-- ==================== IPHONE ==================== -->
+    <section class="ins-panel" role="tabpanel" id="pasos-iphone" aria-labelledby="tab-iphone" hidden>
+        <ol class="ins-pasos">
+            <li class="ins-paso">
+                <div class="ins-dibujo" aria-hidden="true">
+                    <div class="tel ios">
+                        <div class="pagina"><div class="pg-cab"><img src="{% static 'core/marca/emblema.webp' %}" alt=""><b>NEXUS SPORTOPS</b></div><span class="pg-l"></span><span class="pg-l c"></span><span class="pg-caja"></span></div>
+                        <div class="barra-safari"><span class="url"><i class="bi bi-lock-fill"></i>nexus-sportops</span><div class="iconos"><i class="bi bi-chevron-left"></i><i class="bi bi-chevron-right"></i><span class="toque"><i class="bi bi-box-arrow-up"></i></span><i class="bi bi-book"></i><i class="bi bi-copy"></i></div></div>
+                    </div>
+                </div>
+                <div class="ins-texto"><span class="n">1</span><h2>Abre NEXUS en Safari</h2><p>En iPhone solo se instala desde <b>Safari</b>. Si abriste el enlace en WhatsApp o en Chrome, cópialo y pégalo en Safari.</p><p>Abajo toca el botón <b>Compartir</b> <i class="bi bi-box-arrow-up"></i>, el cuadro con la flecha hacia arriba.</p></div>
+            </li>
+            <li class="ins-paso">
+                <div class="ins-dibujo" aria-hidden="true">
+                    <div class="tel ios">
+                        <div class="pagina tenue"><span class="pg-l"></span><span class="pg-caja"></span></div>
+                        <div class="hoja-ios">
+                            <div class="hoja-app"><img src="{% static 'core/iconos/icono-192.png' %}" alt=""><span>NEXUS SPORTOPS<small>nexus-sportops</small></span></div>
+                            <span><i class="bi bi-copy"></i>Copiar</span>
+                            <span><i class="bi bi-bookmark"></i>Agregar marcador</span>
+                            <span class="toque-fila"><i class="bi bi-plus-square"></i>Agregar a inicio</span>
+                            <span><i class="bi bi-eyeglasses"></i>Agregar a la lista de lectura</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="ins-texto"><span class="n">2</span><h2>Elige «Agregar a inicio»</h2><p>Se abre una hoja con opciones. Desliza hacia abajo hasta <b>Agregar a inicio</b> (en algunos iPhone dice <b>Agregar a pantalla de inicio</b>) y tócalo.</p></div>
+            </li>
+            <li class="ins-paso">
+                <div class="ins-dibujo" aria-hidden="true">
+                    <div class="tel ios">
+                        <div class="cab-ios"><span>Cancelar</span><b>Agregar a inicio</b><span class="toque-txt">Agregar</span></div>
+                        <div class="ficha-ios"><img src="{% static 'core/iconos/icono-192.png' %}" alt=""><span><b>NEXUS</b><small>nexus-sportops</small></span></div>
+                        <p class="nota-ios">Se agregará un ícono a tu pantalla de inicio para acceder rápidamente a este sitio web.</p>
+                    </div>
+                </div>
+                <div class="ins-texto"><span class="n">3</span><h2>Toca «Agregar»</h2><p>Arriba a la derecha toca <b>Agregar</b>. Puedes dejar el nombre «NEXUS» como está.</p></div>
+            </li>
+            <li class="ins-paso">
+                <div class="ins-dibujo" aria-hidden="true">
+                    <div class="tel ios inicio">
+                        <div class="rejilla"><span></span><span></span><span></span><span></span><span></span><span class="app-nexus toque-app"><img src="{% static 'core/iconos/icono-192.png' %}" alt=""><small>NEXUS</small></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                    </div>
+                </div>
+                <div class="ins-texto"><span class="n">4</span><h2>Ábrela siempre desde su ícono</h2><p>Desde el ícono NEXUS abre a pantalla completa. En iPhone los avisos <b>solo funcionan</b> cuando la abres desde aquí, no desde Safari.</p></div>
+            </li>
+            <li class="ins-paso">
+                <div class="ins-dibujo" aria-hidden="true">
+                    <div class="tel ios">
+                        <div class="barra-app"><img src="{% static 'core/marca/emblema.webp' %}" alt=""><b>NEXUS</b><span class="avatar">M</span></div>
+                        <div class="menu-nexus">
+                            <span><i class="bi bi-globe-americas"></i>Inicio de NEXUS</span>
+                            <span class="toque-fila"><i class="bi bi-bell"></i>Activar avisos</span>
+                            <span><i class="bi bi-life-preserver"></i>Ayuda</span>
+                        </div>
+                        <div class="permiso"><b>«NEXUS» quiere enviarte notificaciones</b><span class="toque-txt">Permitir</span></div>
+                    </div>
+                </div>
+                <div class="ins-texto"><span class="n">5</span><h2>Activa los avisos</h2><p>Dentro de NEXUS abre tu menú, toca <b>Activar avisos</b> y luego <b>Permitir</b>. Necesitas iOS 16.4 o más nuevo.</p></div>
+            </li>
+        </ol>
+    </section>
+
+    <!-- ==================== COMPUTADORA ==================== -->
+    <section class="ins-panel" role="tabpanel" id="pasos-pc" aria-labelledby="tab-pc" hidden>
+        <ol class="ins-pasos">
+            <li class="ins-paso ancho">
+                <div class="ins-dibujo" aria-hidden="true">
+                    <div class="pc">
+                        <div class="barra-pc"><span class="punto"></span><span class="punto"></span><span class="punto"></span><span class="url"><i class="bi bi-lock-fill"></i>nexus-sportops<span class="toque"><i class="bi bi-display"></i></span></span><i class="bi bi-three-dots-vertical"></i></div>
+                        <div class="pagina"><div class="pg-cab"><img src="{% static 'core/marca/emblema.webp' %}" alt=""><b>NEXUS SPORTOPS</b></div><span class="pg-l"></span><span class="pg-caja"></span></div>
+                    </div>
+                </div>
+                <div class="ins-texto"><span class="n">1</span><h2>Busca el ícono de instalar</h2><p>En <b>Chrome</b> o <b>Edge</b>, al final de la barra de direcciones aparece un ícono de pantalla con una flecha. Tócalo.</p><p>Si no lo ves, abre el menú <i class="bi bi-three-dots-vertical"></i> y busca <b>Instalar NEXUS SPORTOPS</b> (en Chrome está en «Transmitir, guardar y compartir»).</p></div>
+            </li>
+            <li class="ins-paso ancho">
+                <div class="ins-dibujo" aria-hidden="true">
+                    <div class="pc">
+                        <div class="barra-pc"><span class="punto"></span><span class="punto"></span><span class="punto"></span><span class="url"><i class="bi bi-lock-fill"></i>nexus-sportops</span><i class="bi bi-three-dots-vertical"></i></div>
+                        <div class="pagina tenue"><span class="pg-l"></span><span class="pg-caja"></span></div>
+                        <div class="dialogo pc-dialogo">
+                            <b>¿Instalar app?</b>
+                            <div class="app"><img src="{% static 'core/iconos/icono-192.png' %}" alt=""><span>NEXUS SPORTOPS<small>nexus-sportops</small></span></div>
+                            <div class="botones"><span>Cancelar</span><span class="toque-txt">Instalar</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="ins-texto"><span class="n">2</span><h2>Confirma con «Instalar»</h2><p>NEXUS se abre en su propia ventana y queda en el menú de inicio de tu computadora, como cualquier programa.</p></div>
+            </li>
+        </ol>
+    </section>
+
+    <section class="ins-dudas" aria-labelledby="insDudas">
+        <h2 id="insDudas">Si algo no sale</h2>
+        <details><summary>No me aparece «Instalar aplicación»</summary><p>Busca <b>Agregar a la pantalla principal</b> en el mismo menú. Si tampoco aparece, revisa que estés en Chrome (Android) o Safari (iPhone) y no dentro de WhatsApp o Facebook.</p></details>
+        <details><summary>Abrí el enlace desde WhatsApp</summary><p>WhatsApp abre las páginas en su propio visor, que no permite instalar. Toca los tres puntos (Android) o el ícono de la brújula (iPhone) para abrirla en el navegador.</p></details>
+        <details><summary>¿Ocupa mucho espacio?</summary><p>No. Guarda solo lo necesario para abrir rápido y para ver las tablas que ya visitaste; es mucho menos que una foto de WhatsApp.</p></details>
+        <details><summary>¿Cómo la quito?</summary><p>Mantén presionado el ícono de NEXUS y elige <b>Desinstalar</b> o <b>Eliminar app</b>. Tus datos siguen seguros en tu cuenta.</p></details>
+        <details><summary>No me llegan los avisos</summary><p>Revisa que hayas tocado <b>Activar avisos</b> dentro de NEXUS y que en los ajustes del celular las notificaciones de NEXUS (o de Chrome) estén permitidas. En iPhone abre NEXUS desde su ícono, no desde Safari.</p></details>
+        <p class="ins-soporte">¿Sigues con dudas? <a href="https://wa.me/593987408528?text={{ 'Hola, necesito ayuda para instalar NEXUS en mi celular'|urlencode }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i>Escríbenos por WhatsApp</a></p>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}<script src="{% static 'core/instalar.js' %}" defer></script>{% endblock %}

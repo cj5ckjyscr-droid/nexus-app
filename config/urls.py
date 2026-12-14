@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.urls import path, include
-from core import views, views_api_vocalia, views_app, views_planillas, views_push, views_relampago
+from core import views, views_api_vocalia, views_app, views_marca, views_planillas, views_push, views_relampago
 from django.contrib.auth import views as auth_views
 from django.conf import settings
 from django.conf.urls.static import static
@@ -14,6 +14,8 @@ urlpatterns = [
     path('manifest.webmanifest', views_app.manifest, name='manifest'),
     path('sin-internet/', views_app.sin_internet, name='sin_internet'),
     path('app/inicio/', views_app.inicio_app, name='inicio_app'),
+    path('instalar/', views_marca.instalar_app, name='instalar_app'),
+    path('desarrollador/', views_marca.desarrollador, name='desarrollador'),
     path('login/', auth_views.LoginView.as_view(template_name='core/login.html'), name='login'),
     path('logout/', auth_views.LogoutView.as_view(next_page='login'), name='logout'),
     path('registro/', views.registro_publico, name='registro_publico'),
