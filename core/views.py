@@ -4799,6 +4799,14 @@ def canchas_para_vitrina():
     return canchas
 
 
+def precio_desde_planes():
+    """El plan público más barato, para el boleto de precios de la vitrina
+    (None si todavía no hay planes publicados)."""
+    plan = (PlanSuscripcion.objects.filter(visible_publico=True).exclude(nombre=NOMBRE_PLAN_DEMO)
+            .order_by('precio_mensual').first())
+    return plan.precio_mensual if plan else None
+
+
 def landing_principal(request):
     """Inicio público de NEXUS SPORTOPS: la promoción va primero y abajo
     el apartado para encontrar cada cancha. No requiere iniciar sesión."""
@@ -4810,6 +4818,7 @@ def landing_principal(request):
         'hoy': timezone.localdate(),
         'config': config,
         'funciones': FUNCIONES_VITRINA,
+        'precio_desde': precio_desde_planes(),
     })
 
 def portal_complejo(request, slug_complejo):
@@ -5197,32 +5206,32 @@ def precios_publicos(request):
 # Funciones que se muestran en la vitrina pública, con capturas reales del
 # sistema en computadora y celular (core/static/core/vitrina/).
 FUNCIONES_VITRINA = [
-    {'clave': 'vocalia', 'icono': 'bi-stopwatch', 'nombre': 'Vocalía', 'kicker': 'Mesa de control en el celular',
+    {'clave': 'vocalia', 'recorte': 'pc', 'icono': 'bi-stopwatch', 'nombre': 'Vocalía', 'kicker': 'Mesa de control en el celular',
      'titulo': 'El partido se anota en vivo, desde la cancha',
      'puntos': ['Goles, tarjetas y asistencia con un toque, jugador por jugador.',
                 'Marcador y faltas en tiempo real para todo el campeonato.',
                 'Acta con firmas de los capitanes y multas que se cobran solas.']},
-    {'clave': 'estadisticas', 'icono': 'bi-bar-chart-line', 'nombre': 'Estadísticas', 'kicker': 'Tabla, goleadores y figuras',
+    {'clave': 'estadisticas', 'recorte': 'cel', 'icono': 'bi-bar-chart-line', 'nombre': 'Estadísticas', 'kicker': 'Tabla, goleadores y figuras',
      'titulo': 'La tabla se actualiza sola al terminar cada partido',
      'puntos': ['Posiciones con puntos, diferencia de gol y zona de clasificación.',
                 'Goleadores, tarjetas y rendimiento de cada jugador.',
                 'Página pública para que la hinchada la revise desde su celular.']},
-    {'clave': 'carnets', 'icono': 'bi-person-vcard', 'nombre': 'Carnets', 'kicker': 'Listos para imprimir',
+    {'clave': 'carnets', 'recorte': 'cel', 'icono': 'bi-person-vcard', 'nombre': 'Carnets', 'kicker': 'Listos para imprimir',
      'titulo': 'Carnets oficiales con foto en un clic',
      'puntos': ['Todo el equipo en una hoja, con foto, cédula, dorsal y categoría.',
                 'Color de la categoría y escudo del equipo en cada carnet.',
                 'Número de carnet único para controlar quién juega.']},
-    {'clave': 'jugadores', 'icono': 'bi-people', 'nombre': 'Jugadores', 'kicker': 'Fichaje sin papeles',
+    {'clave': 'jugadores', 'recorte': 'cel', 'icono': 'bi-people', 'nombre': 'Jugadores', 'kicker': 'Fichaje sin papeles',
      'titulo': 'Fichajes con cédula, foto y reglas claras',
      'puntos': ['Al escribir la cédula se cargan los datos y la foto que ya están en el sistema.',
                 'Bloquea al jugador que ya está en otro equipo del mismo campeonato.',
                 'Sanciones, suspensiones y cupos por equipo bajo control.']},
-    {'clave': 'horarios', 'icono': 'bi-calendar-week', 'nombre': 'Horarios', 'kicker': 'Imagen para tus redes',
+    {'clave': 'horarios', 'recorte': 'cel', 'icono': 'bi-calendar-week', 'nombre': 'Horarios', 'kicker': 'Imagen para tus redes',
      'titulo': 'La programación de la semana, lista para WhatsApp',
      'puntos': ['Imagen con el logo de tu cancha, escudos, horas y canchas.',
                 'Se descarga o se comparte directo desde el celular.',
                 'Fixture público con solo los partidos ya programados.']},
-    {'clave': 'finanzas', 'icono': 'bi-cash-coin', 'nombre': 'Finanzas', 'kicker': 'Cobros sin cuentas perdidas',
+    {'clave': 'finanzas', 'recorte': 'pc', 'icono': 'bi-cash-coin', 'nombre': 'Finanzas', 'kicker': 'Cobros sin cuentas perdidas',
      'titulo': 'Inscripciones, multas y caja diaria en orden',
      'puntos': ['Saldo de cada equipo con abonos, multas y tarjetas.',
                 'Cierre de caja diario y recordatorios por WhatsApp.',
@@ -5233,7 +5242,8 @@ FUNCIONES_VITRINA = [
 def vitrina_nexus(request):
     """Página pública de promoción: cómo se ve NEXUS en la computadora y en
     el celular, función por función."""
-    return render(request, 'core/vitrina.html', {'funciones': FUNCIONES_VITRINA})
+    return render(request, 'core/vitrina.html', {'funciones': FUNCIONES_VITRINA,
+                                                 'precio_desde': precio_desde_planes()})
 
 
 def _render_planes(request, form, plan_editando=None):

@@ -1,31 +1,31 @@
 {% load static %}{% load nexus_extras %}
 {% comment %}Promoción pública de NEXUS. Se usa en el inicio (con_canchas=True, lista
 `canchas`) y en /conoce-nexus/. Estilos: core/vitrina.css. Script: core/vitrina.js.
-Diseño: verde cancha y dorado del escudo, titulares en minúscula normal, capturas reales.{% endcomment %}
+Idea: la planilla de papel del vocal pasa a la cancha. La portada son dos campos
+planos (papel arriba, césped abajo) y el título cambia de color al cruzar la línea.
+Colores del escudo, tipografía Outfit muy pesada, capturas reales sin marcos.{% endcomment %}
 {% with wsp="https://wa.me/593987408528?text=Hola,%20vi%20NEXUS%20SPORTOPS%20y%20quiero%20usarlo%20en%20mi%20cancha." %}
 <div class="vt">
 
-    <!-- PORTADA: la cancha en verde, el escudo y el sistema funcionando -->
+    <!-- PORTADA: papel arriba, cancha abajo; el título cruza la línea -->
     <section class="vt-portada" aria-labelledby="vt-titulo">
-        <svg class="vt-cal" viewBox="0 0 1200 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="2"><rect x="24" y="24" width="1152" height="512" rx="4"/><line x1="600" y1="24" x2="600" y2="536"/><circle cx="600" cy="280" r="92"/><rect x="24" y="170" width="150" height="220"/><rect x="1026" y="170" width="150" height="220"/></g></svg>
-        <div class="vt-portada-texto">
-            <img class="vt-escudo" src="{% static 'core/marca/escudo-chico.webp' %}" width="88" height="88" alt="Escudo de NEXUS SPORTOPS">
-            <h1 id="vt-titulo">Tu campeonato barrial, ordenado de la inscripción al acta firmada</h1>
-            <p class="vt-lead">NEXUS arma el fixture, lleva la vocalía desde el celular, actualiza la tabla al pitazo final y carga las multas solas. Lo usan el organizador, el vocal, el dirigente y la hinchada.</p>
+        <div class="vt-capa vt-capa-papel">
+            <h1 id="vt-titulo" class="vt-titular"><span class="ln"><span>Tu liga,</span></span><span class="ln"><span>sin papel.</span></span></h1>
+        </div>
+        <div class="vt-capa vt-capa-cancha" aria-hidden="true">
+            <p class="vt-titular"><span class="ln"><span>Tu liga,</span></span><span class="ln"><span>sin papel.</span></span></p>
+        </div>
+        <div class="vt-portada-pie">
+            <p class="vt-lead">NEXUS SPORTOPS lleva tu campeonato barrial entero: el fixture, la vocalía desde el celular, la tabla al día, los carnets y los cobros.</p>
             <div class="vt-ctas">
-                {% if con_canchas %}<a href="#canchas" class="vt-btn blanco"><i class="bi bi-search"></i>Buscar mi cancha</a>{% endif %}
-                <a href="{{ wsp }}" target="_blank" rel="noopener" class="vt-btn contorno"><i class="bi bi-whatsapp"></i>Quiero NEXUS en mi cancha</a>
+                <a href="{% if con_canchas %}#canchas{% else %}{% url 'landing_principal' %}#canchas{% endif %}" class="vt-btn oro">Busca tu cancha</a>
+                <a href="{{ wsp }}" target="_blank" rel="noopener" class="vt-enlace-claro"><i class="bi bi-whatsapp" aria-hidden="true"></i>Quiero NEXUS en mi cancha</a>
             </div>
-            <ul class="vt-garantias">
-                <li><i class="bi bi-wifi-off" aria-hidden="true"></i>La vocalía sigue aunque se vaya el internet</li>
-                <li><i class="bi bi-bell" aria-hidden="true"></i>Aviso una hora antes de cada partido</li>
-                <li><i class="bi bi-phone" aria-hidden="true"></i>Se instala en Android y en iPhone</li>
-            </ul>
         </div>
-        <div class="vt-portada-cel" aria-hidden="true">
-            <div class="telefono atras"><img src="{% static 'core/vitrina/campeonato-cel.webp' %}" width="480" height="1039" alt=""></div>
-            <div class="telefono"><img src="{% static 'core/vitrina/vocalia-cel.webp' %}" width="480" height="1039" alt="" fetchpriority="high"></div>
-        </div>
+        <figure class="vt-pegada">
+            <img src="{% static 'core/vitrina/vocalia-cel.webp' %}" width="480" height="1038" fetchpriority="high"
+                 alt="Vocalía de NEXUS en el celular: Juventud Amaguaña 2, Deportivo Chillos 1, partido en vivo">
+        </figure>
     </section>
 
     {% if con_canchas %}
@@ -58,16 +58,16 @@ Diseño: verde cancha y dorado del escudo, titulares en minúscula normal, captu
                         <b class="vc-nombre">{{ cancha.nombre }}</b>
                         <span class="vc-estado">
                             {% if cancha.en_juego %}<span class="vc-pulso" aria-hidden="true"></span>Partido en juego ahora
-                            {% elif cancha.proximo %}<i class="bi bi-calendar-event" aria-hidden="true"></i>Próximo partido: {% if cancha.proximo|date:"Ymd" == hoy|date:"Ymd" %}hoy{% else %}{{ cancha.proximo|date:"D j M" }}{% endif %}, {{ cancha.proximo|date:"H:i" }}
-                            {% elif cancha.n_torneos %}<i class="bi bi-calendar" aria-hidden="true"></i>Sin partidos programados
-                            {% else %}<i class="bi bi-calendar" aria-hidden="true"></i>Sin torneos en curso{% endif %}
+                            {% elif cancha.proximo %}Próximo partido: {% if cancha.proximo|date:"Ymd" == hoy|date:"Ymd" %}hoy{% else %}{{ cancha.proximo|date:"D j M" }}{% endif %}, {{ cancha.proximo|date:"H:i" }}
+                            {% elif cancha.n_torneos %}Sin partidos programados
+                            {% else %}Sin torneos en curso{% endif %}
                         </span>
                     </span>
                     <span class="vc-cifras">{% if cancha.n_torneos %}
                         <span><b>{{ cancha.n_torneos }}</b>torneo{{ cancha.n_torneos|pluralize }}</span>
                         <span><b>{{ cancha.n_equipos }}</b>equipo{{ cancha.n_equipos|pluralize }}</span>
                     {% endif %}</span>
-                    <span class="vc-ir">{% if user.is_authenticated and user == cancha.organizador %}Mi panel{% else %}Ver tabla{% endif %}<i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+                    <span class="vc-ir"><span class="vc-ir-t">{% if user.is_authenticated and user == cancha.organizador %}Mi panel{% else %}Ver tabla{% endif %}</span><i class="bi bi-chevron-right" aria-hidden="true"></i></span>
                 </a>
                 </div></div>
             </li>
@@ -81,120 +81,192 @@ Diseño: verde cancha y dorado del escudo, titulares en minúscula normal, captu
     </section>
     {% endif %}
 
-    <!-- QUÉ HACE: una función a la vez, con su captura real -->
-    <section class="vt-seccion" id="recorrido" aria-labelledby="vt-funciones">
-        <div class="vt-cab">
-            <h2 id="vt-funciones">Lo que hace NEXUS por tu campeonato</h2>
-            <p>Capturas reales del sistema, en la computadora y en el celular.</p>
-        </div>
-        <div class="vt-recorrido">
-            <div class="vt-tabs" role="tablist" aria-label="Funciones de NEXUS">
-                {% for f in funciones %}
-                <button type="button" class="vt-tab" role="tab" id="tab-{{ f.clave }}" aria-controls="panel-{{ f.clave }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}" {% if not forloop.first %}tabindex="-1"{% endif %}>
-                    <i class="bi {{ f.icono }}" aria-hidden="true"></i><span><b>{{ f.nombre }}</b><small>{{ f.kicker }}</small></span>
-                </button>
-                {% endfor %}
-            </div>
-            {% for f in funciones %}
-            <div class="vt-panel" role="tabpanel" id="panel-{{ f.clave }}" aria-labelledby="tab-{{ f.clave }}" {% if not forloop.first %}hidden{% endif %}>
-                <div class="combo">
-                    <div class="laptop">
-                        <div class="pantalla"><img src="{% static 'core/vitrina/'|add:f.clave|add:'-pc.webp' %}" width="1200" height="750" loading="lazy" alt="{{ f.nombre }} en la computadora"></div>
-                        <div class="base"></div>
+    <!-- EN VIVO: el visitante hace de vocal y ve moverse la tabla -->
+    <section class="vt-vivo vt-ancho" id="en-vivo" aria-labelledby="vt-vivo-t">
+        <div class="vt-marco vt-vivo-grid">
+            <div class="vt-vivo-texto">
+                <h2 id="vt-vivo-t">Un gol, y la tabla ya cambió</h2>
+                <p>Así trabaja el vocal desde la mesa. Toca <b>Gol</b> en cualquiera de los dos equipos y mira cómo se reordena la tabla de la Copa San Rafael.</p>
+                <div class="vt-marcador" data-ui id="marcador">
+                    <div class="mc-cab"><span><span class="mc-vivo" aria-hidden="true"></span>En juego</span><span>Fecha 5, Copa San Rafael 2026</span></div>
+                    <div class="mc-equipos">
+                        <div class="mc-equipo" data-equipo="Juventud Amaguaña">
+                            <span class="mc-escudo" style="--c:#1F7A4D">JA</span>
+                            <b>Juventud Amaguaña</b>
+                            <output class="mc-goles" aria-label="Goles de Juventud Amaguaña">0</output>
+                            <button type="button" class="mc-gol" data-gol="0"><i class="bi bi-plus-lg" aria-hidden="true"></i>Gol</button>
+                        </div>
+                        <div class="mc-equipo" data-equipo="Deportivo Chillos">
+                            <span class="mc-escudo" style="--c:#B42323">DC</span>
+                            <b>Deportivo Chillos</b>
+                            <output class="mc-goles" aria-label="Goles de Deportivo Chillos">0</output>
+                            <button type="button" class="mc-gol" data-gol="1"><i class="bi bi-plus-lg" aria-hidden="true"></i>Gol</button>
+                        </div>
                     </div>
-                    <div class="telefono"><img src="{% static 'core/vitrina/'|add:f.clave|add:'-cel.webp' %}" width="480" height="1039" loading="lazy" alt="{{ f.nombre }} en el celular"></div>
-                </div>
-                <div class="vt-texto">
-                    <h3>{{ f.titulo }}</h3>
-                    <ul class="vt-puntos">
-                        {% for p in f.puntos %}<li><i class="bi bi-check-lg" aria-hidden="true"></i><span>{{ p }}</span></li>{% endfor %}
-                    </ul>
+                    <div class="mc-pie">
+                        <p id="mcEstado" aria-live="polite">Va 0 a 0. Si termina así, los dos suman un punto.</p>
+                        <button type="button" class="mc-cero" id="mcCero">Volver a 0 a 0</button>
+                    </div>
                 </div>
             </div>
-            {% endfor %}
+            <div class="vt-tabla" data-ui>
+                <table id="tablaVivo">
+                    <caption>Tabla de posiciones, primera categoría</caption>
+                    <thead><tr><th scope="col">#</th><th scope="col">Equipo</th><th scope="col">PJ</th><th scope="col">DG</th><th scope="col">Pts</th></tr></thead>
+                    <tbody>
+                        <tr data-e="Real San Rafael" data-pj="4" data-gf="13" data-gc="4" data-pts="12"><td>1</td><th scope="row">Real San Rafael</th><td>4</td><td>+9</td><td>12</td></tr>
+                        <tr data-e="Liga de Capelo" data-pj="4" data-gf="7" data-gc="5" data-pts="7"><td>2</td><th scope="row">Liga de Capelo</th><td>4</td><td>+2</td><td>7</td></tr>
+                        <tr data-e="Atlético Valle" data-pj="4" data-gf="6" data-gc="5" data-pts="6"><td>3</td><th scope="row">Atlético Valle</th><td>4</td><td>+1</td><td>6</td></tr>
+                        <tr data-e="Unión Sangolquí" data-pj="4" data-gf="6" data-gc="6" data-pts="6"><td>4</td><th scope="row">Unión Sangolquí</th><td>4</td><td>0</td><td>6</td></tr>
+                        <tr data-e="Deportivo Chillos" class="juega" data-pj="4" data-gf="5" data-gc="7" data-pts="5"><td>5</td><th scope="row">Deportivo Chillos</th><td>4</td><td>−2</td><td>5</td></tr>
+                        <tr data-e="Estrella del Valle" data-pj="4" data-gf="5" data-gc="7" data-pts="4"><td>6</td><th scope="row">Estrella del Valle</th><td>4</td><td>−2</td><td>4</td></tr>
+                        <tr data-e="Racing Conocoto" data-pj="4" data-gf="4" data-gc="7" data-pts="4"><td>7</td><th scope="row">Racing Conocoto</th><td>4</td><td>−3</td><td>4</td></tr>
+                        <tr data-e="Juventud Amaguaña" class="juega" data-pj="4" data-gf="3" data-gc="8" data-pts="1"><td>8</td><th scope="row">Juventud Amaguaña</th><td>4</td><td>−5</td><td>1</td></tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </section>
 
-    <!-- QUIÉN LO USA: cada rol con la pantalla que ve de verdad -->
-    <section class="vt-seccion" aria-labelledby="vt-roles">
-        <div class="vt-cab">
-            <h2 id="vt-roles">En la cancha, cada uno con lo suyo</h2>
-            <p>Cada persona entra con su cuenta y ve solo lo que le toca.</p>
+    <!-- QUÉ HACE: tablero de recortes reales del sistema -->
+    <section class="vt-tablero" id="recorrido" aria-labelledby="vt-funciones">
+        <div class="mz">
+            <div class="mz-t mz-cab">
+                <h2 id="vt-funciones">Lo que hace NEXUS por tu campeonato</h2>
+                {% if con_canchas %}<a href="{% url 'vitrina_nexus' %}" class="vt-enlace-tinta">Ver las pantallas completas</a>{% endif %}
+            </div>
+            {% for f in funciones %}
+            <figure class="mz-t mz-{{ f.clave }}">
+                <div class="mz-foto"><img src="{% static 'core/vitrina/'|add:f.clave|add:'-'|add:f.recorte|add:'.webp' %}" loading="lazy" alt="{{ f.nombre }} en NEXUS, captura real"></div>
+                <figcaption><b>{{ f.nombre }}</b><span>{{ f.titulo }}</span></figcaption>
+            </figure>
+            {% endfor %}
+            <figure class="mz-t mz-fixture">
+                <div class="mz-foto"><img src="{% static 'core/vitrina/fixture-pc.webp' %}" loading="lazy" alt="Fixture de NEXUS, captura real"></div>
+                <figcaption><b>Fixture</b><span>Grupos, llaves y el calendario completo con un clic</span></figcaption>
+            </figure>
         </div>
-        <div class="vt-roles">
-            <div class="vt-rol">
-                <img src="{% static 'core/vitrina/inicio-cel.webp' %}" width="480" height="1039" loading="lazy" alt="Panel del organizador en el celular">
-                <div><h3><i class="bi bi-trophy" aria-hidden="true"></i>Organizador</h3><p>Crea los torneos, aprueba equipos, programa las fechas y ve lo que entró a caja cada día.</p></div>
+    </section>
+
+    <!-- QUIÉN LO USA: paneles de ancho distinto, uno por rol -->
+    <section class="vt-roles-sec" aria-labelledby="vt-roles">
+        <h2 id="vt-roles" class="vt-marco-titulo">Cada uno entra con lo suyo</h2>
+        <div class="vt-roles vt-ancho">
+            <div class="vt-rol r-org">
+                <h3>Organizador</h3>
+                <p>Crea los torneos, aprueba equipos, programa las fechas y ve lo que entró a caja cada día.</p>
+                <div class="vt-rol-foto"><img src="{% static 'core/vitrina/inicio-cel.webp' %}" width="480" height="1038" loading="lazy" alt="Panel del organizador en el celular"></div>
             </div>
-            <div class="vt-rol">
-                <img src="{% static 'core/vitrina/vocalia-cel.webp' %}" width="480" height="1039" loading="lazy" alt="Vocalía en el celular">
-                <div><h3><i class="bi bi-stopwatch" aria-hidden="true"></i>Vocal de mesa</h3><p>Anota goles, tarjetas y cambios con un toque y cierra el acta con la firma de los capitanes.</p></div>
+            <div class="vt-rol r-voc">
+                <h3>Vocal de mesa</h3>
+                <p>Anota goles y tarjetas con un toque y cierra el acta con la firma de los capitanes.</p>
+                <div class="vt-rol-foto"><img src="{% static 'core/vitrina/vocalia-cel.webp' %}" width="480" height="1038" loading="lazy" alt="Vocalía con la lista de jugadores en cancha"></div>
             </div>
-            <div class="vt-rol">
-                <img src="{% static 'core/vitrina/jugadores-cel.webp' %}" width="480" height="1039" loading="lazy" alt="Fichaje de jugadores en el celular">
-                <div><h3><i class="bi bi-shield" aria-hidden="true"></i>Dirigente</h3><p>Inscribe a su equipo, ficha jugadores con la cédula y revisa cuánto debe sin preguntar a nadie.</p></div>
+            <div class="vt-rol r-dir">
+                <h3>Dirigente</h3>
+                <p>Inscribe a su equipo, ficha con la cédula y sabe cuánto debe sin preguntar.</p>
+                <div class="vt-rol-foto"><img src="{% static 'core/vitrina/jugadores-cel.webp' %}" width="480" height="1038" loading="lazy" alt="Nómina de jugadores del equipo en el celular"></div>
             </div>
-            <div class="vt-rol">
-                <img src="{% static 'core/vitrina/campeonato-cel.webp' %}" width="480" height="1039" loading="lazy" alt="Tabla de posiciones en el celular">
-                <div><h3><i class="bi bi-megaphone" aria-hidden="true"></i>Hinchada</h3><p>Sigue la tabla, los goleadores y el fixture, y recibe el aviso cuando juega su equipo.</p></div>
+            <div class="vt-rol r-fan">
+                <h3>Hinchada</h3>
+                <p>Sigue la tabla y los goleadores, y le llega el aviso cuando juega su equipo.</p>
+                <div class="vt-rol-foto"><img src="{% static 'core/vitrina/campeonato-cel.webp' %}" width="480" height="1038" loading="lazy" alt="Tabla de posiciones pública en el celular"></div>
             </div>
         </div>
+    </section>
+
+    <!-- CÓMO EMPIEZA: una barra con el tiempo real de cada etapa -->
+    <section class="vt-etapas" aria-labelledby="vt-empezar">
+        <h2 id="vt-empezar">De tu mensaje al primer partido</h2>
+        <ol class="vt-barra" data-ui>
+            <li class="e-uno"><b>Un día</b><p>Primero nos escribes y dejamos tu cancha lista con tu logo, tus categorías y tu acceso.</p></li>
+            <li class="e-dos"><b>Unas dos semanas</b><p>Después los dirigentes inscriben sus equipos y fichan a sus jugadores con la cédula.</p></li>
+            <li class="e-tres"><b>Todo el campeonato</b><p>Luego sale el fixture con un clic y cada fecha se juega con vocalía en el celular, la tabla al día y las multas cargadas solas.</p></li>
+        </ol>
     </section>
 
     <!-- INSTALAR -->
-    <section class="vt-instalar" aria-labelledby="vt-instalar-t">
-        <div class="vt-instalar-texto">
-            <h2 id="vt-instalar-t">Llévalo en el celular, como una app</h2>
-            <p>Sin tiendas ni descargas pesadas: NEXUS queda en tu pantalla de inicio con su escudo.</p>
-            <ul>
-                <li><i class="bi bi-lightning-charge" aria-hidden="true"></i><span><b>Abre al instante</b> desde su ícono, a pantalla completa.</span></li>
-                <li><i class="bi bi-bell" aria-hidden="true"></i><span><b>Te avisa</b> cuando programan, empieza o termina el partido de tu equipo.</span></li>
-                <li><i class="bi bi-wifi-off" aria-hidden="true"></i><span><b>Funciona sin internet</b> para ver las tablas que ya abriste y llevar la vocalía.</span></li>
-            </ul>
-            <div class="vt-ctas">
-                <a href="{% url 'instalar_app' %}" class="vt-btn verde"><i class="bi bi-phone"></i>Ver cómo instalarla</a>
+    <section class="vt-instalar vt-ancho" aria-labelledby="vt-instalar-t">
+        <div class="vt-marco vt-instalar-grid">
+            <div class="vt-instalar-texto">
+                <h2 id="vt-instalar-t">Llévalo en el celular, como una app</h2>
+                <p>Sin tiendas ni descargas pesadas: NEXUS queda en tu pantalla de inicio con su escudo.</p>
+                <ul>
+                    <li><b>Abre al instante</b> desde su ícono, a pantalla completa.</li>
+                    <li><b>Te avisa</b> cuando programan, empieza o termina el partido de tu equipo.</li>
+                    <li><b>Funciona sin internet</b> para ver las tablas que ya abriste y llevar la vocalía.</li>
+                </ul>
+                <a href="{% url 'instalar_app' %}" class="vt-btn verde">Ver cómo instalarla</a>
             </div>
-        </div>
-        <div class="vt-inicio-cel" aria-hidden="true">
-            <div class="vt-pantalla-inicio">
-                <span class="hora">9:41</span>
-                <div class="apps">
-                    <span></span><span></span><span></span><span></span>
-                    <span></span><span class="nexus"><img src="{% static 'core/iconos/icono-192.png' %}" alt="" width="56" height="56" loading="lazy"><small>NEXUS</small></span><span></span><span></span>
-                    <span></span><span></span><span></span><span></span>
+            <div class="vt-instalar-vista">
+                <img class="vt-icono-app" src="{% static 'core/iconos/icono-512.png' %}" width="512" height="512" loading="lazy" alt="Ícono de NEXUS en la pantalla de inicio">
+                <div class="vt-noti" data-ui>
+                    <img src="{% static 'core/marca/emblema.webp' %}" alt="" width="40" height="40" loading="lazy">
+                    <div><b>Tu partido empieza en 1 hora</b><span>Juventud Amaguaña contra Deportivo Chillos, 19:00, cancha principal</span></div>
                 </div>
-                <div class="vt-noti"><img src="{% static 'core/marca/emblema.webp' %}" alt="" width="28" height="28" loading="lazy"><div><b>Tu partido empieza en 1 hora</b><small>Juventud Amaguaña vs Deportivo Chillos, 19:00</small></div></div>
             </div>
         </div>
     </section>
 
-    <!-- EMPEZAR: es una secuencia real, por eso va numerada -->
-    <section class="vt-seccion" aria-labelledby="vt-empezar">
-        <div class="vt-empezar">
+    <!-- PRECIO: un boleto de entrada -->
+    <section class="vt-boleto-sec vt-ancho" aria-labelledby="vt-boleto-t">
+        <div class="vt-boleto">
+            <div class="b-cuerpo">
+                <h2 id="vt-boleto-t">Tu cancha en NEXUS</h2>
+                <ul>
+                    <li>Configuración inicial gratis</li>
+                    <li>Fixture, vocalía y portal público</li>
+                    <li>App instalable con avisos</li>
+                    <li>Soporte por WhatsApp</li>
+                </ul>
+            </div>
+            <div class="b-talon">
+                {% if precio_desde %}
+                <div><p class="b-precio">${{ precio_desde|floatformat:"-2" }}</p><p class="b-nota">al mes, en el plan más sencillo</p></div>
+                <a href="{% url 'precios_publicos' %}" class="b-boton">Ver los planes</a>
+                {% else %}
+                <div><p class="b-precio b-sin">Según tu liga</p><p class="b-nota">te damos el precio por WhatsApp</p></div>
+                <a href="{{ wsp }}" target="_blank" rel="noopener" class="b-boton">Pedir precio</a>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <!-- CIERRE: el primer paso ya abierto -->
+    <section class="vt-cierre vt-ancho" aria-labelledby="vt-cierre-t">
+        <div class="vt-marco vt-cierre-grid">
+            <div class="vt-cierre-texto">
+                <h2 id="vt-cierre-t">Tu cancha, esta semana</h2>
+                <p>Escribe el nombre de tu campeonato y nos llega por WhatsApp. En el día dejamos tu cancha funcionando.</p>
+            </div>
+            <form class="vt-dialogo" data-ui id="pedirCancha" action="https://wa.me/593987408528" method="get" target="_blank">
+                <h3>Nuevo campeonato</h3>
+                <label for="pcNombre">Nombre del campeonato</label>
+                <input type="text" id="pcNombre" value="Copa San Rafael 2027" maxlength="80" autocomplete="off">
+                <fieldset>
+                    <legend>Cobro de la inscripción</legend>
+                    <div class="pc-seg">
+                        <label><input type="radio" name="pcModo" value="por equipo" checked><span>Por equipo</span></label>
+                        <label><input type="radio" name="pcModo" value="por jugador"><span>Por jugador</span></label>
+                    </div>
+                </fieldset>
+                <input type="hidden" name="text" id="pcTexto" value="Hola, quiero NEXUS SPORTOPS para mi campeonato.">
+                <button type="submit"><i class="bi bi-whatsapp" aria-hidden="true"></i>Pedir mi cancha por WhatsApp</button>
+            </form>
+        </div>
+    </section>
+
+    <!-- FIRMA: la marca construida en bloques y quién la hizo -->
+    <section class="vt-firma" aria-labelledby="vt-dev-t">
+        <div class="vt-bloques" aria-hidden="true"><span>N</span><span>E</span><span>X</span><span>U</span><span>S</span></div>
+        <div class="vt-dev">
+            <img src="{% static 'core/marca/desarrollador.webp' %}" width="96" height="96" loading="lazy" alt="Logo de Deyvi Rivera">
             <div>
-                <h2 id="vt-empezar">¿Organizas un campeonato? Así empiezas</h2>
-                <ol class="vt-pasos">
-                    <li><span>1</span><div><b>Eliges un plan</b><p>Según cuántos torneos y equipos manejas. Revisa los <a href="{% url 'precios_publicos' %}">planes y precios</a>.</p></div></li>
-                    <li><span>2</span><div><b>Dejamos lista tu cancha</b><p>Con tu logo, tus categorías y tu acceso de organizador.</p></div></li>
-                    <li><span>3</span><div><b>Arrancas</b><p>Aceptas equipos, sale el fixture con un clic y el vocal anota desde su celular.</p></div></li>
-                </ol>
+                <h2 id="vt-dev-t">Hecho por Deyvi Rivera</h2>
+                <p>Desarrollo sistemas a medida, páginas web y apps instalables para negocios y ligas deportivas.</p>
             </div>
-            <div class="vt-contacto">
-                <p>Escríbenos y en el día dejamos tu cancha funcionando.</p>
-                <a href="{{ wsp }}" target="_blank" rel="noopener" class="vt-btn verde"><i class="bi bi-whatsapp"></i>WhatsApp 0987 408 528</a>
-                <a href="{% url 'precios_publicos' %}" class="vt-btn claro"><i class="bi bi-tags"></i>Ver planes y precios</a>
-            </div>
+            <a href="{% url 'desarrollador' %}" class="vt-btn verde">Conoce mi trabajo</a>
         </div>
-    </section>
-
-    <!-- EL DESARROLLADOR -->
-    <section class="vt-dev" aria-labelledby="vt-dev-t">
-        <img src="{% static 'core/marca/desarrollador.webp' %}" width="112" height="112" loading="lazy" alt="Logo de Deyvi Rivera">
-        <div>
-            <h2 id="vt-dev-t">Hecho por Deyvi Rivera</h2>
-            <p>Desarrollo sistemas a medida, páginas web y apps instalables para negocios y ligas deportivas. NEXUS es uno de ellos.</p>
-        </div>
-        <a href="{% url 'desarrollador' %}" class="vt-btn dev">Conoce mi trabajo</a>
     </section>
 </div>
 {% endwith %}
