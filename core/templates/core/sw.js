@@ -12,7 +12,7 @@ const PRECARGA = {{ precarga|safe }};
 const EXTERNOS = {{ externos|safe }};
 const ESTADISTICAS = [/^\/$/, /^\/cancha\/[^/]+\/$/, /^\/campeonato\/\d+\/$/, /^\/llaves\/\d+\/$/, /^\/posiciones(_fase2)?\/\d+\/$/,
                       /^\/goleadores\/\d+\/$/, /^\/estadisticas\/\d+\/$/, /^\/proxima-jornada\/\d+\/$/];
-const VOCALIA = [/^\/vocalia\/\d+\/$/, /^\/relampago\/partido\/\d+\/$/];
+const VOCALIA = [/^\/vocalia\/\d+\/$/];
 const ESPERA_RED_MS = 6000;
 // Cola de la vocalía (la misma que usa la página): permite subir cambios con la app cerrada.
 try { importScripts('{{ nexus_bd }}', '{{ vocalia_cola }}'); } catch (err) { /* sin cola: se sube al abrir la app */ }

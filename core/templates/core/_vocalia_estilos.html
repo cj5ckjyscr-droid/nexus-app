@@ -1,0 +1,166 @@
+<style>
+    /* iOS SYSTEM VARIABLES */
+    :root {
+        --ios-bg: #F2F2F7;
+        --ios-surface: #FFFFFF;
+        --ios-separator: rgba(60, 60, 67, 0.29);
+        --text-main: #000000;
+        --text-muted: #8A8A8E;
+        --primary-blue: #007AFF;
+        --primary-navy: #0A192F;
+        --accent-green: #15803D;
+        --accent-red: #DC2626;
+        --accent-orange: #C2410C;
+        --accent-yellow: #FFCC00;
+        --ios-radius: 14px;
+    }
+
+    body { 
+        background-color: var(--ios-bg); color: var(--text-main); 
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Arial, sans-serif; 
+        -webkit-font-smoothing: antialiased;
+    }
+
+    /* iOS INPUTS */
+    .clean-input {
+        background-color: var(--ios-surface) !important; color: var(--text-main) !important;
+        border: 0.5px solid var(--ios-separator) !important; border-radius: 10px;
+        padding: 10px 12px; font-size: 16px !important; font-weight: 400 !important; 
+        transition: all 0.2s; box-shadow: none !important;
+    }
+    .clean-input:focus { border-color: var(--primary-blue) !important; }
+
+    /* WIDGET SCOREBOARD TIPO DYNAMIC ISLAND / WIDGET iOS */
+    .scoreboard-ios {
+        background: #000000; border-radius: 24px; padding: 20px 16px; color: #FFFFFF;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        position: sticky; top: 10px; z-index: 1000;
+        display: flex; align-items: center; justify-content: space-between;
+    }
+    .score-digit {
+        font-size: 3rem; font-weight: 700; font-family: "SF Pro Rounded", "SF Mono", monospace;
+        letter-spacing: -2px; background: rgba(255, 255, 255, 0.1); 
+        padding: 4px 16px; border-radius: 14px; color: #FFFFFF; line-height: 1;
+    }
+    .team-name-header { 
+        font-size: 0.85rem; font-weight: 600; line-height: 1.2; 
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap; 
+        text-align: center; width: 100%; max-width: 80px; margin: 0 auto;
+    }
+    
+    /* iOS PANELS (INSET GROUPED) */
+    .ios-panel { 
+        background: var(--ios-surface); border-radius: var(--ios-radius); 
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05); overflow: hidden; margin-bottom: 16px; 
+    }
+    .ios-panel-header { 
+        padding: 12px 16px; border-bottom: 0.5px solid var(--ios-separator); 
+        display: flex; align-items: center; gap: 12px; 
+        background: rgba(255,255,255,0.9);
+        backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    }
+    .ios-team-badge { width: 32px; height: 32px; border-radius: 8px; object-fit: cover; background: var(--ios-bg); border: 0.5px solid var(--ios-separator); flex-shrink: 0; }
+    .ios-team-name { font-weight: 600; font-size: 1rem; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; letter-spacing: -0.3px;}
+
+    /* PLAYER CARD iOS */
+    .ios-player {
+        background: var(--ios-surface); border-bottom: 0.5px solid var(--ios-separator);
+        padding: 12px 0; margin: 0 16px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .ios-player:last-child { border-bottom: none; }
+    
+    /* Estado Expulsado iOS - SOLO SI TIENE ROJA EN ESTE PARTIDO */
+    .ios-player.expulsado { background: #FFF0F0; margin: 0; padding: 12px 16px; border-bottom: 0.5px solid #FFD0D0; }
+    .ios-player.expulsado .ios-player-name { color: var(--accent-red) !important; text-decoration: line-through; opacity: 0.7; }
+    
+    .ios-player-top { display: flex; align-items: center; gap: 10px; width: 100%; }
+    .ios-player-avatar, .ios-player-avatar-placeholder { 
+        width: 40px; height: 40px; border-radius: 20px; object-fit: cover; background: var(--ios-bg); 
+        flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: var(--text-muted); 
+    }
+    .ios-dorsal { width: 24px; height: 24px; border-radius: 12px; font-size: max(11px, 0.75rem); display: flex; align-items: center; justify-content: center; font-weight: 700; color: white; flex-shrink: 0; }
+    .ios-player-info { flex: 1; min-width: 0; }
+    .ios-player-name { font-weight: 600; font-size: 0.9rem; color: var(--text-main); letter-spacing: -0.2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ios-player-sub { font-size: max(11px, 0.75rem); color: var(--accent-red); font-weight: 600; text-decoration: none;}
+    
+    /* BUTTONS AND STEPPERS iOS */
+    .ios-player-btns { display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 8px; }
+    .ios-btns-group { display: flex; align-items: center; gap: 8px; }
+    
+    .ios-stepper { display: flex; align-items: center; background: var(--ios-bg); border-radius: 8px; height: 32px; }
+    .ios-stepper.ta-stepper { background: #FFF4E5; }
+    .ios-step-btn { border: none; background: transparent; width: 32px; height: 100%; font-weight: 400; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; cursor: pointer; text-decoration: none;}
+    .ios-step-btn.add { color: var(--accent-green); }
+    .ios-step-btn.sub { color: var(--accent-red); }
+    .ios-step-btn.disabled { color: #C7C7CC; pointer-events: none; }
+    .ios-step-val { font-weight: 600; font-size: 0.9rem; color: var(--text-main); min-width: 20px; text-align: center; }
+    
+    .ios-btn-sm { width: 32px; height: 32px; border-radius: 8px; border: none; font-size: 1rem; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; text-decoration: none;}
+    
+    /* ROJA label Logic State iOS */
+    .roja-state-ios {
+        display: flex; align-items: center; justify-content: center; gap: 10px;
+        background: #FFEBEE; border: 1px solid #FFCDD2; border-radius: 10px;
+        padding: 6px 12px; width: 100%; text-decoration: none; color: var(--accent-red); font-weight: 600; font-size: 0.8rem;
+    }
+    .roja-undo { color: var(--accent-red); font-size: 1.2rem; font-weight: 600; text-decoration: none; display: flex; align-items: center; border-right: 1px solid #FFCDD2; padding-right: 10px; }
+
+    /* BANCA iOS */
+    .ios-bench { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: transparent; border-bottom: 0.5px solid var(--ios-separator); text-decoration: none; color: var(--text-main); font-size: 0.85rem; font-weight: 500; }
+    .ios-bench:last-child { border-bottom: none; }
+    .ios-bench:active { background: #E5E5EA; }
+    .ios-bench.inhabilitado { opacity: 0.5; pointer-events: none; background: #F2F2F7;}
+    .ios-bench-avatar { width: 28px; height: 28px; border-radius: 14px; object-fit: cover; background: var(--ios-bg); flex-shrink: 0; }
+    
+    /* FIRMAS FLOTANTES TIPO iOS WIDGET */
+    .ios-firma-card { background: var(--ios-surface); border-radius: var(--ios-radius); padding: 16px; text-align: center; border: 0.5px solid var(--ios-separator); height: 100%; display: flex; flex-direction: column;}
+    .ios-firma-preview { 
+        background: var(--ios-bg); border-radius: 8px; 
+        flex-grow: 1; min-height: 80px; 
+        display: flex; align-items: center; justify-content: center; 
+        overflow: hidden; margin-bottom: 12px;
+    }
+    .ios-firma-preview img { max-width: 100%; max-height: 90px; object-fit: contain; mix-blend-mode: multiply; }
+    .btn-firmar { 
+        background: var(--primary-blue); color: white; border: none; border-radius: 10px; 
+        padding: 10px; font-weight: 600; font-size: 0.9rem; width: 100%; cursor: pointer; 
+    }
+    .btn-firmar.firmado { background: var(--ios-bg); color: var(--primary-blue); border: 0.5px solid var(--primary-blue); }
+
+    .ios-btn-primary { background: var(--primary-blue); color: white; border: none; border-radius: 12px; padding: 14px; font-size: 1rem; font-weight: 600; width: 100%; cursor: pointer; text-align: center; }
+    .ios-btn-secondary { background: var(--ios-surface); color: var(--primary-blue); border: 0.5px solid var(--ios-separator); border-radius: 12px; padding: 14px; font-size: 1rem; font-weight: 600; width: 100%; cursor: pointer; text-align: center; }
+
+    /* Partido cerrado: solo lectura */
+    .solo-lectura .ios-player-btns, .solo-lectura .ios-player-sub, .solo-lectura .ios-bench,
+    .solo-lectura #actaForm button, .solo-lectura .btn-firmar { pointer-events: none; opacity: .45; }
+
+    @media (max-width: 576px) {
+        .score-digit { font-size: 2.2rem; padding: 4px 12px; }
+        .scoreboard-ios { padding: 16px 12px; border-radius: 20px; }
+        .ios-player { padding: 10px 0; }
+        .ios-step-btn { width: 28px; }
+        .ios-step-val { font-size: 0.85rem; }
+    }
+
+
+    /* ===== Estilo deportivo (solo apariencia; los controles no cambian) ===== */
+    .scoreboard-ios {
+        background: rgba(255,255,255,.88); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+        color: #12261B; border: 1px solid #E6EAE8; box-shadow: 0 14px 30px -22px rgba(18,38,27,.45);
+    }
+    .score-digit {
+        font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 800; font-size: 3.4rem; letter-spacing: 0;
+        background: #F1F4F2; color: #12261B; border: 1px solid #E3E8E5; font-variant-numeric: tabular-nums; min-width: 64px; text-align: center;
+    }
+    .team-name-header { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 800; text-transform: uppercase; font-size: 1rem; letter-spacing: .03em; max-width: 110px; }
+    #faltasLocalVal, #faltasVisitaVal { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important; font-weight: 800 !important; font-size: 2.6rem !important; font-variant-numeric: tabular-nums; }
+    .ios-team-name { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 800; text-transform: uppercase; font-size: 1.15rem; letter-spacing: .02em; }
+    @media (prefers-reduced-motion: reduce) { .animate__animated.animate__infinite { animation: none !important; } }
+    .scoreboard-ios > div { min-width: 0; }
+    @media (max-width: 480px) {
+        .scoreboard-ios { padding: 14px 10px; gap: 6px; }
+        .scoreboard-ios .gap-3 { gap: .45rem !important; }
+        .score-digit { font-size: 2.5rem; min-width: 46px; padding: 2px 8px; }
+        .team-name-header { font-size: .85rem; max-width: 78px; }
+    }
+</style>

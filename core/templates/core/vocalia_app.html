@@ -1,0 +1,213 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}{% if partido %}Vocalía | {{ partido.equipo_local.nombre }} vs {{ partido.equipo_visita.nombre }}{% else %}Vocalía{% endif %}{% endblock %}
+
+{% block extra_css %}
+{% include 'core/_vocalia_estilos.html' %}
+<style>
+    /* ===== Planilla de vocalía: funciona con o sin internet ===== */
+    .vz { --tinta: #12261B; --suave: #5B6670; --cesped: #166534; --linea: #E3E8E5; --claro: #F3F6F4; --ambar: #B45309;
+          --roja: #DC2626; --amarilla: #EAB308; --cond: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+          max-width: 760px; margin: 0 auto; padding: 10px 10px 40px; }
+    .vz button, .vz-pad button { font-family: inherit; }
+    /* La barra de estado de la planilla ya avisa de la conexión: el aviso general sobra aquí. */
+    #avisoConexion { display: none !important; }
+    .vz-barra { position: sticky; top: 64px; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+                margin: 0 -10px 10px; padding: 8px 12px; background: rgba(244, 246, 245, .94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--linea); }
+    .vz-volver { display: inline-flex; align-items: center; gap: 4px; color: var(--cesped); font-weight: 600; text-decoration: none; min-height: 40px; }
+    .vz-estado { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; font-size: .84rem; font-weight: 700;
+                 background: #E7F4EC; color: #14532D; white-space: nowrap; }
+    .vz-estado.pend { background: #FEF3C7; color: #78350F; }
+    .vz-estado.sinred { background: #EEF0F2; color: #374151; }
+    .vz-estado .pt { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .vz-soltar { border: 1px solid var(--linea); background: #fff; color: var(--tinta); border-radius: 999px; padding: 6px 12px; font-size: .82rem; font-weight: 600; min-height: 36px; }
+
+    .vz-cargando, .vz-aviso { background: #fff; border: 1px solid var(--linea); border-radius: 18px; padding: 18px; color: var(--suave); text-align: center; }
+    .vz-aviso h2 { font-family: var(--cond); font-weight: 800; text-transform: uppercase; font-size: 1.5rem; color: var(--tinta); margin: 0 0 6px; }
+    .vz-aviso p { margin: 0 0 12px; }
+    .vz-aviso .vz-acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+    /* Marcador */
+    .vz-marcador { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; background: #fff;
+                   border: 1px solid var(--linea); border-radius: 20px; padding: 14px 12px; margin-bottom: 10px; }
+    .vz-eq { min-width: 0; text-align: center; }
+    .vz-eq b { display: block; font-family: var(--cond); font-weight: 800; text-transform: uppercase; font-size: 1.15rem; line-height: 1.05; color: var(--tinta);
+               overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .vz-eq small { color: var(--suave); font-size: max(11px, .72rem); font-weight: 600; }
+    .vz-goles { display: flex; align-items: center; gap: 10px; font-family: var(--cond); font-weight: 800; font-size: 3.2rem; line-height: 1; color: var(--tinta); font-variant-numeric: tabular-nums; }
+    .vz-goles i { font-style: normal; color: #A3AEA8; font-size: 2rem; }
+    .vz-centro { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .vz-fase { font-size: max(11px, .72rem); font-weight: 700; color: var(--suave); }
+    .vz-gol-anim { animation: vzGol .5s cubic-bezier(.16, 1, .3, 1); }
+    @keyframes vzGol { 0% { transform: scale(1.35); color: var(--cesped); } 100% { transform: none; } }
+
+    /* Faltas (solo en este teléfono, para la mesa) */
+    .vz-faltas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-bottom: 10px; }
+    .vz-falta { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #fff; border: 1px solid var(--linea); border-radius: 16px; padding: 6px 8px; }
+    .vz-falta span { min-width: 0; font-size: max(11px, .74rem); font-weight: 600; color: var(--suave); line-height: 1.1; }
+    .vz-falta b { font-family: var(--cond); font-size: 1.7rem; font-weight: 800; min-width: 1.4em; text-align: center; color: var(--tinta); }
+    .vz-falta.castigo { border-color: #FCA5A5; background: #FEF2F2; }
+    .vz-falta.castigo b { color: var(--roja); }
+    .vz-mini { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--linea); background: var(--claro); color: var(--tinta); font-weight: 800; font-size: 1.2rem; display: grid; place-items: center; }
+
+    /* Equipos */
+    .vz-lados { display: none; }
+    .vz-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: #fff; border: 1px solid var(--linea); border-radius: 999px; margin-bottom: 10px; }
+    .vz-tab { border: 0; background: none; border-radius: 999px; min-height: 42px; font-weight: 700; color: #3B4842; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .vz-tab[aria-selected="true"] { background: var(--cesped); color: #fff; }
+    .vz-equipo { background: #fff; border: 1px solid var(--linea); border-radius: 20px; overflow: hidden; margin-bottom: 10px; }
+    .vz-equipo[hidden] { display: none; }
+    .vz-equipo h3 { margin: 0; padding: 12px 14px 8px; font-family: var(--cond); font-weight: 800; text-transform: uppercase; font-size: 1.25rem; color: var(--tinta);
+                    display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .vz-equipo h3 small { font-family: Inter, sans-serif; text-transform: none; font-size: .78rem; font-weight: 600; color: var(--suave); }
+    .vz-sub { padding: 8px 14px 4px; font-size: .8rem; font-weight: 700; color: var(--suave); border-top: 1px solid #EEF2EF; }
+
+    .vz-jug { padding: 10px 12px 12px; border-top: 1px solid #EEF2EF; }
+    .vz-jug-cab { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .vz-dorsal { flex-shrink: 0; min-width: 32px; height: 32px; padding: 0 6px; border-radius: 9px; background: var(--tinta); color: #fff; display: grid; place-items: center;
+                 font-family: var(--cond); font-weight: 800; font-size: 1.1rem; }
+    .vz-nom { flex: 1; min-width: 0; font-weight: 700; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .vz-sacar { border: 0; background: none; color: var(--suave); font-size: .8rem; font-weight: 600; min-height: 36px; padding: 0 4px; }
+    .vz-acc { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 6px; }
+    .vz-btn { position: relative; min-height: 46px; border-radius: 13px; border: 1px solid var(--linea); background: var(--claro); color: var(--tinta);
+              font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 6px; }
+    .vz-btn .n { position: absolute; top: -6px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--tinta); color: #fff; font-size: .72rem; display: grid; place-items: center; }
+    .vz-gol { display: grid; grid-template-columns: 40px 1fr; gap: 0; padding: 0; overflow: hidden; }
+    .vz-gol .menos { height: 100%; border: 0; border-right: 1px solid var(--linea); background: #fff; color: var(--suave); font-weight: 800; font-size: 1.2rem; }
+    .vz-gol .mas { height: 100%; border: 0; background: none; font-weight: 800; color: var(--cesped); display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .vz-gol .mas b { font-family: var(--cond); font-size: 1.35rem; color: var(--tinta); }
+    .vz-tarjeta { width: 14px; height: 19px; border-radius: 3px; display: inline-block; }
+    .vz-tarjeta.a { background: var(--amarilla); }
+    .vz-tarjeta.r { background: var(--roja); }
+    .vz-figura.activa { background: #FEF3C7; border-color: #FCD34D; color: #92400E; }
+    .vz-expulsado { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #FEF2F2; color: #991B1B; border-radius: 12px; padding: 8px 10px; font-weight: 700; font-size: .88rem; }
+    .vz-expulsado button { border: 1px solid #FCA5A5; background: #fff; color: #991B1B; border-radius: 10px; min-height: 36px; padding: 0 12px; font-weight: 700; }
+
+    .vz-banca { list-style: none; margin: 0; padding: 0 0 6px; }
+    .vz-banca button { width: 100%; display: flex; align-items: center; gap: 10px; border: 0; border-top: 1px solid #EEF2EF; background: none; padding: 9px 14px; min-height: 48px; text-align: left; color: var(--tinta); }
+    .vz-banca .vz-dorsal { background: #E3EAE5; color: var(--tinta); }
+    .vz-banca .ent { margin-left: auto; color: var(--cesped); font-weight: 700; font-size: .84rem; white-space: nowrap; }
+    .vz-banca .inh { opacity: .65; }
+    .vz-banca .inh .vz-nom { text-decoration: line-through; }
+    .vz-banca .inh .ent { color: var(--roja); font-weight: 600; max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
+    .vz-vacio { padding: 6px 14px 14px; color: var(--suave); font-size: .88rem; margin: 0; }
+
+    /* Acta */
+    .vz-acta { background: #fff; border: 1px solid var(--linea); border-radius: 20px; padding: 14px; margin-bottom: 10px; }
+    .vz-acta h3 { font-family: var(--cond); font-weight: 800; text-transform: uppercase; font-size: 1.35rem; margin: 0 0 10px; color: var(--tinta); }
+    .vz-acta label { display: block; font-size: .82rem; font-weight: 700; color: var(--suave); margin: 10px 0 4px; }
+    .vz-acta textarea { width: 100%; border: 1px solid var(--linea); border-radius: 12px; padding: 10px 12px; font-size: .95rem; min-height: 84px; resize: vertical; background: #FBFCFB; }
+    .vz-penales { display: flex; align-items: center; justify-content: center; gap: 12px; background: #FFF7ED; border-radius: 14px; padding: 10px; }
+    .vz-penales input { width: 72px; height: 50px; text-align: center; font-family: var(--cond); font-size: 1.6rem; font-weight: 800; border: 1px solid #FED7AA; border-radius: 12px; }
+    .vz-firmas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .vz-firma { border: 1px dashed #C9D3CD; border-radius: 14px; background: #FBFCFB; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 120px; }
+    .vz-firma small { font-weight: 700; color: var(--suave); font-size: max(11px, .74rem); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+    .vz-firma img { max-width: 100%; height: 54px; object-fit: contain; }
+    .vz-firma .sin { height: 54px; display: grid; place-items: center; color: #9AA5A0; font-size: .84rem; }
+    .vz-firma button { width: 100%; min-height: 40px; border-radius: 10px; border: 1px solid var(--linea); background: #fff; font-weight: 700; color: var(--cesped); }
+    .vz-firma.ok { border-style: solid; border-color: #A7D7B5; background: #F3FAF5; }
+    .vz-botones { display: grid; gap: 8px; margin-top: 14px; }
+    .vz-primario { min-height: 54px; border: 0; border-radius: 15px; background: var(--cesped); color: #fff; font-weight: 800; font-size: 1.05rem; }
+    .vz-secundario { min-height: 48px; border: 1px solid var(--linea); border-radius: 14px; background: #fff; color: var(--tinta); font-weight: 700; }
+    .vz-nota { font-size: .84rem; color: var(--suave); text-align: center; margin: 6px 0 0; }
+
+    /* Dinero y W.O.: necesitan internet */
+    body[data-sin-red] .requiere-red { opacity: .45; pointer-events: none; filter: grayscale(.6); }
+    .vz-red-nota { display: none; background: #EEF0F2; color: #374151; border-radius: 14px; padding: 10px 12px; font-size: .86rem; font-weight: 600; margin-bottom: 10px; }
+    body[data-sin-red] .vz-red-nota { display: block; }
+    .vz-wo { display: block; width: 100%; border: 0; background: none; color: var(--roja); font-weight: 700; min-height: 46px; margin-bottom: 10px; }
+
+    /* Solo mirar */
+    .vz.mirando .vz-acc button, .vz.mirando .vz-banca button, .vz.mirando .vz-sacar, .vz.mirando .vz-acta button,
+    .vz.mirando .vz-acta textarea, .vz.mirando .vz-acta input, .vz.mirando .vz-expulsado button, .vz.mirando .vz-mini { pointer-events: none; opacity: .55; }
+    .vz-mirar { background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; color: #78350F; font-size: .9rem; }
+    .vz-mirar b { display: block; font-size: .98rem; margin-bottom: 2px; }
+    .vz-mirar .vz-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+    /* Aviso flotante */
+    .vz-toast { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; z-index: 1500;
+                max-width: min(92vw, 440px); background: var(--tinta); color: #fff; padding: 11px 16px; border-radius: 14px; font-weight: 600; font-size: .9rem;
+                transition: opacity .2s, transform .25s cubic-bezier(.16, 1, .3, 1); pointer-events: none; }
+    .vz-toast.ver { opacity: 1; transform: translate(-50%, 0); }
+    .vz-toast.error { background: #991B1B; }
+
+    /* Firma a pantalla completa */
+    .vz-pad { position: fixed; inset: 0; z-index: 2100; background: #F4F6F5; display: none; flex-direction: column; }
+    .vz-pad.abierto { display: flex; }
+    .vz-pad-cab { display: flex; align-items: center; justify-content: space-between; padding: max(10px, env(safe-area-inset-top)) 14px 10px; background: #fff; border-bottom: 1px solid var(--linea); }
+    .vz-pad-cab b { font-family: var(--cond); text-transform: uppercase; font-size: 1.2rem; }
+    .vz-pad-cab button { border: 0; background: none; font-weight: 700; min-height: 44px; padding: 0 8px; }
+    .vz-pad canvas { flex: 1; margin: 12px; background: #fff; border: 1px dashed #C9D3CD; border-radius: 16px; touch-action: none; }
+    .vz-pad-pie { display: flex; gap: 8px; padding: 0 12px max(12px, env(safe-area-inset-bottom)); }
+    .vz-pad-pie button { flex: 1; min-height: 50px; border-radius: 14px; font-weight: 800; }
+
+    @media (min-width: 768px) {
+        .vz-tabs { display: none; }
+        .vz-lados { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+        .vz-equipo[hidden] { display: block; }
+        .vz-barra { top: 64px; }
+    }
+    @media (max-width: 576px) {
+        .vz-barra { top: 56px; }
+        .vz-goles { font-size: 2.7rem; }
+        .vz-eq b { font-size: 1rem; }
+        .vz-acc { gap: 5px; }
+        .vz-falta { padding: 6px; gap: 4px; }
+        .vz-falta b { font-size: 1.5rem; min-width: 1.1em; }
+        .vz-mini { width: 36px; height: 36px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .vz-gol-anim { animation: none; } .vz-toast { transition: none; } }
+</style>
+{% endblock %}
+
+{% block contenido %}
+<div class="vz" id="vocalia"
+     data-partido="{% if partido %}{{ partido.id }}{% endif %}"
+     data-volver="{% url 'programar_partidos' %}{% if partido %}?torneo={{ partido.torneo_id }}{% endif %}"
+     data-titulo="{% if partido %}{{ partido.equipo_local.nombre }} vs {{ partido.equipo_visita.nombre }}{% endif %}">
+
+    <div class="vz-barra">
+        <a class="vz-volver" id="vzVolver" href="{% url 'programar_partidos' %}{% if partido %}?torneo={{ partido.torneo_id }}{% endif %}"><i class="bi bi-chevron-left" aria-hidden="true"></i>Partidos</a>
+        <span class="vz-estado" id="vzEstado" role="status"><span class="pt" aria-hidden="true"></span><span>Cargando…</span></span>
+        <button type="button" class="vz-soltar" id="vzSoltar" hidden>Soltar planilla</button>
+    </div>
+
+    <div id="vzApp" aria-live="polite">
+        <div class="vz-cargando">Cargando la planilla del partido…</div>
+    </div>
+
+    {% if partido and not shell %}
+    <div class="requiere-red">
+        <p class="vz-red-nota"><i class="bi bi-wifi-off me-1" aria-hidden="true"></i>Cobros, multas y W.O. necesitan internet. Lo demás de la planilla sigue funcionando.</p>
+        <button type="button" class="vz-wo" data-bs-toggle="modal" data-bs-target="#modalWO">Declarar walkover (W.O.)</button>
+        {% include 'core/_vocalia_dinero.html' %}
+    </div>
+    {% else %}
+    <p class="vz-nota"><i class="bi bi-wifi-off me-1" aria-hidden="true"></i>Cobros, multas y W.O. aparecen cuando vuelva la conexión.</p>
+    {% endif %}
+</div>
+
+<div class="vz-pad" id="vzPad" role="dialog" aria-modal="true" aria-labelledby="vzPadTitulo">
+    <div class="vz-pad-cab">
+        <button type="button" data-pad="cancelar">Cancelar</button>
+        <b id="vzPadTitulo">Firma</b>
+        <button type="button" data-pad="limpiar">Borrar</button>
+    </div>
+    <canvas id="vzLienzo" aria-label="Espacio para firmar"></canvas>
+    <div class="vz-pad-pie">
+        <button type="button" class="vz-primario" data-pad="guardar">Guardar firma</button>
+    </div>
+</div>
+<div class="vz-toast" id="vzToast" role="alert"></div>
+
+{% if partido and not shell %}{% include 'core/_vocalia_wo.html' %}{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'core/vocalia_cola.js' %}"></script>
+<script src="{% static 'core/vocalia.js' %}"></script>
+<script>
+    function setMulta(motivo, monto) { document.getElementById('inputMotivo').value = motivo; document.getElementById('inputMonto').value = monto; }
+</script>
+{% endblock %}

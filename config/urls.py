@@ -68,6 +68,7 @@ urlpatterns = [
     path('partido/reiniciar/<int:partido_id>/', views.reiniciar_partido, name='reiniciar_partido'),
     path('partido/resultado/<int:partido_id>/', views.registrar_resultado, name='registrar_resultado'),
     
+    path('vocalia/app/', views.vocalia_app, name='vocalia_app'),
     path('vocalia/<int:partido_id>/', views.gestionar_vocalia, name='gestionar_vocalia'),
     path('api/vocalia/<int:partido_id>/estado', views_api_vocalia.estado, name='api_vocalia_estado'),
     path('api/vocalia/<int:partido_id>/planilla', views_api_vocalia.accion_planilla, name='api_vocalia_planilla'),

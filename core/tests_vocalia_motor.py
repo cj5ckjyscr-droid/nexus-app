@@ -152,3 +152,33 @@ class VocaliaApiTest(VocaliaMotorTest):
         r = self.post(url, {'accion': 'forzar', 'dispositivo': 'cccccccc-0000-4000-8000-000000000003', 'etiqueta': 'PC'}, usuario=self.dueno)
         self.assertEqual(r.status_code, 200)
         self.assertTrue(r.json()['planilla']['es_mia'])
+
+
+class VocaliaPantallaTest(VocaliaMotorTest):
+    """La pantalla nueva: el armazón para usar sin internet no lleva datos ni dinero."""
+
+    def test_armazon_sin_datos_ni_dinero(self):
+        self.client.force_login(self.vocal)
+        r = self.client.get(reverse('vocalia_app'))
+        self.assertEqual(r.status_code, 200)
+        html = r.content.decode()
+        self.assertIn('id="vocalia"', html)
+        self.assertNotIn('Carlos Andrade', html)
+        self.assertNotIn('Barrio Central', html)
+        self.assertNotIn('cobrar_deuda', html)
+        self.assertNotIn('nueva_multa', html)
+
+    def test_partido_abierto_usa_pantalla_nueva_y_cerrado_la_de_siempre(self):
+        self.client.force_login(self.vocal)
+        r = self.client.get(reverse('gestionar_vocalia', args=[self.p.id]))
+        self.assertTemplateUsed(r, 'core/vocalia_app.html')
+        self.assertContains(r, 'nueva_multa')
+        Partido.objects.filter(id=self.p.id).update(estado='JUG')
+        r = self.client.get(reverse('gestionar_vocalia', args=[self.p.id]))
+        self.assertTemplateUsed(r, 'core/gestionar_vocalia.html')
+
+    def test_armazon_requiere_vocal(self):
+        extrano = User.objects.create_user('extrano_vm', password='x')
+        self.client.force_login(extrano)
+        r = self.client.get(reverse('vocalia_app'))
+        self.assertNotEqual(r.status_code, 200)

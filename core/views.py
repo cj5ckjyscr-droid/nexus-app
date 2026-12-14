@@ -2029,6 +2029,15 @@ def gestionar_vocalia(request, partido_id):
                 messages.error(request, "⛔ Revisa la multa: equipo del partido, motivo y un monto entre $0.01 y $1000.")
             return redirect('gestionar_vocalia', partido_id=partido_id)
 
+    cerrado = partido.estado in ('JUG', 'WO')
+    if not cerrado:
+        # Partido abierto: la planilla nueva, que funciona con o sin internet.
+        return render(request, 'core/vocalia_app.html', {
+            'partido': partido,
+            'multas': multas,
+            'deudas_pendientes': deudas_pendientes,
+            'es_admin_cancha': rol_en_complejo(request.user, partido.torneo.complejo) == 'ORG',
+        })
     return render(request, 'core/gestionar_vocalia.html', {
         'partido': partido,
         'jugadores_local': jugadores_local,
@@ -2040,6 +2049,15 @@ def gestionar_vocalia(request, partido_id):
         'ediciones': partido.ediciones.select_related('usuario'),
         'es_admin_cancha': rol_en_complejo(request.user, partido.torneo.complejo) == 'ORG',
     })
+
+@login_required
+@user_passes_test(es_vocal_o_admin)
+def vocalia_app(request):
+    """Armazón de la vocalía sin datos de ningún partido ni de dinero. El
+    service worker lo guarda y lo muestra sin internet; la planilla se dibuja
+    con lo guardado en el teléfono."""
+    return render(request, 'core/vocalia_app.html', {'shell': True})
+
 
 def _marcador(partido):
     return f"{partido.goles_local}-{partido.goles_visita}"
