@@ -104,6 +104,59 @@
         armar();
     }
 
+    // ---------- La temporada: una función a la vez ----------
+    var temporada = document.querySelector('.vt-temporada');
+    if (temporada) {
+        var paneles = Array.prototype.slice.call(temporada.querySelectorAll('.tp-panel'));
+        var opciones = Array.prototype.slice.call(temporada.querySelectorAll('.tp-op'));
+        var nombres = {};
+        opciones.forEach(function (o) { nombres[o.dataset.pantalla] = o.querySelector('b').textContent; });
+        temporada.classList.add('tp-js');
+
+        paneles.forEach(function (p, i) {
+            var pasos = p.querySelector('.tp-pasos');
+            pasos.hidden = false;
+            var ant = pasos.querySelector('[data-nombre-anterior]');
+            var sig = pasos.querySelector('[data-nombre-siguiente]');
+            if (ant) ant.textContent = nombres[paneles[i - 1].dataset.pantalla];
+            if (sig) sig.textContent = nombres[paneles[i + 1].dataset.pantalla];
+        });
+
+        function mostrar(i, animar) {
+            paneles.forEach(function (p, j) { p.classList.toggle('activo', j === i); p.classList.remove('entra'); });
+            var clave = paneles[i].dataset.pantalla;
+            opciones.forEach(function (o) {
+                var si = o.dataset.pantalla === clave;
+                o.setAttribute('aria-pressed', si ? 'true' : 'false');
+                if (si && animar) {
+                    var menu = o.closest('.tp-menu');
+                    if (menu.scrollWidth > menu.clientWidth) {
+                        var grupo = o.closest('.tp-momento');
+                        var cabe = o.offsetLeft + o.offsetWidth - grupo.offsetLeft < menu.clientWidth - 32;
+                        menu.scrollTo({ left: (cabe ? grupo.offsetLeft : o.offsetLeft) - menu.offsetLeft - 16, behavior: 'smooth' });
+                    }
+                }
+            });
+            if (animar) { void paneles[i].offsetWidth; paneles[i].classList.add('entra'); }
+        }
+        var primero = Math.max(0, paneles.findIndex(function (p) { return p.dataset.pantalla === 'vocalia'; }));
+        mostrar(primero, false);
+
+        opciones.forEach(function (o) {
+            o.addEventListener('click', function () {
+                mostrar(paneles.findIndex(function (p) { return p.dataset.pantalla === o.dataset.pantalla; }), true);
+            });
+        });
+        temporada.addEventListener('click', function (e) {
+            var paso = e.target.closest('.tp-paso');
+            if (!paso) return;
+            var actual = paneles.findIndex(function (p) { return p.classList.contains('activo'); });
+            mostrar(actual + (+paso.dataset.ir), true);
+            var arriba = temporada.querySelector('.tp-paneles').getBoundingClientRect().top;
+            if (arriba < 0) temporada.querySelector('.tp-menu').scrollIntoView({ block: 'start', behavior: 'smooth' });
+        });
+    }
+
     // ---------- Buscador de canchas ----------
     var lista = document.getElementById('listaCanchas');
     if (!lista) return;

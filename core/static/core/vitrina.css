@@ -144,27 +144,68 @@ body:has(.vt) { overflow-x: clip; }
 .vt-tabla tr.bajo td:first-child { color: var(--rojo); }
 
 /* =========================================================
-   QUÉ HACE: tablero de recortes reales
+   QUÉ HACE: la temporada de un campeonato, de los fichajes a
+   la caja. A la izquierda los momentos; a la derecha la
+   pantalla elegida, entera, en computadora y celular sobre
+   un campo verde.
    ========================================================= */
-.vt-tablero { margin-top: var(--sep); }
-.mz { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 124px; gap: 8px; }
-.mz-t { position: relative; margin: 0; overflow: hidden; }
-.mz-cab { grid-column: 1 / 7; grid-row: 1 / 3; background: var(--menta); padding: 28px 30px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; align-items: flex-start; }
-.mz-cab h2 { font-size: clamp(calc(2 * var(--rem)), 3.6vw, calc(3.4 * var(--rem))); }
-.mz-vocalia { grid-column: 7 / 13; grid-row: 1 / 5; background: var(--cancha); color: var(--papel); --fx: 50%; --fy: 20%; --z: 1.9; }
-.mz-estadisticas { grid-column: 1 / 4; grid-row: 3 / 5; background: var(--oro); --fx: 50%; --fy: 62%; --z: 1.1; }
-.mz-carnets { grid-column: 4 / 7; grid-row: 3 / 5; background: var(--papel2); --fx: 50%; --fy: 30%; --z: 1.15; }
-.mz-jugadores { grid-column: 1 / 4; grid-row: 5 / 9; background: var(--cesped); color: var(--papel); --fx: 50%; --fy: 28%; --z: 1.06; }
-.mz-horarios { grid-column: 4 / 7; grid-row: 5 / 9; background: var(--oro-claro); --fx: 50%; --fy: 20%; --z: 1.06; }
-.mz-fixture { grid-column: 7 / 13; grid-row: 5 / 7; background: var(--papel2); --fx: 2%; --fy: 52%; --z: 1.9; }
-.mz-finanzas { grid-column: 7 / 13; grid-row: 7 / 9; background: var(--oro); --fx: 4%; --fy: 14%; --z: 1.55; }
-.mz-foto { position: absolute; top: 24px; left: 24px; right: 0; bottom: 100px; overflow: hidden; background: #fff; }
-.mz-foto img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--fx) var(--fy);
-               transform: scale(var(--z)); transform-origin: var(--fx) var(--fy); transition: transform .6s var(--ease); }
-.mz-t:hover .mz-foto img { transform: scale(calc(var(--z) * 1.06)); }
-.mz-t figcaption { position: absolute; left: 24px; right: 24px; bottom: 18px; display: grid; gap: 3px; }
-.mz-t figcaption b { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: calc(1.2 * var(--rem)); line-height: 1.15; }
-.mz-t figcaption span { font-size: calc(.95 * var(--rem)); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.vt-temporada { margin-top: var(--sep); }
+.tp { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 40px 48px; align-items: start; }
+.tp-cab { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px 64px; align-items: end; }
+.tp-cab p { font-size: calc(1.2 * var(--rem)); max-width: 44ch; }
+
+/* Menú por momentos de la temporada */
+.tp-menu { display: none; position: sticky; top: 96px; }
+.tp-js .tp-menu { display: grid; gap: 22px; }
+.tp-momento { display: grid; gap: 2px; }
+.tp-momento-nombre { font-weight: 700; font-size: calc(.95 * var(--rem)); color: var(--cesped); margin-bottom: 6px !important; }
+.tp-op { display: grid; gap: 2px; width: 100%; text-align: left; border: 0; border-radius: 0; background: transparent; color: var(--tinta); padding: 12px 18px;
+         cursor: pointer; transition: background-color .15s, transform .12s var(--ease); }
+.tp-op b { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: calc(1.55 * var(--rem)); line-height: 1.05; letter-spacing: -.02em; }
+.tp-op span { font-size: calc(.95 * var(--rem)); color: #3E4D44; }
+.tp-op:hover { background: var(--papel2); }
+.tp-op:active { transform: scale(.98); }
+.tp-op[aria-pressed="true"] { background: var(--oro); }
+.tp-op[aria-pressed="true"] span { color: var(--tinta); }
+
+/* Paneles: sin script se ven todos, uno debajo de otro */
+.tp-paneles { display: grid; gap: 72px; min-width: 0; grid-column: 1 / -1; }
+.tp-js .tp-paneles { grid-column: auto; }
+.tp-js .tp-paneles { gap: 0; }
+.tp-js .tp-panel:not(.activo) { display: none; }
+.tp-escena { display: grid; grid-template-columns: minmax(0, 1fr) 27%; grid-template-areas: "texto cel" "pc cel"; gap: 32px 0; align-items: end; background: var(--cancha); color: var(--papel); padding: 40px 40px 0; }
+.tp-texto { grid-area: texto; }
+.tp-pc { grid-area: pc; padding-bottom: 40px; }
+.tp-cel { grid-area: cel; align-self: start; }
+.tp-pc, .tp-cel { display: block; cursor: zoom-in; }
+.tp-pc img { display: block; width: 100%; height: auto; background: #fff; }
+.tp-cel { position: relative; margin: 0 0 40px -56px; }
+.tp-cel img { display: block; width: 100%; height: auto; background: #fff; border-radius: 22px; outline: 8px solid var(--cancha); }
+.tp-pc:focus-visible, .tp-cel:focus-visible { outline-offset: 6px; }
+.tp-pc:hover img, .tp-cel:hover img { transform: translateY(-4px); }
+.tp-pc img, .tp-cel img { transition: transform .25s var(--ease); }
+.tp-texto { display: grid; gap: 18px; padding-right: 88px; }
+.tp-texto h3 { font-weight: 900; font-size: clamp(calc(1.6 * var(--rem)), 2.4vw, calc(2.2 * var(--rem))); line-height: 1.02; letter-spacing: -.03em; text-wrap: balance; }
+.tp-texto ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tp-texto li { position: relative; padding-left: 26px; font-size: calc(1.05 * var(--rem)); line-height: 1.5; color: #E4EEE7; }
+.tp-texto li::before { content: ""; position: absolute; left: 0; top: .5em; width: 12px; height: 12px; background: var(--oro); }
+.tp-pasos { display: flex; justify-content: space-between; gap: 16px; margin-top: 28px; }
+.tp-pasos[hidden] { display: none; }
+.tp-paso { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 4px; border: 0; background: none; color: var(--cancha);
+           font-family: 'Outfit', sans-serif; font-weight: 800; font-size: calc(1.08 * var(--rem)); cursor: pointer; }
+.tp-paso:hover { color: var(--cesped); text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 2px; }
+.tp-sig { margin-left: auto; }
+
+/* Cambio de pantalla: la computadora sube y el celular llega un poco después */
+.tp-panel.entra .tp-pc img { animation: tp-entra .45s var(--ease) both; }
+.tp-panel.entra .tp-cel img { animation: tp-entra .45s var(--ease) .09s both; }
+.tp-panel.entra .tp-texto { animation: tp-entra .45s var(--ease) .05s both; }
+@keyframes tp-entra { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+    .tp-panel.entra .tp-pc img, .tp-panel.entra .tp-cel img, .tp-panel.entra .tp-texto { animation: tp-aparece .2s linear both; }
+    @keyframes tp-aparece { from { opacity: 0; } to { opacity: 1; } }
+    .tp-pc:hover img, .tp-cel:hover img { transform: none; }
+}
 
 /* =========================================================
    ROLES: paneles de ancho distinto, borde con borde
@@ -276,6 +317,16 @@ body:has(.vt) { overflow-x: clip; }
    Tableta
    ========================================================= */
 @media (max-width: 1099.98px) {
+    .tp { grid-template-columns: 1fr; gap: 28px; }
+    .tp-cab { grid-template-columns: 1fr; }
+    .tp-js .tp-menu { position: static; display: flex; gap: 6px 18px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+                      margin-inline: calc(-1 * var(--margen)); padding-inline: var(--margen); }
+    .tp-menu::-webkit-scrollbar { display: none; }
+    .tp-momento { display: grid; grid-template-columns: repeat(var(--n, 1), auto); gap: 0 4px; flex: none; align-content: start; }
+    .tp-momento-nombre { grid-column: 1 / -1; margin-bottom: 4px !important; white-space: nowrap; }
+    .tp-op { width: auto; scroll-snap-align: start; padding: 10px 16px; white-space: nowrap; }
+    .tp-op b { font-size: calc(1.25 * var(--rem)); }
+    .tp-op span { display: none; }
     .vt-pegada { display: none; }
     .vt-vivo-grid, .vt-instalar-grid { grid-template-columns: 1fr; }
     .vt-roles { grid-template-columns: 1fr 1fr; }
@@ -283,13 +334,6 @@ body:has(.vt) { overflow-x: clip; }
     .vt-boleto { width: min(100%, 760px); }
     .vt-cierre-grid { grid-template-columns: 1fr; min-height: 0; }
     .vt-dialogo { width: min(100%, 460px); }
-    .mz { grid-template-columns: 1fr 1fr; grid-auto-rows: 150px; gap: 6px; grid-auto-flow: dense; }
-    .mz-t { grid-column: auto !important; grid-row: auto !important; }
-    .mz-cab { grid-column: 1 / -1 !important; grid-row: span 2 !important; }
-    .mz-cab h2 { font-size: 6vw; }
-    .mz-vocalia { grid-column: 1 / -1 !important; grid-row: span 3 !important; }
-    .mz-fixture, .mz-finanzas { grid-column: 1 / -1 !important; grid-row: span 2 !important; }
-    .mz-estadisticas, .mz-carnets, .mz-jugadores, .mz-horarios { grid-row: span 3 !important; }
     .vt-barra { flex-direction: column; gap: 6px; }
     .vt-barra li { flex: none; gap: 10px; margin-bottom: 14px; }
     .vt-barra .e-uno > b { height: 76px; } .vt-barra .e-dos > b { height: 110px; } .vt-barra .e-tres > b { height: 230px; }
@@ -301,6 +345,12 @@ body:has(.vt) { overflow-x: clip; }
    Celular
    ========================================================= */
 @media (max-width: 767.98px) {
+    .tp-escena { grid-template-columns: minmax(0, 1fr) 36%; grid-template-areas: "texto texto" "pc cel"; gap: 22px 0; padding: 22px 16px 0; }
+    .tp-pc { padding-bottom: 22px; align-self: start; margin-top: 18px; }
+    .tp-cel { margin: 0 0 22px -18px; }
+    .tp-texto { padding-right: 0; }
+    .tp-cel img { border-radius: 14px; outline-width: 5px; }
+    .tp-paso { font-size: calc(1 * var(--rem)); }
     .vt { font-size: 17px; padding-inline: 6px; }
     .vt-portada { --seam: 42%; --h: 22vw; height: clamp(560px, calc(100svh - 64px), 760px); }
     .vt-portada-pie { top: calc(var(--seam) + .5 * var(--h) + 26px); justify-items: start; text-align: left; gap: 22px; }
@@ -328,14 +378,6 @@ body:has(.vt) { overflow-x: clip; }
     .mc-cab { flex-direction: column; gap: 4px; }
     .vt-tabla tbody td, .vt-tabla tbody th { padding: 11px 6px; font-size: calc(1 * var(--rem)); }
 
-    .mz { grid-auto-rows: 30vw; }
-    .mz-cab { padding: 22px 18px; }
-    .mz-cab h2 { font-size: 9vw; }
-    .mz-estadisticas, .mz-carnets, .mz-jugadores, .mz-horarios { grid-row: span 4 !important; }
-    .mz-foto { top: 14px; left: 14px; bottom: 92px; }
-    .mz-t figcaption { left: 14px; right: 14px; bottom: 14px; }
-    .mz-t figcaption b { font-size: calc(1.05 * var(--rem)); }
-    .mz-t figcaption span { font-size: calc(.95 * var(--rem)); }
 
     .vt-marco-titulo { margin-bottom: 24px !important; }
     .vt-roles { grid-template-columns: 1fr; }
