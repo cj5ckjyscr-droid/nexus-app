@@ -22,6 +22,23 @@ logger = logging.getLogger(__name__)
 EN_HILO = True          # las pruebas lo apagan para enviar en el mismo hilo
 
 
+# Solo se envía a los servicios de avisos de los navegadores. Así nadie puede
+# registrar una dirección cualquiera para que el servidor le haga peticiones.
+SERVICIOS_PUSH = ('fcm.googleapis.com', 'updates.push.services.mozilla.com', 'push.services.mozilla.com',
+                  'web.push.apple.com', 'notify.windows.com')
+
+
+def destino_valido(endpoint):
+    from urllib.parse import urlparse
+    try:
+        u = urlparse(str(endpoint or ''))
+    except ValueError:
+        return False
+    host = (u.hostname or '').rstrip('.').lower()
+    return (u.scheme == 'https' and len(str(endpoint)) <= 600 and u.port in (None, 443)
+            and any(host == h or host.endswith('.' + h) for h in SERVICIOS_PUSH))
+
+
 def configurado():
     return bool(getattr(settings, 'VAPID_PUBLICA', '') and getattr(settings, 'VAPID_PRIVADA', ''))
 
@@ -43,6 +60,9 @@ def _enviar_a(subs, datos):
     muertas = []
     cuerpo = json.dumps(datos)
     for sid, endpoint, p256dh, auth in subs:
+        if not destino_valido(endpoint):
+            muertas.append(sid)
+            continue
         try:
             webpush(subscription_info={'endpoint': endpoint, 'keys': {'p256dh': p256dh, 'auth': auth}},
                     data=cuerpo, vapid_private_key=settings.VAPID_PRIVADA,

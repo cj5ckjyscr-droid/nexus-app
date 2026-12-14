@@ -40,18 +40,18 @@ class PushTest(TestCase):
         self.vis = Equipo.objects.create(torneo=self.t, nombre='Juventud Norte', estado_inscripcion='APROBADO')
         motor.iniciar_campeonato(self.t, 'LIGA')
         self.p = Partido.objects.get(torneo=self.t)
-        self.fan = SuscripcionPush.objects.create(endpoint='https://push.example/fan', p256dh='k', auth='a')
+        self.fan = SuscripcionPush.objects.create(endpoint='https://fcm.googleapis.com/fcm/send/fan', p256dh='k', auth='a')
         Seguimiento.objects.create(suscripcion=self.fan, equipo=self.vis)
 
     def destinos(self):
         return [c.kwargs['subscription_info']['endpoint'] for c in self.enviado.call_args_list]
 
     def test_en_vivo_avisa_a_seguidores_y_dirigentes(self):
-        SuscripcionPush.objects.create(endpoint='https://push.example/dir', p256dh='k', auth='a', usuario=self.dirigente)
+        SuscripcionPush.objects.create(endpoint='https://fcm.googleapis.com/fcm/send/dir', p256dh='k', auth='a', usuario=self.dirigente)
         with self.captureOnCommitCallbacks(execute=True):
             self.p.estado = 'VIVO'
             self.p.save()
-        self.assertCountEqual(self.destinos(), ['https://push.example/fan', 'https://push.example/dir'])
+        self.assertCountEqual(self.destinos(), ['https://fcm.googleapis.com/fcm/send/fan', 'https://fcm.googleapis.com/fcm/send/dir'])
         datos = json.loads(self.enviado.call_args.kwargs['data'])
         self.assertEqual(datos['titulo'], 'Empezó el partido')
 
@@ -93,7 +93,7 @@ class PushTest(TestCase):
         self.assertFalse(SuscripcionPush.objects.filter(id=self.fan.id).exists())
 
     def test_suscribir_y_seguir(self):
-        sub = {'endpoint': 'https://push.example/nuevo', 'keys': {'p256dh': 'k', 'auth': 'a'}}
+        sub = {'endpoint': 'https://fcm.googleapis.com/fcm/send/nuevo', 'keys': {'p256dh': 'k', 'auth': 'a'}}
         self.client.force_login(self.dirigente)
         r = self.client.post(reverse('push_suscribir'), json.dumps(sub), content_type='application/json')
         self.assertEqual(r.status_code, 200)
@@ -107,10 +107,10 @@ class PushTest(TestCase):
         self.assertIsNone(SuscripcionPush.objects.get(endpoint=sub['endpoint']).usuario)
 
     def test_solicitud_avisa_al_dueno(self):
-        SuscripcionPush.objects.create(endpoint='https://push.example/dueno', p256dh='k', auth='a', usuario=self.dueno)
+        SuscripcionPush.objects.create(endpoint='https://fcm.googleapis.com/fcm/send/dueno', p256dh='k', auth='a', usuario=self.dueno)
         with self.captureOnCommitCallbacks(execute=True):
             Equipo.objects.create(torneo=self.t, nombre='Deportivo Sur', estado_inscripcion='PENDIENTE')
-        self.assertEqual(self.destinos(), ['https://push.example/dueno'])
+        self.assertEqual(self.destinos(), ['https://fcm.googleapis.com/fcm/send/dueno'])
 
     @override_settings(VAPID_PUBLICA='', VAPID_PRIVADA='')
     def test_sin_claves_no_envia(self):
@@ -118,3 +118,24 @@ class PushTest(TestCase):
             self.p.estado = 'VIVO'
             self.p.save()
         self.enviado.assert_not_called()
+
+
+@override_settings(**CLAVES)
+class PushDestinosTest(TestCase):
+    def test_solo_servicios_push_conocidos(self):
+        llaves = {'p256dh': 'k', 'auth': 'a'}
+        for malo in ('https://169.254.169.254/latest', 'https://intranet.local/x', 'https://fcm.googleapis.com.evil.com/x',
+                     'http://fcm.googleapis.com/fcm/send/x'):
+            r = self.client.post(reverse('push_suscribir'), json.dumps({'endpoint': malo, 'keys': llaves}),
+                                 content_type='application/json')
+            self.assertEqual(r.status_code, 400, malo)
+        r = self.client.post(reverse('push_suscribir'), json.dumps(
+            {'endpoint': 'https://fcm.googleapis.com/fcm/send/abc', 'keys': llaves}), content_type='application/json')
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(SuscripcionPush.objects.exclude(endpoint__startswith='https://fcm.googleapis.com/').exists())
+
+    def test_no_envia_a_destino_desconocido_guardado(self):
+        enviado = mock.Mock()
+        with mock.patch.object(notificaciones, '_webpush', return_value=(enviado, ErrorPush)):
+            notificaciones._enviar_a([(1, 'https://169.254.169.254/x', 'k', 'a')], {'titulo': 't'})
+        enviado.assert_not_called()

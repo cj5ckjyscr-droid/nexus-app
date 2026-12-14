@@ -36,7 +36,7 @@ def suscribir(request):
     abierta; sin sesión queda anónimo y solo recibe lo que sigue."""
     d = _json(request)
     endpoint, llaves = str(d.get('endpoint') or ''), d.get('keys') or {}
-    if not endpoint.startswith('https://') or len(endpoint) > 600 or not llaves.get('p256dh') or not llaves.get('auth'):
+    if not notificaciones.destino_valido(endpoint) or not llaves.get('p256dh') or not llaves.get('auth'):
         return JsonResponse({'error': 'Suscripción inválida.'}, status=400)
     usuario = request.user if request.user.is_authenticated else None
     SuscripcionPush.objects.update_or_create(endpoint=endpoint, defaults={
