@@ -4,7 +4,7 @@ from django.urls import reverse
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
 from django.http import JsonResponse, HttpResponse, Http404
-from django.db.models import Case, Count, Exists, OuterRef, Q, Sum, F, When
+from django.db.models import Case, Count, Exists, Min, OuterRef, Q, Sum, F, When
 from django.template.loader import get_template
 from django.db import transaction, IntegrityError
 from xhtml2pdf import pisa 
@@ -4820,15 +4820,44 @@ def revertir_cobro_sancion(request, sancion_id):
 # IMPORTANTE: VISTAS SAAS (PORTAL PÚBLICO)
 # ---------------------------------------------------------
 
+def canchas_para_vitrina():
+    """Canchas públicas al día, con lo que a la hinchada le interesa ver de
+    un vistazo: si hay un partido en juego, el próximo partido y cuántos
+    torneos y equipos tiene en curso. Cuatro consultas en total."""
+    hoy = timezone.localdate()
+    canchas = list(
+        ComplejoDeportivo.objects.filter(activo=True, es_demo=False)
+        .filter(Q(fecha_vencimiento__isnull=True) | Q(fecha_vencimiento__gte=hoy))
+        .annotate(
+            n_torneos=Count('torneos', filter=Q(torneos__activo=True), distinct=True),
+            n_equipos=Count('torneos__equipos', distinct=True,
+                            filter=Q(torneos__activo=True, torneos__equipos__estado_inscripcion='APROBADO')),
+        ).order_by('nombre'))
+    ids = [c.id for c in canchas]
+    en_juego = set(Partido.objects.filter(torneo__complejo_id__in=ids, torneo__activo=True, estado='VIVO')
+                   .values_list('torneo__complejo_id', flat=True))
+    proximos = dict(Partido.objects.filter(torneo__complejo_id__in=ids, torneo__activo=True, estado='PROG',
+                                           fecha_hora__gte=timezone.now())
+                    .values_list('torneo__complejo_id').annotate(primero=Min('fecha_hora')))
+    for c in canchas:
+        c.en_juego = c.id in en_juego
+        c.proximo = proximos.get(c.id)
+    # Primero donde se juega ahora, luego la que juega más pronto, luego las
+    # que tienen torneos en curso y al final el resto (cada grupo por nombre).
+    lejano = timezone.now() + timedelta(days=36500)
+    canchas.sort(key=lambda c: (not c.en_juego, c.proximo or lejano, not c.n_torneos, c.nombre.lower()))
+    return canchas
+
+
 def landing_principal(request):
     """Inicio público de NEXUS SPORTOPS: la promoción va primero y abajo
     el apartado para encontrar cada cancha. No requiere iniciar sesión."""
-    canchas = ComplejoDeportivo.objects.filter(activo=True, es_demo=False).order_by('nombre')
     config = Configuracion.objects.first() # Para sacar tu logo de NEXUS si lo subiste
 
     # Primero la promoción de NEXUS (capturas reales) y luego el apartado de canchas
     return render(request, 'core/landing_principal.html', {
-        'canchas': canchas,
+        'canchas': canchas_para_vitrina(),
+        'hoy': timezone.localdate(),
         'config': config,
         'funciones': FUNCIONES_VITRINA,
     })

@@ -1,4 +1,4 @@
-{% load static %}
+{% load static %}{% load nexus_extras %}
 {% comment %}Promoción pública de NEXUS. Se usa en el inicio (con_canchas=True, lista
 `canchas`) y en /conoce-nexus/. Estilos y script: core/vitrina.css y core/vitrina.js.{% endcomment %}
 {% with wsp="https://wa.me/593987408528?text=Hola,%20vi%20NEXUS%20SPORTOPS%20y%20quiero%20usarlo%20en%20mi%20cancha." %}
@@ -90,28 +90,55 @@
     </section>
 
     {% if con_canchas %}
-    <!-- CANCHAS -->
-    <section class="vt-canchas revela" id="canchas">
-        <svg viewBox="0 0 900 400" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="3"><rect x="14" y="14" width="872" height="372"/><line x1="450" y1="14" x2="450" y2="386"/><circle cx="450" cy="200" r="80"/><rect x="14" y="110" width="120" height="180"/><rect x="766" y="110" width="120" height="180"/></g></svg>
-        <div class="vt-cab">
-            <span class="vt-chip"><i class="bi bi-geo-alt-fill"></i>Canchas con NEXUS</span>
-            <h2>Encuentra tu cancha</h2>
-            <p>Entra al portal de tu cancha para ver la tabla, los goleadores y el fixture de tu equipo.</p>
+    <!-- CANCHAS: la planilla de canchas, una línea por cancha con sus datos reales -->
+    <section class="vt-canchas" id="canchas" aria-labelledby="tituloCanchas">
+        <svg class="cal" viewBox="0 0 900 400" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke-width="2.5"><rect x="14" y="14" width="872" height="372"/><line x1="450" y1="14" x2="450" y2="386"/><circle cx="450" cy="200" r="80"/><rect x="14" y="110" width="120" height="180"/><rect x="766" y="110" width="120" height="180"/></g></svg>
+        <div class="vc-cab">
+            <div>
+                <h2 id="tituloCanchas">Encuentra tu cancha</h2>
+                <p>Entra al portal de tu cancha y mira la tabla, los goleadores y el fixture de tu equipo.</p>
+            </div>
+            {% if canchas %}
+            <div class="vc-buscar">
+                <label class="vc-buscador" for="buscadorCanchas">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input type="search" id="buscadorCanchas" placeholder="Nombre de la cancha" autocomplete="off" aria-describedby="cuentaCanchas">
+                </label>
+                <p class="vc-cuenta" id="cuentaCanchas" aria-live="polite" data-total="{{ canchas|length }}">{{ canchas|length }} cancha{{ canchas|length|pluralize }} en NEXUS</p>
+            </div>
+            {% endif %}
         </div>
+
         {% if canchas %}
-        <label class="vt-buscador" for="buscadorCanchas"><i class="bi bi-search"></i><input type="search" id="buscadorCanchas" placeholder="Escribe el nombre de tu cancha…" autocomplete="off"></label>
-        <div class="vt-grid-canchas">
+        <ol class="vc-lista" id="listaCanchas" data-mostrar="6">
             {% for cancha in canchas %}
-            <a class="vt-cancha vt-cancha-item" data-nombre="{{ cancha.nombre|lower }}" href="{% if user.is_authenticated and user == cancha.organizador %}{% url 'dashboard' %}{% else %}{% url 'portal_complejo' cancha.slug %}{% endif %}">
-                {% if cancha.logo %}<img class="logo" src="{{ cancha.logo.url }}" alt="" loading="lazy">{% else %}<span class="logo"><i class="bi bi-trophy-fill"></i></span>{% endif %}
-                <span style="min-width: 0;"><b>{{ cancha.nombre }}</b><small>{% if user.is_authenticated and user == cancha.organizador %}<i class="bi bi-gear-fill"></i>Mi panel{% else %}<i class="bi bi-broadcast"></i>Ver tabla y fixture{% endif %}</small></span>
-                <span class="ir" aria-hidden="true"><i class="bi bi-arrow-right"></i></span>
-            </a>
+            <li class="vc-fila{% if cancha.en_juego %} vivo{% endif %}" data-nombre="{{ cancha.nombre|lower }}" style="--i: {{ forloop.counter0 }}">
+                <div class="vc-pliega"><div>
+                <a class="vc-enlace" href="{% if user.is_authenticated and user == cancha.organizador %}{% url 'dashboard' %}{% else %}{% url 'portal_complejo' cancha.slug %}{% endif %}">
+                    {% if cancha.logo %}<img class="vc-escudo" src="{{ cancha.logo.url }}" alt="" loading="lazy">{% else %}<span class="vc-escudo vc-ini" aria-hidden="true">{{ cancha.nombre|iniciales_cancha }}</span>{% endif %}
+                    <span class="vc-dato">
+                        <b class="vc-nombre">{{ cancha.nombre }}</b>
+                        <span class="vc-estado">
+                            {% if cancha.en_juego %}<span class="vc-pulso" aria-hidden="true"></span>Partido en juego ahora
+                            {% elif cancha.proximo %}<i class="bi bi-calendar-event" aria-hidden="true"></i>Próximo partido: {% if cancha.proximo|date:"Ymd" == hoy|date:"Ymd" %}hoy{% else %}{{ cancha.proximo|date:"D j M" }}{% endif %}, {{ cancha.proximo|date:"H:i" }}
+                            {% elif cancha.n_torneos %}<i class="bi bi-calendar" aria-hidden="true"></i>Sin partidos programados
+                            {% else %}<i class="bi bi-calendar" aria-hidden="true"></i>Sin torneos en curso{% endif %}
+                        </span>
+                    </span>
+                    <span class="vc-cifras">{% if cancha.n_torneos %}
+                        <span><b>{{ cancha.n_torneos }}</b>torneo{{ cancha.n_torneos|pluralize }}</span>
+                        <span><b>{{ cancha.n_equipos }}</b>equipo{{ cancha.n_equipos|pluralize }}</span>
+                    {% endif %}</span>
+                    <span class="vc-ir">{% if user.is_authenticated and user == cancha.organizador %}Mi panel{% else %}Ver tabla{% endif %}<i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+                </a>
+                </div></div>
+            </li>
             {% endfor %}
-        </div>
-        <p class="vt-sin" id="sinResultados" hidden>No encontramos esa cancha. Prueba con otro nombre.</p>
+        </ol>
+        <p class="vc-sin" id="sinResultados" hidden></p>
+        {% if canchas|length > 6 %}<button type="button" class="vc-mas" id="verTodasCanchas" aria-controls="listaCanchas" aria-expanded="false">Ver las {{ canchas|length }} canchas<i class="bi bi-chevron-down" aria-hidden="true"></i></button>{% endif %}
         {% else %}
-        <p class="vt-sin">Aún no hay canchas afiliadas. ¡La tuya puede ser la primera!</p>
+        <p class="vc-sin">Todavía no hay canchas en NEXUS. La tuya puede ser la primera.</p>
         {% endif %}
     </section>
     {% endif %}
