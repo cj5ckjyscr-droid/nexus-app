@@ -4168,10 +4168,12 @@ def ver_campeonato(request, torneo_id):
         partidos_fixture = Partido.objects.filter(torneo=torneo, etapa=etapa)
         if rol != 'ORG' and not request.user.is_superuser:
             # El público solo ve lo jugado y lo que ya tiene día y hora.
-            partidos_fixture = partidos_fixture.filter(Q(estado__in=['JUG', 'WO']) | Q(fecha_hora__isnull=False))
+            partidos_fixture = partidos_fixture.filter(Q(estado__in=['JUG', 'WO', 'VIVO']) | Q(fecha_hora__isnull=False))
         for p in partidos_fixture.select_related('equipo_local', 'equipo_visita').order_by('numero_fecha', 'equipo_local__grupo', 'id'):
             jornadas.setdefault(p.numero_fecha, []).append(p)
-        ctx['jornadas'] = sorted(jornadas.items())
+        ctx['jornadas'] = [_resumen_jornada(n, ps) for n, ps in sorted(jornadas.items())]
+        ctx['fecha_actual'] = _fecha_actual(ctx['jornadas'])
+        ctx['hoy'] = timezone.localdate()
     if torneo.campeonato_iniciado:
         ctx['puede_cerrar_fase'] = (rol == 'ORG' and torneo.formato in ('LIGA', 'LIGA_PLAYOFF', 'GRUPOS')
                                     and not torneo.fase_regular_cerrada and motor.fase_regular_completa(torneo))
@@ -4180,7 +4182,46 @@ def ver_campeonato(request, torneo_id):
             ctx.update(_ctx_incorporar(torneo))
         etapa_q = Partido.objects.filter(torneo=torneo, etapa=etapa) if etapa else Partido.objects.none()
         ctx['avance'] = {'jugados': etapa_q.filter(estado__in=['JUG', 'WO']).count(), 'total': etapa_q.count()}
+        if ctx['avance']['total'] and torneo.formato != 'ELIMINACION':
+            ctx['avance_fechas'] = list(
+                etapa_q.values('numero_fecha').order_by('numero_fecha').annotate(
+                    total=Count('id'), jugados=Count('id', filter=Q(estado__in=['JUG', 'WO'])),
+                    vivos=Count('id', filter=Q(estado='VIVO'))))
+            for f in ctx['avance_fechas']:
+                f['pct'] = round(100 * f['jugados'] / f['total']) if f['total'] else 0
+        base = Partido.objects.filter(torneo=torneo).select_related('equipo_local', 'equipo_visita')
+        ctx['en_juego'] = list(base.filter(estado='VIVO').order_by('fecha_hora', 'id')[:2])
+        if not ctx['en_juego']:
+            ctx['proximo'] = base.filter(estado='PROG', fecha_hora__gte=timezone.now()).order_by('fecha_hora', 'id').first()
     return render(request, 'core/campeonato.html', ctx)
+
+
+def _resumen_jornada(numero, partidos):
+    jugados = sum(p.estado in ('JUG', 'WO') for p in partidos)
+    vivos = sum(p.estado == 'VIVO' for p in partidos)
+    for p in partidos:
+        p.lado_ganador = None
+        if p.estado == 'WO' and p.ganador_wo_id:
+            p.lado_ganador = 'L' if p.ganador_wo_id == p.equipo_local_id else 'V'
+        elif p.estado == 'JUG' and p.goles_local != p.goles_visita:
+            p.lado_ganador = 'L' if p.goles_local > p.goles_visita else 'V'
+    return {'numero': numero, 'partidos': partidos, 'total': len(partidos), 'jugados': jugados,
+            'vivos': vivos, 'pendientes': len(partidos) - jugados - vivos,
+            'pct': round(100 * jugados / len(partidos)) if partidos else 0}
+
+
+def _fecha_actual(jornadas):
+    """La fecha que el público quiere ver al entrar: la que se está jugando,
+    si no la primera con partidos pendientes, y si todo terminó, la última."""
+    if not jornadas:
+        return None
+    for j in jornadas:
+        if j['vivos']:
+            return j['numero']
+    for j in jornadas:
+        if j['pendientes']:
+            return j['numero']
+    return jornadas[-1]['numero']
 
 
 def _pdf_fixture(torneo, fixture, fase_titulo, nombre_archivo):
@@ -4213,7 +4254,7 @@ def fixture_pdf_campeonato(request, torneo_id):
         partidos_fixture = Partido.objects.filter(torneo=torneo, etapa=etapa)
         if rol != 'ORG' and not request.user.is_superuser:
             # El público solo ve lo jugado y lo que ya tiene día y hora.
-            partidos_fixture = partidos_fixture.filter(Q(estado__in=['JUG', 'WO']) | Q(fecha_hora__isnull=False))
+            partidos_fixture = partidos_fixture.filter(Q(estado__in=['JUG', 'WO', 'VIVO']) | Q(fecha_hora__isnull=False))
         for p in partidos_fixture.select_related('equipo_local', 'equipo_visita').order_by('numero_fecha', 'equipo_local__grupo', 'id'):
             jornadas.setdefault(p.numero_fecha, []).append({
                 'local': p.equipo_local, 'visita': p.equipo_visita,

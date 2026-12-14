@@ -1,33 +1,54 @@
 {% extends 'core/base.html' %}
 {% block title %}{{ torneo.nombre }} | Campeonato{% endblock %}
-{% block extra_css %}{% include 'core/_estilos_campeonato.html' %}{% endblock %}
+{% load static %}{% load nexus_extras %}
+{% block extra_css %}{% include 'core/_estilos_campeonato.html' %}{% include 'core/_estilos_campeonato_vista.html' %}{% endblock %}
 
 {% block contenido %}
 <div class="mt-3 mb-5 dp" style="max-width: 1200px; margin: 0 auto;">
 
-    <div class="camp-hero mb-4">
-        <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 align-items-lg-center">
-            <div>
-                <div class="sub small text-uppercase fw-bold">{{ torneo.complejo.nombre }}</div>
-                <h2 class="fw-black m-0">{{ torneo.nombre }}</h2>
-                <div class="d-flex flex-wrap gap-2 mt-2">
-                    {% if torneo.categoria %}<span class="camp-chip"><i class="bi bi-tag"></i>{{ torneo.categoria.nombre }}</span>{% endif %}
-                    {% if torneo.formato %}<span class="camp-chip"><i class="bi bi-trophy"></i>{{ torneo.get_formato_display }}</span>{% endif %}
-                    {% if avance.total %}<span class="camp-chip"><i class="bi bi-check2-circle"></i>{{ avance.jugados }}/{{ avance.total }} partidos de la 1ª fase</span>{% endif %}
-                    {% if torneo.semilla_sorteo %}<span class="camp-chip" title="Con este número el sorteo siempre da el mismo resultado"><i class="bi bi-shuffle"></i>Sorteo #{{ torneo.semilla_sorteo }}</span>{% endif %}
-                </div>
-            </div>
+    <header class="cp-cab mb-3">
+        <div class="cp-cab-txt">
+            <p class="cp-cancha"><i class="bi bi-geo-alt" aria-hidden="true"></i>{{ torneo.complejo.nombre }}</p>
+            <h1 class="cp-titulo">{{ torneo.nombre }}</h1>
+            <p class="cp-datos">
+                {% if torneo.categoria %}<span class="cp-cat">{{ torneo.categoria.nombre }}</span>{% endif %}
+                {% if torneo.formato %}<span>{{ torneo.get_formato_display }}</span>{% endif %}
+            </p>
             {% if es_admin and torneo.formato %}
-            <div class="d-flex flex-wrap gap-2">
+            <div class="cp-acciones">
                 <a href="{% url 'programar_partidos' %}?torneo={{ torneo.id }}" class="btn btn-light btn-sm rounded-pill fw-bold"><i class="bi bi-calendar-event me-1"></i>Programar fechas</a>
                 {% if torneo.es_relampago %}<a href="{% url 'equipos_relampago' torneo.id %}" class="btn btn-light btn-sm rounded-pill fw-bold"><i class="bi bi-lightning-charge-fill me-1"></i>Equipos</a>{% endif %}
                 {% if puede_cerrar_fase %}
-                <a href="{% url 'cerrar_fase_regular' torneo.id %}" class="btn btn-warning btn-sm rounded-pill fw-bold"><i class="bi bi-skip-forward-fill me-1"></i>{% if torneo.formato == 'LIGA' %}Cerrar liga{% else %}Pasar a la siguiente fase{% endif %}</a>
+                <a href="{% url 'cerrar_fase_regular' torneo.id %}" class="btn btn-success btn-sm rounded-pill fw-bold"><i class="bi bi-skip-forward-fill me-1"></i>{% if torneo.formato == 'LIGA' %}Cerrar liga{% else %}Pasar a la siguiente fase{% endif %}</a>
                 {% endif %}
             </div>
             {% endif %}
         </div>
-    </div>
+
+        {% if en_juego %}
+        <div class="cp-ahora vivo">
+            <p class="cp-ahora-t"><span class="cp-pulso" aria-hidden="true"></span>En juego ahora</p>
+            {% for p in en_juego %}
+            <p class="cp-ahora-p"><span class="cp-ahora-eq">{{ p.equipo_local.nombre }}</span><b>{{ p.goles_local }}<i>-</i>{{ p.goles_visita }}</b><span class="cp-ahora-eq">{{ p.equipo_visita.nombre }}</span></p>
+            {% endfor %}
+        </div>
+        {% elif proximo %}
+        <div class="cp-ahora">
+            <p class="cp-ahora-t"><i class="bi bi-clock" aria-hidden="true"></i>Próximo partido, {% if proximo.fecha_hora|date:"Y-m-d" == hoy|date:"Y-m-d" %}hoy{% else %}{{ proximo.fecha_hora|date:"l j \d\e F" }}{% endif %} a las {{ proximo.fecha_hora|date:"H:i" }}</p>
+            <p class="cp-ahora-p"><span class="cp-ahora-eq">{{ proximo.equipo_local.nombre }}</span><b class="vs">vs</b><span class="cp-ahora-eq">{{ proximo.equipo_visita.nombre }}</span></p>
+        </div>
+        {% endif %}
+
+        {% if avance_fechas %}
+        <div class="cp-avance">
+            <p class="cp-avance-txt"><b>{{ avance.jugados }}</b> de {{ avance.total }} partidos jugados en la {% if torneo.formato == 'GRUPOS' %}fase de grupos{% else %}fase de liga{% endif %}</p>
+            <ol class="cp-tramos" aria-hidden="true">
+                {% for f in avance_fechas %}<li class="{% if f.vivos %}vivo{% elif f.pct == 100 %}lleno{% endif %}" style="--p: {{ f.pct }}%; --i: {{ forloop.counter0 }};" title="Fecha {{ f.numero_fecha }}: {{ f.jugados }} de {{ f.total }} jugados"></li>{% endfor %}
+            </ol>
+            <div class="cp-tramos-eje"><span>Fecha {{ avance_fechas.0.numero_fecha }}</span>{% if torneo.semilla_sorteo %}<span title="Con este número el sorteo siempre da el mismo resultado">Sorteo n.º {{ torneo.semilla_sorteo }}</span>{% endif %}{% with ultima=avance_fechas|last %}<span>Fecha {{ ultima.numero_fecha }}</span>{% endwith %}</div>
+        </div>
+        {% endif %}
+    </header>
 
     {% if not torneo.formato %}
         <div class="camp-card p-4 text-center">
@@ -51,11 +72,12 @@
     </div>
     {% endif %}
 
-    <ul class="nav nav-pills gap-2 mb-3 flex-nowrap overflow-auto" role="tablist" style="scrollbar-width: none;">
-        {% if tablas_grupos or tabla_liga %}<li class="nav-item"><button class="nav-link active rounded-pill fw-semibold text-nowrap" data-bs-toggle="pill" data-bs-target="#tab-pos" type="button"><i class="bi bi-list-ol me-1"></i>Posiciones</button></li>{% endif %}
-        {% if cuadro %}<li class="nav-item"><button class="nav-link {% if not tablas_grupos and not tabla_liga %}active{% endif %} rounded-pill fw-semibold text-nowrap" data-bs-toggle="pill" data-bs-target="#tab-llaves" type="button"><i class="bi bi-diagram-3 me-1"></i>Llaves</button></li>{% endif %}
-        {% if jornadas %}<li class="nav-item"><button class="nav-link rounded-pill fw-semibold text-nowrap" data-bs-toggle="pill" data-bs-target="#tab-fixture" type="button"><i class="bi bi-calendar3 me-1"></i>Fixture</button></li>{% endif %}
-    </ul>
+    <div class="cp-tabs" role="tablist" aria-label="Secciones del campeonato">
+        {% if tablas_grupos or tabla_liga %}<button class="cp-tab active" data-bs-toggle="pill" data-bs-target="#tab-pos" type="button" role="tab"><i class="bi bi-list-ol" aria-hidden="true"></i>Posiciones</button>{% endif %}
+        {% if cuadro %}<button class="cp-tab {% if not tablas_grupos and not tabla_liga %}active{% endif %}" data-bs-toggle="pill" data-bs-target="#tab-llaves" type="button" role="tab"><i class="bi bi-diagram-3" aria-hidden="true"></i>Llaves</button>{% endif %}
+        {% if jornadas %}<button class="cp-tab" data-bs-toggle="pill" data-bs-target="#tab-fixture" type="button" role="tab"><i class="bi bi-calendar3" aria-hidden="true"></i>Fixture</button>{% endif %}
+        <span class="cp-tabs-guia" aria-hidden="true"></span>
+    </div>
 
     <div class="tab-content">
         <!-- POSICIONES -->
@@ -104,25 +126,25 @@
         <!-- LLAVES -->
         {% if cuadro %}
         <div class="tab-pane fade {% if not tablas_grupos and not tabla_liga %}show active{% endif %}" id="tab-llaves">
-            <p class="small mb-2" style="color: var(--text-soft);"><i class="bi bi-lock me-1"></i>Cruces fijos desde el inicio del campeonato. Los ganadores avanzan automáticamente. Desliza → para ver todas las rondas.</p>
+            <p class="cp-nota"><i class="bi bi-lock" aria-hidden="true"></i>Los cruces quedaron fijos al iniciar el campeonato y cada ganador avanza solo a la siguiente ronda.<span class="d-md-none"> Desliza a los lados para ver todas las rondas.</span></p>
             <div class="cuadro-scroll">
                 <div class="cuadro">
                     {% for r in cuadro.rondas %}
-                    <div class="ronda">
+                    <div class="ronda{% if not forloop.first %} con-entrada{% endif %}{% if not forloop.last %} con-salida{% endif %}">
                         <div class="ronda-titulo">{{ r.nombre }}
                             <a href="{% url 'fixture_pdf_campeonato' torneo.id %}?fase={{ r.codigo }}" title="Descargar PDF de {{ r.nombre }}" style="color: var(--text-soft);"><i class="bi bi-file-earmark-pdf"></i></a>
                         </div>
                         <div class="ronda-llaves">
-                            {% for ll in r.llaves %}{% include 'core/_llave.html' with ll=ll %}{% endfor %}
+                            {% for ll in r.llaves %}{% if forloop.counter|divisibleby:2 %}{% else %}<div class="par{% if forloop.last %} solo{% endif %}">{% endif %}<div class="nodo">{% include 'core/_llave.html' with ll=ll %}</div>{% if forloop.counter|divisibleby:2 or forloop.last %}</div>{% endif %}{% endfor %}
                         </div>
                     </div>
                     {% endfor %}
                     {% if cuadro.tercer %}
-                    <div class="ronda">
+                    <div class="ronda tercero">
                         <div class="ronda-titulo">Tercer lugar
                             <a href="{% url 'fixture_pdf_campeonato' torneo.id %}?fase=TERC" title="Descargar PDF" style="color: var(--text-soft);"><i class="bi bi-file-earmark-pdf"></i></a>
                         </div>
-                        <div class="ronda-llaves">{% include 'core/_llave.html' with ll=cuadro.tercer %}</div>
+                        <div class="ronda-llaves"><div class="par solo"><div class="nodo">{% include 'core/_llave.html' with ll=cuadro.tercer %}</div></div></div>
                     </div>
                     {% endif %}
                 </div>
@@ -133,31 +155,56 @@
         <!-- FIXTURE -->
         {% if jornadas %}
         <div class="tab-pane fade" id="tab-fixture">
-            <div class="d-flex justify-content-end mb-2">
-                <a href="{% url 'fixture_pdf_campeonato' torneo.id %}?fase=regular" class="btn btn-outline-secondary btn-sm rounded-pill"><i class="bi bi-file-earmark-pdf me-1"></i>Descargar PDF</a>
-            </div>
-            <div class="row g-3">
-                {% for numero, partidos in jornadas %}
-                <div class="col-12 col-md-6 col-xl-4">
-                    <div class="camp-card h-100">
-                        <div class="camp-card-h"><span class="camp-titulo">Fecha {{ numero }}</span></div>
-                        <div>
-                            {% for p in partidos %}
-                            <div class="d-flex align-items-center gap-2 px-3 py-2 {% if not forloop.first %}border-top{% endif %}" style="font-size: .86rem;">
-                                {% if p.equipo_local.grupo and torneo.formato == 'GRUPOS' %}<span class="badge bg-dark">{{ p.equipo_local.grupo }}</span>{% endif %}
-                                <span class="flex-fill text-end text-truncate fw-semibold">{{ p.equipo_local.nombre }}</span>
-                                {% if p.estado == 'JUG' or p.estado == 'WO' %}
-                                    <span class="score-pill" style="font-size: .85rem; padding: .15rem .6rem;">{{ p.goles_local }}-{{ p.goles_visita }}</span>
-                                {% else %}
-                                    <span class="small fw-bold" style="color: var(--text-soft); min-width: 52px; text-align: center;">{% if p.fecha_hora %}{{ p.fecha_hora|date:"d/m H:i" }}{% else %}vs{% endif %}</span>
-                                {% endif %}
-                                <span class="flex-fill text-truncate fw-semibold">{{ p.equipo_visita.nombre }}</span>
-                            </div>
-                            {% endfor %}
-                        </div>
+            <div class="fx" data-actual="{{ fecha_actual }}">
+                <div class="fx-barra">
+                    <button type="button" class="fx-flecha" data-paso="-1" aria-label="Fecha anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+                    <div class="fx-fechas" aria-label="Elige una fecha">
+                        {% for j in jornadas %}
+                        <button type="button" class="fx-f{% if j.vivos %} vivo{% elif j.pct == 100 %} lleno{% endif %}" data-fecha="{{ j.numero }}" aria-controls="fecha-{{ j.numero }}" aria-pressed="{% if j.numero == fecha_actual %}true{% else %}false{% endif %}">
+                            <span class="fx-f-t">Fecha</span><span class="fx-f-n">{{ j.numero }}</span>
+                            <span class="fx-f-barra" style="--p: {{ j.pct }}%;"></span>
+                            <span class="visually-hidden">{% if j.vivos %}, en juego{% elif j.pct == 100 %}, terminada{% endif %}</span>
+                        </button>
+                        {% endfor %}
                     </div>
+                    <button type="button" class="fx-flecha" data-paso="1" aria-label="Fecha siguiente"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
                 </div>
-                {% endfor %}
+
+                <div class="fx-paneles" aria-live="polite">
+                    {% for j in jornadas %}
+                    <section class="fx-panel" id="fecha-{{ j.numero }}" data-fecha="{{ j.numero }}" aria-labelledby="fecha-{{ j.numero }}-t">
+                        <header class="fx-panel-h">
+                            <h3 id="fecha-{{ j.numero }}-t">Fecha {{ j.numero }}</h3>
+                            <p>{% if j.vivos %}<span class="fx-vivo-txt"><span class="cp-pulso" aria-hidden="true"></span>{{ j.vivos }} en juego</span>{% endif %}{% if j.jugados == j.total %}Terminada, {{ j.total }} partidos{% else %}{{ j.jugados }} de {{ j.total }} jugados{% endif %}</p>
+                            {% if forloop.first %}<a href="{% url 'fixture_pdf_campeonato' torneo.id %}?fase=regular" class="fx-pdf"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>Fixture en PDF</a>{% endif %}
+                        </header>
+                        <ol class="fx-partidos">
+                            {% for p in j.partidos %}
+                            <li class="fx-p{% if p.estado == 'VIVO' %} vivo{% elif p.estado == 'JUG' or p.estado == 'WO' %} jugado{% endif %}">
+                                <span class="fx-eq loc{% if p.lado_ganador == 'L' %} gana{% elif p.lado_ganador == 'V' %} pierde{% endif %}">
+                                    <span class="fx-nom" title="{{ p.equipo_local.nombre }}">{{ p.equipo_local.nombre }}</span>
+                                    {% if p.equipo_local.escudo %}<img src="{{ p.equipo_local.escudo.url }}" alt="" class="fx-esc" loading="lazy">{% else %}<span class="fx-esc" aria-hidden="true">{{ p.equipo_local.nombre|iniciales }}</span>{% endif %}
+                                    {% if p.estado != 'PROG' %}<b class="fx-g">{{ p.goles_local }}</b>{% endif %}
+                                </span>
+                                <span class="fx-centro">
+                                    {% if p.estado == 'VIVO' %}<span class="fx-estado vivo"><span class="cp-pulso" aria-hidden="true"></span>En juego</span>
+                                    {% elif p.estado == 'WO' %}<span class="fx-estado">W.O.</span>
+                                    {% elif p.estado == 'JUG' %}<span class="fx-guion" aria-label="a">-</span><span class="fx-estado fin">Final</span>
+                                    {% elif p.fecha_hora %}<span class="fx-hora"><small>{% if p.fecha_hora|date:"Y-m-d" == hoy|date:"Y-m-d" %}Hoy{% else %}{{ p.fecha_hora|date:"D j M" }}{% endif %}</small><b>{{ p.fecha_hora|date:"H:i" }}</b></span>
+                                    {% else %}<span class="fx-hora"><small>Sin hora</small><b>vs</b></span>{% endif %}
+                                </span>
+                                <span class="fx-eq vis{% if p.lado_ganador == 'V' %} gana{% elif p.lado_ganador == 'L' %} pierde{% endif %}">
+                                    {% if p.estado != 'PROG' %}<b class="fx-g">{{ p.goles_visita }}</b>{% endif %}
+                                    {% if p.equipo_visita.escudo %}<img src="{{ p.equipo_visita.escudo.url }}" alt="" class="fx-esc" loading="lazy">{% else %}<span class="fx-esc" aria-hidden="true">{{ p.equipo_visita.nombre|iniciales }}</span>{% endif %}
+                                    <span class="fx-nom" title="{{ p.equipo_visita.nombre }}">{{ p.equipo_visita.nombre }}</span>
+                                </span>
+                                {% if torneo.formato == 'GRUPOS' and p.equipo_local.grupo %}<span class="fx-grupo">Grupo {{ p.equipo_local.grupo }}</span>{% endif %}
+                            </li>
+                            {% endfor %}
+                        </ol>
+                    </section>
+                    {% endfor %}
+                </div>
             </div>
         </div>
         {% endif %}
@@ -176,3 +223,5 @@
     {% endif %}
 </div>
 {% endblock %}
+
+{% block extra_js %}<script src="{% static 'core/campeonato.js' %}" defer></script>{% endblock %}
