@@ -257,6 +257,20 @@ GUIAS = [
         'consejos': ['Guarda el enlace de tu cancha para entrar directo.'],
         'avisos': [],
     },
+    # ------------------------------------------------------------------ TODOS
+    {
+        'slug': 'instalar-app', 'roles': ['ORG', 'DIR', 'VOC', 'FAN'], 'icono': 'bi-phone', 'minutos': 1,
+        'titulo': 'Instalar NEXUS en tu celular',
+        'resumen': 'Deja NEXUS en la pantalla de inicio como una app: abre más rápido, te avisa de tus partidos y se puede ver sin internet.',
+        'pasos': [
+            {'titulo': 'Abre la guía con dibujos', 'texto': 'La guía detecta si usas Android, iPhone o computadora y te muestra dónde tocar.', 'url': 'instalar_app'},
+            {'titulo': 'En Android (Chrome)', 'texto': 'Toca los <b>tres puntos</b> arriba a la derecha y elige <b>Instalar aplicación</b> (o «Agregar a la pantalla principal»).'},
+            {'titulo': 'En iPhone (Safari)', 'texto': 'Toca el botón <b>Compartir</b> (cuadro con flecha hacia arriba), baja y elige <b>Agregar a inicio</b>.'},
+            {'titulo': 'Activa los avisos', 'texto': 'Abre NEXUS desde el nuevo ícono, entra a tu menú y toca <b>Activar avisos</b>.'},
+        ],
+        'consejos': ['En iPhone los avisos solo funcionan si abres NEXUS desde el ícono de la pantalla de inicio.'],
+        'avisos': [],
+    },
 ]
 
 PREGUNTAS = [
@@ -270,20 +284,24 @@ PREGUNTAS = [
     {'p': '¿Qué pasa si un equipo no se presenta?', 'r': 'En la mesa de control usa «Declarar Walkover (W.O.)»: el que se presentó gana 3-0. Si no llegó ninguno, es doble W.O. (0-0, nadie suma).', 'roles': ['ORG', 'VOC']},
     {'p': 'Mi vocal olvidó su contraseña', 'r': 'En Usuarios y roles toca «Nueva contraseña» junto a su nombre y compártela por WhatsApp.', 'roles': ['ORG']},
     {'p': 'Envié la solicitud de mi equipo, ¿por qué no puedo fichar?', 'r': 'Tu equipo está «Pendiente» hasta que el organizador lo apruebe. Coordina el pago por WhatsApp.', 'roles': ['DIR']},
+    {'p': '¿Necesito internet para ver la tabla?', 'r': 'Si ya la abriste antes en este celular, puedes volver a verla sin internet. Lo nuevo aparece cuando vuelve la conexión.', 'roles': ['FAN', 'DIR']},
+    {'p': '¿Cómo me entero cuando juega mi equipo?', 'r': 'Instala NEXUS en tu celular, entra al campeonato y toca «Seguir». Te avisamos cuando se programe el partido, una hora antes y cuando termine.', 'roles': ['FAN', 'DIR']},
     {'p': '¿Dónde descargo el acta de un partido?', 'r': 'En el calendario del torneo, botón «Acta» del partido finalizado.', 'roles': ['ORG', 'VOC', 'DIR']},
 ]
 
+# (palabra, significado, roles que la ven)
 GLOSARIO = [
-    ('Acta', 'Hoja oficial del partido: resultado, planilla, tarjetas, informes y firmas.'),
-    ('Categoría', 'División de equipos (Libre, Máster…). Define el color del carnet.'),
-    ('Cupos', 'Máximo de jugadores que un equipo puede fichar.'),
-    ('Dorsal', 'Número de camiseta, del 0 al 99. No se repite dentro del equipo.'),
-    ('Fixture', 'Lista de todos los partidos del campeonato, fecha por fecha.'),
-    ('Llave', 'Cruce eliminatorio: el ganador avanza y el perdedor queda fuera.'),
-    ('Lista negra', 'Jugador bloqueado: no puede ser fichado en la cancha.'),
-    ('MVP', 'Figura del partido, marcada por el vocal con ☆.'),
-    ('Vocal', 'Persona de mesa que registra lo que pasa en el partido.'),
-    ('W.O. (walkover)', 'Partido ganado porque el rival no se presentó (3-0).'),
+    ('Acta', 'Hoja oficial del partido: resultado, planilla, tarjetas, informes y firmas.', ['ORG', 'DIR', 'VOC']),
+    ('Categoría', 'División de equipos (Libre, Máster…). Define el color del carnet.', ['ORG', 'DIR', 'FAN']),
+    ('Cupos', 'Máximo de jugadores que un equipo puede fichar.', ['ORG', 'DIR']),
+    ('Dorsal', 'Número de camiseta, del 0 al 99. No se repite dentro del equipo.', ['ORG', 'DIR', 'VOC']),
+    ('Fixture', 'Lista de todos los partidos del campeonato, fecha por fecha.', ['ORG', 'DIR', 'VOC', 'FAN']),
+    ('Llave', 'Cruce eliminatorio: el ganador avanza y el perdedor queda fuera.', ['ORG', 'DIR', 'VOC', 'FAN']),
+    ('Lista negra', 'Jugador bloqueado: no puede ser fichado en la cancha.', ['ORG']),
+    ('MVP', 'Figura del partido, marcada por el vocal con ☆.', ['ORG', 'DIR', 'VOC', 'FAN']),
+    ('Vocal', 'Persona de mesa que registra lo que pasa en el partido.', ['ORG', 'DIR', 'VOC', 'FAN']),
+    ('W.O. (walkover)', 'Partido ganado porque el rival no se presentó (3-0).', ['ORG', 'DIR', 'VOC', 'FAN']),
+    ('App instalada', 'NEXUS guardado en la pantalla de inicio del celular: abre como una aplicación, avisa y funciona sin internet.', ['ORG', 'DIR', 'VOC', 'FAN']),
 ]
 
 GUIAS_POR_SLUG = {g['slug']: g for g in GUIAS}
@@ -312,3 +330,8 @@ AYUDA_POR_PANTALLA = {
     'solicitar_inscripcion': 'inscribir-mi-equipo',
     'mis_finanzas_equipo': 'mis-pagos',
 }
+
+
+def guias_de(rol):
+    """Guías que le tocan a un rol, en el orden en que están escritas."""
+    return [g for g in GUIAS if rol in g['roles']]

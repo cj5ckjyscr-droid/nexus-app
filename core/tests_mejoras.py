@@ -485,16 +485,21 @@ class CentroAyudaTest(DosCanchasTestCase):
             self.assertIn(p['guia'], GUIAS_POR_SLUG)
         for slug in AYUDA_POR_PANTALLA.values():
             self.assertIn(slug, GUIAS_POR_SLUG)
-        # Anónimo y organizador pueden abrir todas las guías
-        for usuario in (None, "org_a"):
+        # Cada rol abre sus guías; las de otro rol lo devuelven a su ayuda
+        for usuario, rol in ((None, "FAN"), ("org_a", "ORG")):
             if usuario:
                 self.client.login(username=usuario, password="pass12345")
             for g in GUIAS:
                 r = self.client.get(f"/ayuda/{g['slug']}/")
-                self.assertContains(r, g['titulo'], msg_prefix=g['slug'])
+                if rol in g['roles']:
+                    self.assertContains(r, g['titulo'], msg_prefix=g['slug'])
+                else:
+                    self.assertEqual(r.status_code, 302, g['slug'])
         self.assertEqual(self.client.get("/ayuda/no-existe/").status_code, 404)
 
     def test_centro_de_ayuda_filtra_por_rol(self):
+        from django.contrib.auth.models import User
+        self.client.force_login(User.objects.create_superuser("soporte_ay", password="x"))
         r = self.client.get("/ayuda/?rol=VOC")
         self.assertEqual(r.status_code, 200)
         slugs = {g['slug'] for g in r.context["guias"]}
