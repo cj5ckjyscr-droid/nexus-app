@@ -1,0 +1,1 @@
+/* Cámara (tarea 8). */

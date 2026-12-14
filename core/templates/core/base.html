@@ -7,6 +7,13 @@
     <meta name="color-scheme" content="light">
     <meta name="theme-color" content="#FFFFFF">
     <meta name="csrf-token" content="{{ csrf_token }}">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="{% static 'core/iconos/favicon-32.png' %}" sizes="32x32">
+    <link rel="apple-touch-icon" href="{% static 'core/iconos/apple-touch-icon.png' %}">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="NEXUS">
     <title>{% block title %}{% if complejo %}{{ complejo.nombre }}{% else %}NEXUS SPORTOPS{% endif %}{% endblock %}</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700;800&family=Inter:wght@400;500;600;700;800&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
@@ -494,6 +501,24 @@
         }
     </style>
     <link rel="stylesheet" href="{% static 'core/deportivo.css' %}">
+    <style>
+        /* App instalable: copia sin conexión y pasos de instalación en iPhone */
+        .nx-copia { position: sticky; top: 64px; z-index: 1020; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 14px; background: #FEF3C7; color: #78350F; font-size: .86rem; font-weight: 600; border-bottom: 1px solid #FDE68A; }
+        .nx-instalar { color: var(--brand-primary) !important; font-weight: 700 !important; }
+        .nx-ios { position: fixed; inset: 0; z-index: 2000; display: none; align-items: flex-end; justify-content: center; background: rgba(15, 23, 42, .45); padding: 12px; }
+        .nx-ios.abierto { display: flex; }
+        .nx-ios-hoja { width: 100%; max-width: 440px; background: #fff; border-radius: 22px; padding: 22px 20px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px -10px rgba(0,0,0,.3); animation: nxSubeHoja .32s cubic-bezier(.16,1,.3,1); }
+        .nx-ios-hoja h2 { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 800; text-transform: uppercase; font-size: 1.6rem; line-height: 1; margin: 0 0 6px; color: #12261B; }
+        .nx-ios-hoja p { color: #5B6670; font-size: .92rem; margin: 0 0 12px; }
+        .nx-ios-hoja ol { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 10px; }
+        .nx-ios-hoja li { display: flex; align-items: center; gap: 12px; font-size: .95rem; color: #12261B; }
+        .nx-ios-ico { width: 40px; height: 40px; border-radius: 12px; background: #EEF5F0; color: #166534; display: grid; place-items: center; font-size: 1.2rem; flex-shrink: 0; }
+        .nx-ios-nota { font-size: .82rem !important; }
+        .nx-ios-cerrar { width: 100%; min-height: 48px; border: 0; border-radius: 14px; background: #166534; color: #fff; font-weight: 700; }
+        @keyframes nxSubeHoja { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+        @media (prefers-reduced-motion: reduce) { .nx-ios-hoja { animation: none; } }
+        @media (max-width: 576px) { .nx-copia { top: 56px; } }
+    </style>
     {% block extra_css %}{% endblock %}
 
     <style>
@@ -802,6 +827,7 @@
                         {% endif %}
                     {% endif %}
 
+                    <li data-instalar hidden><a class="nx-link nx-instalar" href="#"><i class="bi bi-phone"></i>Instalar app</a></li>
                     <li><a class="nx-link nx-ayuda {% if seccion_nav == 'ayuda' %}activo{% endif %}" href="{% url 'centro_ayuda' %}" title="Centro de ayuda"><i class="bi bi-question-circle"></i><span class="d-lg-none">Ayuda</span><span class="visually-hidden d-none d-lg-inline">Ayuda</span></a></li>
 
                     {% if user.is_authenticated %}
@@ -1103,6 +1129,8 @@
         })();
     </script>
 
+    <script src="{% static 'core/nexus_bd.js' %}"></script>
+    <script src="{% static 'core/app.js' %}"></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

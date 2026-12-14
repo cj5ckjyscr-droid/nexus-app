@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.urls import path, include
-from core import views, views_relampago
+from core import views, views_app, views_relampago
 from django.contrib.auth import views as auth_views
 from django.conf import settings
 from django.conf.urls.static import static
@@ -10,6 +10,10 @@ urlpatterns = [
 
     # 1. LANDING SAAS Y LOGIN
     path('', views.landing_principal, name='landing_principal'),
+    path('sw.js', views_app.service_worker, name='service_worker'),
+    path('manifest.webmanifest', views_app.manifest, name='manifest'),
+    path('sin-internet/', views_app.sin_internet, name='sin_internet'),
+    path('app/inicio/', views_app.inicio_app, name='inicio_app'),
     path('login/', auth_views.LoginView.as_view(template_name='core/login.html'), name='login'),
     path('logout/', auth_views.LogoutView.as_view(next_page='login'), name='logout'),
     path('registro/', views.registro_publico, name='registro_publico'),
