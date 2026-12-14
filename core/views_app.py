@@ -1,6 +1,7 @@
 """App instalable (PWA): service worker, manifest y página «sin internet»."""
 import hashlib
 import json
+from pathlib import Path
 
 from django.conf import settings
 from django.http import HttpResponse, JsonResponse
@@ -36,11 +37,32 @@ def _precarga():
     return urls
 
 
+_HUELLA = None
+
+
+def _huella_estaticos():
+    """Huella del contenido de los archivos estáticos de la app. Las URLs no
+    llevan hash (StaticFilesStorage), así que sin esto un teléfono seguiría con
+    el JS viejo tras un despliegue. Se calcula una vez por proceso (cada
+    despliegue reinicia) y siempre en desarrollo."""
+    global _HUELLA
+    if _HUELLA and not settings.DEBUG:
+        return _HUELLA
+    raiz = Path(__file__).resolve().parent / 'static'
+    h = hashlib.sha1()
+    for archivo in sorted(raiz.rglob('*')):
+        if archivo.is_file():
+            h.update(str(archivo.relative_to(raiz)).encode())
+            h.update(archivo.read_bytes())
+    _HUELLA = h.hexdigest()
+    return _HUELLA
+
+
 @cache_control(no_cache=True)
 def service_worker(request):
     precarga = _precarga()
     fuente = get_template('core/sw.js').template.source
-    version = hashlib.sha1((fuente + '|'.join(precarga + EXTERNOS)).encode()).hexdigest()[:10]
+    version = hashlib.sha1((fuente + '|'.join(precarga + EXTERNOS) + _huella_estaticos()).encode()).hexdigest()[:10]
     cuerpo = get_template('core/sw.js').render({
         'version': 'v' + version,
         'precarga': json.dumps(precarga),

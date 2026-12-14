@@ -34,3 +34,26 @@ class PwaTest(TestCase):
         self.assertContains(r, 'rel="manifest"')
         self.assertContains(r, 'apple-touch-icon')
         self.assertContains(r, 'core/app.js')
+
+
+class VersionServiceWorkerTest(TestCase):
+    """Si cambia un archivo de la app (aunque su URL sea la misma), cambia la
+    versión: el teléfono descarta lo guardado y baja lo nuevo."""
+
+    def test_version_cambia_con_el_contenido(self):
+        import re
+        from unittest import mock
+        from core import views_app
+
+        def version():
+            return re.search(r"nexus-(v[0-9a-f]+)", self.client.get('/sw.js').content.decode()).group(1)
+
+        with mock.patch.object(views_app, '_huella_estaticos', return_value='aaa'):
+            a = version()
+        with mock.patch.object(views_app, '_huella_estaticos', return_value='bbb'):
+            b = version()
+        self.assertNotEqual(a, b)
+
+    def test_huella_lee_los_archivos(self):
+        from core import views_app
+        self.assertRegex(views_app._huella_estaticos(), r'^[0-9a-f]{40}$')
