@@ -51,3 +51,65 @@ class EnvioSinHistorialMiddleware:
                 and response.get('Content-Type', '').startswith('text/html')):
             response['Cache-Control'] = 'no-store'
         return response
+
+
+class EnvioUnicoMiddleware:
+    """Cero duplicados en todo el sistema. Los formularios de la plantilla base
+    llevan un campo oculto `_envio` con un código único (UUID) que se genera al
+    cargar el formulario. El primer POST con ese código «reclama» el código en
+    la base de datos (que no acepta dos iguales); si llega otra vez el mismo
+    código —reintento por mala señal, doble toque— no se vuelve a ejecutar la
+    vista: se responde con el mismo destino de la primera vez.
+
+    Solo cuenta como hecho un envío que terminó en redirección (así trabajan
+    todas las vistas de NEXUS al guardar). Si la vista devuelve la página con
+    errores o falla, el código se libera para poder corregir y reenviar."""
+
+    REDIRECCIONES = (301, 302, 303, 307, 308)
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        codigo = self._codigo(request)
+        if codigo is None:
+            return self.get_response(request)
+        from django.db import IntegrityError, transaction
+        from django.http import HttpResponse, HttpResponseRedirect
+        from .models import EnvioProcesado
+        user = request.user if request.user.is_authenticated else None
+        try:
+            with transaction.atomic():
+                envio = EnvioProcesado.objects.create(codigo=codigo, usuario=user, ruta=request.path[:200])
+        except IntegrityError:
+            previo = EnvioProcesado.objects.filter(codigo=codigo).first()
+            if previo is None or previo.usuario_id != (user.id if user else None):
+                return HttpResponse("Este envío no es válido. Recarga la página.", status=409)
+            destino = previo.respuesta.get('redirigir')
+            if destino:
+                return HttpResponseRedirect(destino)
+            return HttpResponse("Este envío ya se está procesando.", status=409)
+        try:
+            response = self.get_response(request)
+        except Exception:
+            EnvioProcesado.objects.filter(pk=envio.pk).delete()
+            raise
+        if response.status_code in self.REDIRECCIONES:
+            envio.respuesta = {'redirigir': response['Location']}
+            envio.save(update_fields=['respuesta'])
+        else:
+            EnvioProcesado.objects.filter(pk=envio.pk).delete()
+        return response
+
+    @staticmethod
+    def _codigo(request):
+        if request.method != 'POST':
+            return None
+        import uuid
+        valor = request.POST.get('_envio')
+        if not valor:
+            return None
+        try:
+            return uuid.UUID(valor)
+        except (ValueError, AttributeError, TypeError):
+            return None

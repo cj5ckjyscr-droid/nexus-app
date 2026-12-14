@@ -959,6 +959,9 @@
                 var t = document.createElement('input');
                 t.type = 'hidden'; t.name = 'csrfmiddlewaretoken'; t.value = csrf;
                 f.appendChild(t);
+                // El mismo enlace reintentado conserva su código: el servidor no lo repite
+                a.dataset.envio = a.dataset.envio || codigoEnvio();
+                asegurarEnvio(f, a.dataset.envio);
                 document.body.appendChild(f);
                 enviarSinHistorial(f, null, function () { a.classList.remove('enviando'); });
             });
@@ -972,6 +975,7 @@
                 if (!navigator.onLine) { e.preventDefault(); avisarSinConexion(); return; }
                 if (f.dataset.enviando === '1') { e.preventDefault(); return; }
                 f.dataset.enviando = '1';
+                asegurarEnvio(f);
                 var boton = e.submitter;
                 setTimeout(function () { if (boton) boton.classList.add('enviando'); }, 0);
                 // Si la red se cuelga, se libera a los 20 s para poder reintentar
@@ -998,6 +1002,24 @@
             // Cada «guardar» recargaba la página y sumaba una entrada: el botón
             // atrás del celular repasaba pasos ya hechos. Ahora el formulario se
             // envía en segundo plano y el resultado reemplaza la página actual.
+            // ---------- Cero duplicados ----------
+            // Cada formulario lleva un código único (_envio). Si el mismo envío
+            // llega dos veces al servidor (reintento por mala señal), no se repite.
+            function codigoEnvio() {
+                if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+                var b = new Uint8Array(16); crypto.getRandomValues(b);
+                b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+                var h = Array.prototype.map.call(b, function (x) { return (x + 256).toString(16).slice(1); }).join('');
+                return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+            }
+            function asegurarEnvio(f, codigo) {
+                if (f.querySelector('input[name="_envio"]')) return;
+                var i = document.createElement('input');
+                i.type = 'hidden'; i.name = '_envio'; i.value = codigo || codigoEnvio();
+                f.appendChild(i);
+            }
+            window.NexusEnvio = { codigo: codigoEnvio, asegurar: asegurarEnvio };
+
             function urlDeFormulario(f) {
                 return new URL(f.getAttribute('action') || location.href, location.href);
             }

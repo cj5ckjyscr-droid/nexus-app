@@ -791,6 +791,21 @@ class RegistroCambio(models.Model):
         return f"{self.get_accion_display()} · {self.objeto}"
 
 
+class EnvioProcesado(models.Model):
+    """Código único de cada envío (formulario o evento de vocalía). La base de
+    datos no acepta dos iguales: si un envío llega dos veces (reintento, doble
+    toque, señal que se cortó) el segundo no hace nada. Se borra a los 2 días."""
+    codigo = models.UUIDField(unique=True)
+    usuario = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True, related_name='+')
+    ruta = models.CharField(max_length=200)
+    respuesta = models.JSONField(default=dict, blank=True)
+    fecha = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    def __str__(self):
+        return f"{self.codigo} {self.ruta}"
+
+
+DIAS_RETENCION_ENVIOS = 2
 DIAS_RETENCION_TRAZABILIDAD = 20
 
 
@@ -806,4 +821,5 @@ def limpiar_trazabilidad_vieja(forzar=False):
     corte = timezone.now() - timedelta(days=DIAS_RETENCION_TRAZABILIDAD)
     cambios, _ = RegistroCambio.objects.filter(fecha__lt=corte).delete()
     movimientos, _ = MovimientoFinanciero.objects.filter(fecha__lt=corte).delete()
+    EnvioProcesado.objects.filter(fecha__lt=timezone.now() - timedelta(days=DIAS_RETENCION_ENVIOS)).delete()
     return cambios, movimientos
