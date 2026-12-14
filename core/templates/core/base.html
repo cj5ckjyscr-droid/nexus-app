@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light">
-    <meta name="theme-color" content="#FFFFFF">
+    <meta name="theme-color" content="#0E4A2E">
     <meta name="csrf-token" content="{{ csrf_token }}">
     <meta name="nexus-usuario" content="{% if user.is_authenticated %}{{ user.id }}{% endif %}">
     <link rel="manifest" href="/manifest.webmanifest">
@@ -509,7 +509,7 @@
         .nx-ios { position: fixed; inset: 0; z-index: 2000; display: none; align-items: flex-end; justify-content: center; background: rgba(15, 23, 42, .45); padding: 12px; }
         .nx-ios.abierto { display: flex; }
         .nx-ios-hoja { width: 100%; max-width: 440px; background: #fff; border-radius: 22px; padding: 22px 20px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px -10px rgba(0,0,0,.3); animation: nxSubeHoja .32s cubic-bezier(.16,1,.3,1); }
-        .nx-ios-hoja h2 { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 800; text-transform: uppercase; font-size: 1.6rem; line-height: 1; margin: 0 0 6px; color: #12261B; }
+        .nx-ios-hoja h2 { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 1.35rem; line-height: 1.15; margin: 0 0 6px; color: #12261B; }
         .nx-ios-hoja p { color: #5B6670; font-size: .92rem; margin: 0 0 12px; }
         .nx-ios-hoja ol { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 10px; }
         .nx-ios-hoja li { display: flex; align-items: center; gap: 12px; font-size: .95rem; color: #12261B; }
@@ -650,12 +650,12 @@
             border: 1px solid #E3E8E5; background: #fff; transition: background-color .15s, color .15s, border-color .15s; flex-shrink: 0; }
         .nx-atras:hover { background: #F2F7F4; color: #14532D; border-color: #CFE0D5; }
         .nx-marca { display: flex; align-items: center; gap: .65rem; text-decoration: none; min-width: 0; }
-        .nx-logo { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: #fff; border: 1px solid #E3E8E5; box-shadow: 0 2px 6px rgba(15,31,23,.08); }
+        .nx-logo { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: #fff; box-shadow: 0 1px 4px rgba(14,74,46,.18); }
         .nx-logo-ini { display: grid; place-items: center; background: #EEF5F0; color: #166534; font-size: 1.1rem; }
         .nx-marca-txt { display: flex; flex-direction: column; line-height: 1.05; min-width: 0; }
-        .nx-marca-txt b { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 800; text-transform: uppercase; font-size: 1.15rem; line-height: 1; letter-spacing: .02em;
+        .nx-marca-txt b { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 1.02rem; line-height: 1.05; letter-spacing: 0;
             color: #12261B; max-width: 240px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-        .nx-marca-txt small { font-size: .64rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #6B7A72; margin-top: .15rem; }
+        .nx-marca-txt small { font-size: .74rem; font-weight: 600; color: #6B7A72; margin-top: .1rem; }
         .nx-toggler { border: 1px solid #E3E8E5 !important; color: #12261B; font-size: 1.5rem; padding: .15rem .55rem; border-radius: 11px; box-shadow: none !important; background: #fff; }
         .nx-lista { gap: .1rem; }
         .nx-link { display: flex; align-items: center; gap: .45rem; padding: .55rem .8rem; border-radius: 11px; color: #3F4A45; font-weight: 600; font-size: .92rem;
@@ -668,23 +668,25 @@
         .nx-link.activo::before { content: ""; position: absolute; left: .8rem; right: .8rem; bottom: .2rem; height: 2px; border-radius: 2px; background: #166534; }
         .nx-link.dropdown-toggle::after { margin-left: .15rem; opacity: .45; }
         .nx-ayuda { padding: .55rem .65rem; }
-        .nx-menu { border: 1px solid #E6EAE8; border-radius: 16px; padding: .45rem; min-width: 300px; box-shadow: 0 22px 40px -22px rgba(15,31,23,.3); margin-top: .5rem !important; background: #fff; }
-        .nx-item { display: flex; align-items: center; gap: .75rem; padding: .55rem .65rem; border-radius: 11px; text-decoration: none; color: #12261B; width: 100%; background: none; border: 0; text-align: left; transition: background-color .12s; }
-        .nx-item:hover, .nx-item:focus-visible { background: #F4F8F5; color: #12261B; }
-        .nx-item > i { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: #F1F5F2; color: #166534; font-size: 1.05rem; flex-shrink: 0; transition: background-color .12s, color .12s; }
-        .nx-item:hover > i { background: #E2EFE6; }
-        .nx-item span { display: flex; flex-direction: column; line-height: 1.2; }
-        .nx-item b { font-weight: 700; font-size: .9rem; }
-        .nx-item small { font-size: max(11px, .76rem); color: #5B6670; }
-        .nx-salir b, .nx-salir > i { color: #B42318 !important; }
-        .nx-salir > i { background: #FDF1F0 !important; }
-        .nx-salir:hover { background: #FDF6F5; }
-        .nx-menu-cab { padding: .5rem .65rem .6rem; border-bottom: 1px solid #EEF1EF; margin-bottom: .35rem; display: flex; flex-direction: column; }
-        .nx-menu-cab small { color: #5B6670; font-size: max(11px, .78rem); }
+        .nx-menu { border: 1px solid #E3E9E5; border-radius: 14px; padding: 6px; min-width: 236px; box-shadow: 0 18px 36px -20px rgba(14,74,46,.35); margin-top: .5rem !important; background: #fff; }
+        .nx-item { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 8px 10px; border-radius: 9px; text-decoration: none; color: #16241C; width: 100%; background: none; border: 0; text-align: left; font-size: .92rem; font-weight: 600; transition: background-color .12s; }
+        .nx-item:hover, .nx-item:focus-visible { background: #F1F6F2; color: #0E4A2E; }
+        .nx-item > i { width: 20px; text-align: center; color: #0E4A2E; font-size: 1.05rem; flex-shrink: 0; opacity: .8; }
+        .nx-item:hover > i { opacity: 1; }
+        .nx-item span { display: flex; align-items: center; gap: 6px; line-height: 1.2; }
+        .nx-salir, .nx-salir > i { color: #B42318 !important; }
+        .nx-salir:hover { background: #FDF3F2; }
+        .nx-menu-grupo { font-size: .78rem; font-weight: 700; color: #6B7A72; padding: 10px 10px 4px; }
+        .nx-menu-grupo:first-child { padding-top: 4px; }
+        .nx-menu-linea { margin: 6px 4px; border-color: #E3E9E5; opacity: 1; }
+        .nx-menu-cab { padding: 8px 10px 12px; border-bottom: 1px solid #EEF1EF; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+        .nx-menu-cab > span:last-child { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+        .nx-menu-cab b { font-size: .95rem; color: #16241C; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .nx-menu-cab small { color: #5B6670; font-size: .8rem; }
         .nx-perfil { display: flex; align-items: center; gap: .55rem; padding: .3rem .6rem .3rem .3rem; border-radius: 999px; border: 1px solid #E3E8E5; text-decoration: none; color: #12261B; margin-left: .35rem; background: #fff; transition: background-color .15s, border-color .15s; }
         .nx-perfil:hover, .nx-perfil.show { background: #F3F6F4; border-color: #CFE0D5; color: #12261B; }
         .nx-perfil::after { opacity: .45; }
-        .nx-avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #166534; color: #fff; font-weight: 800; font-family: 'Barlow Condensed', sans-serif; font-size: 1.05rem; }
+        .nx-avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #166534; color: #fff; font-weight: 800; font-family: 'Outfit', sans-serif; font-size: 1rem; }
         .nx-perfil-txt { display: flex; flex-direction: column; line-height: 1.05; }
         .nx-perfil-txt b { font-size: .86rem; }
         .nx-perfil-txt small { font-size: max(11px, .7rem); color: #6B7A72; font-weight: 600; }
@@ -710,17 +712,17 @@
                 box-shadow: 0 18px 34px -24px rgba(15,31,23,.35); max-height: calc(100vh - 90px); overflow-y: auto; }
             .nx-lista { gap: .1rem; }
             .nx-link.activo::before { display: none; }
-            .nx-grupo > .dropdown-toggle { pointer-events: none; color: #166534; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; font-size: .95rem; padding: .75rem .5rem .35rem; background: none !important; }
+            .nx-grupo > .dropdown-toggle { pointer-events: none; color: #0E4A2E; font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 1rem; padding: .75rem .5rem .35rem; background: none !important; }
             .nx-grupo > .dropdown-toggle i { color: #166534; }
             .nx-grupo > .dropdown-toggle::after { display: none; }
             .nx-grupo > .nx-menu { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .35rem; position: static !important; transform: none !important;
                 background: transparent; border: 0; box-shadow: none; padding: 0 0 .45rem; margin: 0 !important; min-width: 0; animation: none !important; }
-            .nx-grupo .nx-item { background: #F7F9F8; border: 1px solid #EDF1EE; padding: .55rem; }
-            .nx-grupo .nx-item small { display: none; }
-            .nx-grupo .nx-item > i { width: 32px; height: 32px; background: #fff; }
+            .nx-grupo .nx-item { background: #F6F9F7; border: 1px solid #EAF0EC; min-height: 48px; }
+            .nx-grupo .nx-menu-grupo { grid-column: 1 / -1; padding: 6px 4px 0; }
             .nx-usuario { margin-top: .4rem; border-top: 1px solid #EEF1EF; padding-top: .55rem; }
             .nx-usuario > .nx-menu { position: static !important; transform: none !important; box-shadow: none; border: 0; padding: .3rem 0 0; margin: 0 !important; min-width: 0; }
             .nx-perfil { margin-left: 0; display: inline-flex; }
+            .nx-usuario .nx-menu-cab { display: none; }
             .nx-acceso { margin: .5rem 0 0; }
             .nx-acceso a { flex: 1; text-align: center; }
             .nx-marca-txt b { max-width: 190px; font-size: 1.05rem; }
@@ -739,11 +741,11 @@
                 <a class="nx-marca" href="{% if user.is_superuser and not complejo_soporte %}{% url 'dashboard_saas' %}{% elif user.is_authenticated and rol_nav_efectivo != 'FAN' %}{% url 'dashboard' %}{% elif complejo %}{% url 'portal_complejo' complejo.slug %}{% else %}{% url 'landing_principal' %}{% endif %}">
                     {% with marca=complejo|default:cancha_nav %}
                     {% if marca %}
-                        {% if marca.logo %}<img src="{{ marca.logo.url }}" alt="" class="nx-logo">{% else %}<span class="nx-logo nx-logo-ini" aria-hidden="true"><i class="bi bi-trophy-fill"></i></span>{% endif %}
+                        <img src="{% if marca.logo %}{{ marca.logo.url }}{% else %}{% static 'core/marca/emblema.webp' %}{% endif %}" alt="" class="nx-logo" width="40" height="40">
                         <span class="nx-marca-txt" title="{{ marca.nombre }}"><b>{{ marca.nombre }}</b><small>NEXUS SPORTOPS</small></span>
                     {% else %}
-                        {% if config_global.logo_sistema %}<img src="{{ config_global.logo_sistema.url }}" alt="" class="nx-logo">{% else %}<span class="nx-logo nx-logo-ini" aria-hidden="true"><i class="bi bi-layers-fill"></i></span>{% endif %}
-                        <span class="nx-marca-txt"><b>NEXUS SPORTOPS</b><small>Gestión deportiva</small></span>
+                        <img src="{% static 'core/marca/emblema.webp' %}" alt="" class="nx-logo" width="40" height="40">
+                        <span class="nx-marca-txt"><b>NEXUS SPORTOPS</b><small>Gestión de torneos</small></span>
                     {% endif %}
                     {% endwith %}
                 </a>
@@ -768,14 +770,16 @@
                             <li class="dropdown nx-grupo">
                                 <a class="nx-link dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-shield-lock-fill"></i>Panel SaaS</a>
                                 <div class="dropdown-menu dropdown-menu-end nx-menu">
-                                    <a class="nx-item" href="{% url 'dashboard_saas' %}"><i class="bi bi-speedometer2"></i><span><b>Resumen</b><small>Ingresos, clientes y vencimientos</small></span></a>
-                                    <a class="nx-item" href="{% url 'gestionar_canchas_saas' %}"><i class="bi bi-buildings"></i><span><b>Canchas</b><small>Clientes y modo soporte</small></span></a>
-                                    <a class="nx-item" href="{% url 'gestionar_planes_saas' %}"><i class="bi bi-tags"></i><span><b>Planes</b><small>Paquetes y precios</small></span></a>
-                                    <a class="nx-item" href="{% url 'registrar_pago_saas' %}"><i class="bi bi-cash-coin"></i><span><b>Pagos</b><small>Mensualidades de las canchas</small></span></a>
-                                    <a class="nx-item" href="{% url 'gestionar_roles_prueba' %}"><i class="bi bi-person-badge"></i><span><b>Rol de prueba</b><small>Canchas demo para probar</small></span></a>
-                                    <a class="nx-item" href="{% url 'precios_publicos' %}"><i class="bi bi-globe"></i><span><b>Precios públicos</b><small>Lo que ve un cliente nuevo</small></span></a>
-                                    <a class="nx-item" href="{% url 'vitrina_nexus' %}"><i class="bi bi-play-circle"></i><span><b>Vitrina de NEXUS</b><small>Capturas para promocionar</small></span></a>
-                                    <a class="nx-item" href="{% url 'probar_correo_saas' %}"><i class="bi bi-envelope-check"></i><span><b>Probar correo</b><small>Recuperación de contraseñas</small></span></a>
+                                    <div class="nx-menu-grupo">Negocio</div>
+                                    <a class="nx-item" href="{% url 'dashboard_saas' %}"><i class="bi bi-speedometer2"></i><span>Resumen</span></a>
+                                    <a class="nx-item" href="{% url 'gestionar_canchas_saas' %}"><i class="bi bi-buildings"></i><span>Canchas</span></a>
+                                    <a class="nx-item" href="{% url 'registrar_pago_saas' %}"><i class="bi bi-cash-coin"></i><span>Pagos</span></a>
+                                    <a class="nx-item" href="{% url 'gestionar_planes_saas' %}"><i class="bi bi-tags"></i><span>Planes</span></a>
+                                    <div class="nx-menu-grupo">Herramientas</div>
+                                    <a class="nx-item" href="{% url 'gestionar_roles_prueba' %}"><i class="bi bi-person-badge"></i><span>Rol de prueba</span></a>
+                                    <a class="nx-item" href="{% url 'vitrina_nexus' %}"><i class="bi bi-play-circle"></i><span>Vitrina de NEXUS</span></a>
+                                    <a class="nx-item" href="{% url 'precios_publicos' %}"><i class="bi bi-globe"></i><span>Precios públicos</span></a>
+                                    <a class="nx-item" href="{% url 'probar_correo_saas' %}"><i class="bi bi-envelope-check"></i><span>Probar correo</span></a>
                                 </div>
                             </li>
 
@@ -784,38 +788,38 @@
                             <li class="dropdown nx-grupo">
                                 <a class="nx-link dropdown-toggle {% if seccion_nav == 'competicion' %}activo{% endif %}" href="#" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-trophy"></i>Competición</a>
                                 <div class="dropdown-menu nx-menu">
-                                    <a class="nx-item" href="{% url 'gestionar_torneos' %}"><i class="bi bi-trophy"></i><span><b>Torneos</b><small>Crear, precios y multas</small></span></a>
-                                    <a class="nx-item" href="{% url 'gestionar_categorias' %}"><i class="bi bi-tags"></i><span><b>Categorías</b><small>Divisiones y color de carnet</small></span></a>
-                                    <a class="nx-item" href="{% url 'programar_partidos' %}"><i class="bi bi-calendar-event"></i><span><b>Campeonato y fixture</b><small>Fechas, mesa y actas</small></span></a>
-                                    <a class="nx-item" href="{% url 'seleccionar_reporte' %}"><i class="bi bi-bar-chart"></i><span><b>Estadísticas</b><small>Tablas, goleadores y figuras</small></span></a>
+                                    <a class="nx-item" href="{% url 'gestionar_torneos' %}"><i class="bi bi-trophy"></i><span>Torneos</span></a>
+                                    <a class="nx-item" href="{% url 'gestionar_categorias' %}"><i class="bi bi-tags"></i><span>Categorías</span></a>
+                                    <a class="nx-item" href="{% url 'programar_partidos' %}"><i class="bi bi-calendar-event"></i><span>Campeonato y fixture</span></a>
+                                    <a class="nx-item" href="{% url 'seleccionar_reporte' %}"><i class="bi bi-bar-chart"></i><span>Estadísticas</span></a>
                                 </div>
                             </li>
                             <li class="dropdown nx-grupo">
                                 <a class="nx-link dropdown-toggle {% if seccion_nav == 'equipos' %}activo{% endif %}" href="#" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-shield"></i>Equipos</a>
                                 <div class="dropdown-menu nx-menu">
-                                    <a class="nx-item" href="{% url 'gestionar_solicitudes' %}"><i class="bi bi-inbox"></i><span><b>Solicitudes</b><small>Aprobar inscripciones</small></span></a>
-                                    <a class="nx-item" href="{% url 'gestionar_equipos' %}"><i class="bi bi-shield"></i><span><b>Equipos</b><small>Registro, cupos y carnets</small></span></a>
-                                    <a class="nx-item" href="{% url 'admin_gestion_jugadores' %}"><i class="bi bi-people"></i><span><b>Jugadores</b><small>Traspasos y sanciones</small></span></a>
-                                    <a class="nx-item" href="{% url 'gestionar_jugadores' %}"><i class="bi bi-person-plus"></i><span><b>Fichar jugadores</b><small>Inscribir en un equipo</small></span></a>
+                                    <a class="nx-item" href="{% url 'gestionar_solicitudes' %}"><i class="bi bi-inbox"></i><span>Solicitudes</span></a>
+                                    <a class="nx-item" href="{% url 'gestionar_equipos' %}"><i class="bi bi-shield"></i><span>Equipos</span></a>
+                                    <a class="nx-item" href="{% url 'admin_gestion_jugadores' %}"><i class="bi bi-people"></i><span>Jugadores</span></a>
+                                    <a class="nx-item" href="{% url 'gestionar_jugadores' %}"><i class="bi bi-person-plus"></i><span>Fichar jugadores</span></a>
                                 </div>
                             </li>
                             <li class="dropdown nx-grupo">
                                 <a class="nx-link dropdown-toggle {% if seccion_nav == 'finanzas' %}activo{% endif %}" href="#" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-cash-stack"></i>Finanzas</a>
                                 <div class="dropdown-menu nx-menu">
-                                    <a class="nx-item" href="{% url 'gestionar_finanzas' %}"><i class="bi bi-cash-stack"></i><span><b>Cobros</b><small>Inscripciones y multas</small></span></a>
-                                    <a class="nx-item" href="{% url 'cierre_diario_caja' %}"><i class="bi bi-clock-history"></i><span><b>Caja diaria</b><small>Lo que entró hoy</small></span></a>
-                                    <a class="nx-item" href="{% url 'trazabilidad_financiera' %}"><i class="bi bi-journal-text"></i><span><b>Trazabilidad</b><small>Historial de cada movimiento</small></span></a>
+                                    <a class="nx-item" href="{% url 'gestionar_finanzas' %}"><i class="bi bi-cash-stack"></i><span>Cobros</span></a>
+                                    <a class="nx-item" href="{% url 'cierre_diario_caja' %}"><i class="bi bi-clock-history"></i><span>Caja diaria</span></a>
+                                    <a class="nx-item" href="{% url 'trazabilidad_financiera' %}"><i class="bi bi-journal-text"></i><span>Trazabilidad</span></a>
                                 </div>
                             </li>
                             <li class="dropdown nx-grupo">
                                 <a class="nx-link dropdown-toggle {% if seccion_nav == 'cancha' %}activo{% endif %}" href="#" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-geo-alt"></i>Mi cancha</a>
                                 <div class="dropdown-menu dropdown-menu-end nx-menu">
-                                    <a class="nx-item" href="{% url 'gestionar_usuarios' %}"><i class="bi bi-person-gear"></i><span><b>Usuarios y roles</b><small>Vocales, staff y dirigentes</small></span></a>
-                                    <a class="nx-item" href="{% url 'planillas_cancha' %}"><i class="bi bi-clipboard-check"></i><span><b>Planillas de vocalía{% if revisiones_planilla %} <span class="badge rounded-pill text-bg-warning">{{ revisiones_planilla }}</span>{% endif %}</b><small>Qué teléfono lleva cada partido</small></span></a>
-                                    <a class="nx-item" href="{% url 'gestionar_medios' %}"><i class="bi bi-image"></i><span><b>Medios</b><small>Galería de fotos</small></span></a>
-                                    <a class="nx-item" href="{% url 'gestionar_configuracion' %}"><i class="bi bi-sliders"></i><span><b>Ajustes</b><small>Logo y valores base</small></span></a>
-                                    {% if cancha_nav %}<a class="nx-item" href="{% url 'portal_complejo' cancha_nav.slug %}"><i class="bi bi-globe"></i><span><b>Portal público</b><small>Lo que ven jugadores e hinchas</small></span></a>{% endif %}
-                                    {% if es_entorno_prueba %}<a class="nx-item" href="{% url 'prueba_seleccionar_equipo' %}"><i class="bi bi-person-badge"></i><span><b>Probar como dirigente</b><small>Entorno de prueba</small></span></a>{% endif %}
+                                    <a class="nx-item" href="{% url 'gestionar_usuarios' %}"><i class="bi bi-person-gear"></i><span>Usuarios y roles</span></a>
+                                    <a class="nx-item" href="{% url 'planillas_cancha' %}"><i class="bi bi-clipboard-check"></i><span>Planillas de vocalía{% if revisiones_planilla %} <span class="badge rounded-pill text-bg-warning">{{ revisiones_planilla }}</span>{% endif %}</span></a>
+                                    <a class="nx-item" href="{% url 'gestionar_medios' %}"><i class="bi bi-image"></i><span>Medios</span></a>
+                                    <a class="nx-item" href="{% url 'gestionar_configuracion' %}"><i class="bi bi-sliders"></i><span>Ajustes</span></a>
+                                    {% if cancha_nav %}<a class="nx-item" href="{% url 'portal_complejo' cancha_nav.slug %}"><i class="bi bi-globe"></i><span>Portal público</span></a>{% endif %}
+                                    {% if es_entorno_prueba %}<a class="nx-item" href="{% url 'prueba_seleccionar_equipo' %}"><i class="bi bi-person-badge"></i><span>Probar como dirigente</span></a>{% endif %}
                                 </div>
                             </li>
 
@@ -832,8 +836,8 @@
                         {% endif %}
                     {% endif %}
 
-                    <li data-instalar hidden><a class="nx-link nx-instalar" href="#"><i class="bi bi-phone"></i>Instalar app</a></li>
-                    <li><a class="nx-link nx-ayuda {% if seccion_nav == 'ayuda' %}activo{% endif %}" href="{% url 'centro_ayuda' %}" title="Centro de ayuda"><i class="bi bi-question-circle"></i><span class="d-lg-none">Ayuda</span><span class="visually-hidden d-none d-lg-inline">Ayuda</span></a></li>
+                    <li data-instalar hidden class="d-lg-none"><a class="nx-link nx-instalar" href="{% url 'instalar_app' %}"><i class="bi bi-phone"></i>Instalar app</a></li>
+                    <li><a class="nx-link nx-ayuda {% if seccion_nav == 'ayuda' %}activo{% endif %}" href="{% url 'centro_ayuda' %}"><i class="bi bi-question-circle"></i>Ayuda</a></li>
 
                     {% if user.is_authenticated %}
                         <li class="dropdown nx-usuario">
@@ -842,14 +846,19 @@
                                 <span class="nx-perfil-txt"><b>{{ user.first_name|default:user.username|capfirst }}</b><small>{% if user.is_superuser and not complejo_soporte %}Administrador general{% elif rol_nav_efectivo == 'ORG' %}Organizador{% elif rol_nav_efectivo == 'DIR' %}Dirigente{% elif rol_nav_efectivo == 'VOC' %}Vocal de mesa{% else %}Aficionado{% endif %}</small></span>
                             </a>
                             <div class="dropdown-menu dropdown-menu-end nx-menu nx-menu-usuario">
-                                <div class="nx-menu-cab"><b>{{ user.get_full_name|default:user.username }}</b><small>{{ user.username }}</small></div>
-                                <a class="nx-item" href="{% url 'landing_principal' %}"><i class="bi bi-house-door"></i><span><b>Inicio global</b><small>Todas las canchas</small></span></a>
-                                <button type="button" class="nx-item" data-avisos hidden><i class="bi bi-bell"></i><span><b>Activar avisos</b><small>Partidos, solicitudes y planillas en este teléfono</small></span></button>
-                                <a class="nx-item" href="{% url 'centro_ayuda' %}"><i class="bi bi-life-preserver"></i><span><b>Centro de ayuda</b><small>Guías paso a paso</small></span></a>
-                                <a class="nx-item" href="https://wa.me/593987408528?text=Hola,%20necesito%20ayuda%20con%20NEXUS%20SPORTOPS." target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i><span><b>Soporte por WhatsApp</b><small>Te ayudamos al instante</small></span></a>
+                                <div class="nx-menu-cab">
+                                    <span class="nx-avatar" aria-hidden="true">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>
+                                    <span><b>{{ user.get_full_name|default:user.username }}</b><small>{% if user.is_superuser and not complejo_soporte %}Administrador general{% elif rol_nav_efectivo == 'ORG' %}Organizador{% elif rol_nav_efectivo == 'DIR' %}Dirigente{% elif rol_nav_efectivo == 'VOC' %}Vocal de mesa{% else %}Aficionado{% endif %}</small></span>
+                                </div>
+                                <a class="nx-item" href="{% url 'landing_principal' %}"><i class="bi bi-globe-americas"></i><span>Inicio de NEXUS</span></a>
+                                <button type="button" class="nx-item" data-avisos hidden><i class="bi bi-bell"></i><span>Activar avisos</span></button>
+                                <a class="nx-item" href="{% url 'instalar_app' %}" data-instalar hidden><i class="bi bi-phone"></i><span>Instalar app</span></a>
+                                <a class="nx-item" href="{% url 'centro_ayuda' %}"><i class="bi bi-life-preserver"></i><span>Ayuda para {% if user.is_superuser and not complejo_soporte %}ti{% elif rol_nav_efectivo == 'ORG' %}organizadores{% elif rol_nav_efectivo == 'DIR' %}dirigentes{% elif rol_nav_efectivo == 'VOC' %}vocales{% else %}ti{% endif %}</span></a>
+                                <a class="nx-item" href="https://wa.me/593987408528?text=Hola,%20necesito%20ayuda%20con%20NEXUS%20SPORTOPS." target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i><span>Soporte por WhatsApp</span></a>
+                                <hr class="nx-menu-linea">
                                 <form action="{% url 'logout' %}" method="post" class="m-0">
                                     {% csrf_token %}
-                                    <button type="submit" class="nx-item nx-salir"><i class="bi bi-box-arrow-right"></i><span><b>Cerrar sesión</b></span></button>
+                                    <button type="submit" class="nx-item nx-salir"><i class="bi bi-box-arrow-right"></i><span>Cerrar sesión</span></button>
                                 </form>
                             </div>
                         </li>

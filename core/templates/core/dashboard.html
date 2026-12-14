@@ -391,7 +391,7 @@
                 {% elif cancha_inicio %}
                     <span class="logo-inicio logo-ini" aria-hidden="true">{{ cancha_inicio.nombre|iniciales }}</span>
                 {% else %}
-                    <span class="logo-inicio logo-ini" aria-hidden="true"><i class="bi bi-trophy-fill"></i></span>
+                    <img src="{% static 'core/marca/emblema.webp' %}" alt="" class="logo-inicio">
                 {% endif %}
                 <div style="min-width: 0;">
                     <div class="marcador-meta">
@@ -672,6 +672,8 @@
     </div>
 </div>
 {% endif %}
+
+{% include 'core/_ayuda_para_ti.html' %}
 
 <!-- SCRIPT PARA EL VISOR DE FOTOS -->
 <script>

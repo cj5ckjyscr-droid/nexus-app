@@ -1,0 +1,31 @@
+{# Inicio de cada rol: sus tres guías principales. Solo llegan guías de su rol (views.dashboard). #}
+{% if guias_ayuda %}
+<section class="apt" aria-labelledby="apt-titulo">
+    <div class="apt-cab">
+        <h2 id="apt-titulo">Ayuda para ti</h2>
+        <a href="{% url 'centro_ayuda' %}">Ver todas las guías</a>
+    </div>
+    <div class="apt-lista">
+        {% for g in guias_ayuda %}
+        <a class="apt-guia" href="{% url 'guia_ayuda' g.slug %}">
+            <i class="bi {{ g.icono }}" aria-hidden="true"></i>
+            <span><b>{{ g.titulo }}</b><small>{{ g.pasos|length }} pasos, {{ g.minutos }} min</small></span>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+<style>
+    .apt { margin: 28px 0 8px; padding: 18px; background: #fff; border: 1px solid #E3E9E5; border-radius: 18px; }
+    .apt-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .apt-cab h2 { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 1.15rem; color: #16241C; margin: 0; }
+    .apt-cab a { font-weight: 700; font-size: .9rem; color: #0E4A2E; text-decoration: none; }
+    .apt-cab a:hover { text-decoration: underline; }
+    .apt-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+    .apt-guia { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: #F4F7F3; text-decoration: none; color: #16241C; min-height: 56px; transition: background-color .12s; }
+    .apt-guia:hover { background: #E8F0EA; color: #0E4A2E; }
+    .apt-guia > i { font-size: 1.25rem; color: #0E4A2E; width: 24px; text-align: center; flex-shrink: 0; }
+    .apt-guia span { display: flex; flex-direction: column; line-height: 1.25; }
+    .apt-guia b { font-size: .93rem; }
+    .apt-guia small { color: #5B6670; font-size: .8rem; }
+</style>
+{% endif %}

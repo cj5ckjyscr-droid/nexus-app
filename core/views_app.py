@@ -24,6 +24,7 @@ EXTERNOS = [
 ARCHIVOS_ARMAZON = [
     'core/nexus_bd.js', 'core/app.js', 'core/deportivo.css', 'core/campeonato.js', 'core/vocalia.js', 'core/vocalia_cola.js',
     'core/camara.js', 'core/iconos/icono-192.png', 'core/iconos/apple-touch-icon.png',
+    'core/marca/emblema.webp', 'core/marca/escudo-chico.webp',
 ]
 
 
@@ -88,8 +89,8 @@ def manifest(request):
         'scope': '/',
         'display': 'standalone',
         'orientation': 'portrait',
-        'background_color': '#F4F6F5',
-        'theme_color': '#166534',
+        'background_color': '#0E4A2E',
+        'theme_color': '#0E4A2E',
         'lang': 'es',
         'icons': [
             {'src': static('core/iconos/icono-192.png'), 'sizes': '192x192', 'type': 'image/png'},

@@ -335,3 +335,16 @@ AYUDA_POR_PANTALLA = {
 def guias_de(rol):
     """Guías que le tocan a un rol, en el orden en que están escritas."""
     return [g for g in GUIAS if rol in g['roles']]
+
+
+# Las tres guías que se muestran en el Inicio de cada rol («Ayuda para ti»)
+DESTACADAS = {
+    'ORG': ['empezar-campeonato', 'vocalia', 'cobros-y-finanzas'],
+    'DIR': ['inscribir-mi-equipo', 'inscribir-jugadores', 'mis-pagos'],
+    'VOC': ['primer-ingreso-vocal', 'vocalia', 'instalar-app'],
+    'FAN': ['ver-tablas', 'fases-y-llaves', 'instalar-app'],
+}
+
+
+def destacadas_de(rol):
+    return [GUIAS_POR_SLUG[s] for s in DESTACADAS.get(rol, DESTACADAS['FAN'])]

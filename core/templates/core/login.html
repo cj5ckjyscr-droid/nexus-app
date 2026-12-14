@@ -54,7 +54,7 @@
        COLUMNA IZQUIERDA: BRANDING (HERO FUTBOLERO)
        ========================================== */
     .login-cover {
-        background: linear-gradient(160deg, #061014 0%, var(--primary-navy, #0f172a) 45%, #16241f 100%);
+        background: radial-gradient(120% 90% at 50% 30%, #13603D 0%, #0E4A2E 55%, #0A3822 100%);
         position: relative;
         height: 100vh;
         display: flex;
@@ -124,11 +124,10 @@
     .hero-logo {
         position: relative;
         z-index: 1;
-        max-width: 320px;
-        filter: drop-shadow(0 25px 35px rgba(0,0,0,0.6));
-        transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        width: min(300px, 60%);
+        height: auto;
+        filter: drop-shadow(0 18px 30px rgba(0,0,0,0.35));
     }
-    .hero-logo:hover { transform: scale(1.05) rotate(-2deg); }
 
     .glass-pill {
         background: rgba(255, 255, 255, 0.05);
@@ -228,27 +227,22 @@
 
     /* Botón de Submit */
     .btn-login-pro {
-        background: linear-gradient(135deg, var(--primary-blue, #1d4ed8) 0%, #1e40af 100%);
+        background: #0E4A2E;
         color: white;
-        font-weight: 800;
-        font-size: 1.05rem;
-        letter-spacing: 0.5px;
+        font-weight: 700;
+        font-size: 1.02rem;
         padding: 15px;
         border-radius: 14px;
         border: none;
         width: 100%;
-        box-shadow: 0 8px 20px rgba(29, 78, 216, 0.25);
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 8px 18px -8px rgba(14, 74, 46, 0.55);
+        transition: background-color .15s;
         display: flex;
         justify-content: center;
         align-items: center;
     }
 
-    .btn-login-pro:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 12px 25px rgba(29, 78, 216, 0.35);
-        filter: brightness(1.05);
-    }
+    .btn-login-pro:hover { background: #0B3D26; }
 
     /* Divisor "o continúa con" */
     .divider-o {
@@ -257,10 +251,8 @@
         gap: 0.75rem;
         margin: 1.5rem 0;
         color: #94a3b8;
-        font-size: max(11px, 0.75rem);
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
+        font-size: .85rem;
+        font-weight: 600;
     }
     .divider-o::before, .divider-o::after {
         content: '';
@@ -328,37 +320,13 @@
         <div class="logo-glow"></div>
         <div class="logo-glow-alt"></div>
 
-        {% if config_global.logo_sistema %}
-            <img src="{{ config_global.logo_sistema.url }}" alt="Logo NEXUS SPORTOPS" class="img-fluid hero-logo mb-5 animate__animated animate__zoomIn">
-        {% endif %}
-
-        <div class="text-center position-relative z-1 animate__animated animate__fadeInUp" style="animation-delay: 0.3s;">
-            <h1 class="fw-black text-white mb-2" style="letter-spacing: -1.5px; font-size: 3.8rem; text-shadow: 0 4px 12px rgba(0,0,0,0.3);">
-                NEXUS SPORTOPS
-            </h1>
-            <p class="text-white-50 fs-5 mb-0 fw-bold" style="letter-spacing: 2px;">
-                GESTIÓN DEPORTIVA DE ALTO RENDIMIENTO
-            </p>
-            <div class="mt-5">
-                <span class="badge glass-pill text-white rounded-pill px-4 py-2 fs-6 fw-medium">
-                    <i class="bi bi-geo-alt-fill text-info me-2"></i> Valle de los Chillos, Ecuador
-                </span>
-            </div>
-
-            <div class="stats-strip justify-content-center">
-                <div class="stat-item">
-                    <div class="stat-num">⚽ 100%</div>
-                    <div class="stat-label">En Cancha</div>
-                </div>
-                <div class="stat-item">
-                    <div class="stat-num">🏆 24/7</div>
-                    <div class="stat-label">Estadísticas</div>
-                </div>
-                <div class="stat-item">
-                    <div class="stat-num">🟨🟥 Live</div>
-                    <div class="stat-label">Vocalía</div>
-                </div>
-            </div>
+        <div class="text-center position-relative z-1">
+            <img src="{% static 'core/marca/escudo.webp' %}" alt="Escudo de NEXUS SPORTOPS" class="hero-logo mb-4" width="300" height="300">
+            <h1 class="text-white mb-2" style="font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 2.6rem; letter-spacing: -.5px;">NEXUS SPORTOPS</h1>
+            <p class="text-white mb-4" style="opacity: .82; font-size: 1.1rem;">Los torneos de tu cancha, del fixture al acta firmada.</p>
+            <span class="badge glass-pill text-white rounded-pill px-4 py-2 fs-6 fw-medium">
+                <i class="bi bi-geo-alt-fill me-2"></i>Valle de los Chillos, Ecuador
+            </span>
         </div>
     </div>
 
@@ -367,16 +335,12 @@
             <div class="form-wrapper">
 
                 <div class="text-center d-lg-none mb-5 cascade-1">
-                    {% if config_global.logo_sistema %}
-                        <img src="{{ config_global.logo_sistema.url }}" style="height: 80px; filter: drop-shadow(0 10px 15px rgba(0,0,0,0.1));" alt="Logo NEXUS SPORTOPS">
-                    {% else %}
-                        <h2 class="fw-black text-dark">NEXUS SPORTOPS</h2>
-                    {% endif %}
+                    <img src="{% static 'core/marca/escudo-chico.webp' %}" width="96" height="96" alt="Escudo de NEXUS SPORTOPS">
                 </div>
 
                 <div class="mb-4 pb-2 text-center text-lg-start cascade-1">
-                    <h2 class="fw-black text-dark mb-1" style="letter-spacing: -1px; font-size: 2.2rem;">¡Bienvenido de vuelta! <span class="fs-3">⚽</span></h2>
-                    <p class="text-muted fw-semibold">Ingresa tus credenciales para acceder al panel.</p>
+                    <h2 class="fw-black text-dark mb-1" style="letter-spacing: -1px; font-size: 2.2rem;">Entra a tu cuenta</h2>
+                    <p class="text-muted fw-semibold">Con tu usuario o tu cédula.</p>
                 </div>
 
                 {% if form.errors %}
@@ -414,7 +378,7 @@
                     </div>
 
                     <button type="submit" class="btn-login-pro">
-                        INICIAR SESIÓN <i class="bi bi-box-arrow-in-right ms-2 fs-5"></i>
+                        Iniciar sesión
                     </button>
                 </form>
 
@@ -440,12 +404,11 @@
 
                 <div class="register-box cascade-3">
                     <div class="mb-3">
-                        <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-3 py-1 mb-2 rounded-pill fw-bold">NUEVA TEMPORADA</span>
-                        <h6 class="fw-black text-dark mb-1 fs-5">¿Eres nuevo por aquí?</h6>
+                        <h6 class="fw-bold text-dark mb-1 fs-5">¿Tienes un equipo?</h6>
                         <p class="text-muted small m-0 fw-medium">Registra tu equipo y comienza a competir hoy mismo.</p>
                     </div>
                     <a href="{% url 'registro_publico' %}" class="btn-register-pro">
-                        <i class="bi bi-person-plus-fill me-2"></i> CREAR CUENTA GRATUITA
+                        <i class="bi bi-person-plus-fill me-2"></i> Crear cuenta gratis
                     </a>
                 </div>
 

@@ -340,6 +340,7 @@ def dashboard(request):
         if equipo_simulado:
             rol = 'DIR'
         ctx['mi_rol_principal'] = rol # Pasamos el rol a la plantilla
+        ctx['guias_ayuda'] = contenido_ayuda.destacadas_de(rol)  # «Ayuda para ti», solo de su rol
 
         if rol == 'ORG':
             # 🔥 MAGIA SAAS: Buscamos la cancha exclusiva de este organizador

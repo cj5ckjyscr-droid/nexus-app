@@ -67,3 +67,28 @@ class AyudaPorRolTest(TestCase):
         self.assertNotContains(self.client.get(reverse('centro_ayuda')), '?rol=ORG')
         self.client.force_login(self.admin)
         self.assertContains(self.client.get(reverse('centro_ayuda')), '?rol=ORG')
+
+
+class AyudaEnElInicioTest(TestCase):
+    def setUp(self):
+        self.dueno = User.objects.create_user('dueno_ini', password='x')
+        self.cancha = ComplejoDeportivo.objects.create(nombre='Liga Amaguaña', slug='amaguana-ini', organizador=self.dueno)
+        self.dirigente = User.objects.create_user('dirigente_ini', password='x')
+        RolComplejo.objects.create(usuario=self.dirigente, complejo=self.cancha, rol='DIR')
+
+    def test_inicio_del_dirigente_muestra_solo_ayuda_de_dirigente(self):
+        self.client.force_login(self.dirigente)
+        resp = self.client.get(reverse('dashboard'))
+        self.assertEqual(resp.status_code, 200)
+        guias = resp.context['guias_ayuda']
+        self.assertEqual(len(guias), 3)
+        for g in guias:
+            self.assertIn('DIR', g['roles'])
+        self.assertContains(resp, reverse('guia_ayuda', args=[guias[0]['slug']]))
+        self.assertNotContains(resp, reverse('guia_ayuda', args=['crear-torneo']))
+
+    def test_cada_rol_tiene_tres_guias_destacadas_propias(self):
+        for rol, slugs in ayuda.DESTACADAS.items():
+            self.assertEqual(len(slugs), 3)
+            for slug in slugs:
+                self.assertIn(rol, ayuda.GUIAS_POR_SLUG[slug]['roles'], slug)

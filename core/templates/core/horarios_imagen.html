@@ -1,4 +1,5 @@
 {% extends 'core/base.html' %}
+{% load static %}
 
 {% block title %}Horarios de la Semana | {{ complejo.nombre }}{% endblock %}
 
@@ -322,7 +323,7 @@
 
             <div class="poster-promo">
                 {% if logo_nexus %}<img src="{{ logo_nexus.url }}" class="promo-logo" crossorigin="anonymous" alt="NEXUS SPORTOPS">
-                {% else %}<span class="promo-logo"><i class="bi bi-trophy-fill"></i></span>{% endif %}
+                {% else %}<img src="{% static 'core/marca/emblema.webp' %}" class="promo-logo" alt="NEXUS SPORTOPS">{% endif %}
                 <div class="promo-txt">
                     <small>¿Organizas campeonatos?</small>
                     <strong>NEXUS SPORTOPS</strong>
