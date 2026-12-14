@@ -1107,14 +1107,15 @@ class VitrinaNexusTest(TestCase):
 
 
 class InicioPublicoPromocionalTest(TestCase):
-    def test_el_inicio_muestra_primero_la_promocion_y_luego_las_canchas(self):
+    def test_el_inicio_muestra_la_portada_luego_las_canchas_y_luego_las_funciones(self):
         from .models import ComplejoDeportivo
         dueno = User.objects.create_user("dueno_vitrina", password="pass12345")
         ComplejoDeportivo.objects.create(nombre="Cancha El Ejido", slug="cancha-el-ejido", organizador=dueno, activo=True)
         r = self.client.get("/")
         self.assertEqual(r.status_code, 200)
         html = r.content.decode()
-        self.assertLess(html.index("Todo lo que hace"), html.index("Encuentra tu cancha"))
+        self.assertLess(html.index("vt-portada"), html.index("Encuentra tu cancha"))
+        self.assertLess(html.index("Encuentra tu cancha"), html.index("Lo que hace NEXUS"))
         self.assertIn("Cancha El Ejido", html)
         self.assertIn("cancha-el-ejido", html)  # enlace al portal de la cancha
         self.assertIn("vitrina.js", html)

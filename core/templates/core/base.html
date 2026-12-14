@@ -668,6 +668,18 @@
         .nx-link.activo::before { content: ""; position: absolute; left: .8rem; right: .8rem; bottom: .2rem; height: 2px; border-radius: 2px; background: #166534; }
         .nx-link.dropdown-toggle::after { margin-left: .15rem; opacity: .45; }
         .nx-ayuda { padding: .55rem .65rem; }
+        .nx-pie { display: flex; align-items: center; justify-content: space-between; gap: 14px 28px; flex-wrap: wrap; }
+        .nx-pie-marca, .nx-pie-dev { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #16241C; }
+        .nx-pie-marca img, .nx-pie-dev img { border-radius: 50%; }
+        .nx-pie-marca span { display: flex; flex-direction: column; line-height: 1.15; }
+        .nx-pie-marca b { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: .95rem; }
+        .nx-pie-marca small { color: #6B7A72; font-size: .78rem; }
+        .nx-pie-enlaces { display: flex; gap: 6px 20px; flex-wrap: wrap; }
+        .nx-pie-enlaces a { color: #55645B; text-decoration: none; font-size: .9rem; font-weight: 600; }
+        .nx-pie-enlaces a:hover, .nx-pie-dev:hover b { color: #0E4A2E; text-decoration: underline; }
+        .nx-pie-dev { font-size: .88rem; color: #55645B; }
+        .nx-pie-dev b { color: #16241C; }
+        @media (max-width: 575.98px) { .nx-pie { flex-direction: column; align-items: flex-start; } }
         .nx-menu { border: 1px solid #E3E9E5; border-radius: 14px; padding: 6px; min-width: 236px; box-shadow: 0 18px 36px -20px rgba(14,74,46,.35); margin-top: .5rem !important; background: #fff; }
         .nx-item { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 8px 10px; border-radius: 9px; text-decoration: none; color: #16241C; width: 100%; background: none; border: 0; text-align: left; font-size: .92rem; font-weight: 600; transition: background-color .12s; }
         .nx-item:hover, .nx-item:focus-visible { background: #F1F6F2; color: #0E4A2E; }
@@ -925,23 +937,20 @@
     <div id="avisoConexion" role="status" aria-live="polite"><i class="bi bi-wifi-off me-2"></i>Sin conexión a internet. Espera a que vuelva antes de guardar.</div>
 
     <footer class="footer-pro">
-        <div class="container">
-            <div class="row align-items-center">
-                <div class="col-md-6 text-center text-md-start mb-2 mb-md-0">
-                    <span class="fw-bold fs-6" style="font-family: 'Outfit', sans-serif; color: var(--text-main);">NEXUS SPORTOPS</span>
-                    <span class="mx-2 d-none d-md-inline opacity-50" style="color: var(--text-soft);">|</span>
-                    <small class="d-block d-md-inline mt-1 mt-md-0" style="color: var(--text-soft);">Smart Sports Management</small>
-                </div>
-
-                <div class="col-md-6 text-center text-md-end">
-                    <small style="color: var(--text-soft);">
-                        &copy; {% now "Y" %}. Desarrollado por
-                        <a href="https://wa.me/593987408528" target="_blank" class="fw-semibold text-decoration-none" style="transition: color 0.2s; color: var(--text-main);" onmouseover="this.style.color='var(--brand-primary)'" onmouseout="this.style.color='var(--text-main)'">
-                           Deyvi Rivera <i class="bi bi-whatsapp ms-1 text-success"></i>
-                        </a>
-                    </small>
-                </div>
-            </div>
+        <div class="container nx-pie">
+            <a class="nx-pie-marca" href="{% url 'landing_principal' %}">
+                <img src="{% static 'core/marca/emblema.webp' %}" alt="" width="32" height="32" loading="lazy">
+                <span><b>NEXUS SPORTOPS</b><small>Gestión de torneos</small></span>
+            </a>
+            <nav class="nx-pie-enlaces" aria-label="Enlaces del pie">
+                <a href="{% url 'instalar_app' %}">Instalar la app</a>
+                <a href="{% url 'centro_ayuda' %}">Ayuda</a>
+                <a href="{% url 'precios_publicos' %}">Planes</a>
+            </nav>
+            <a class="nx-pie-dev" href="{% url 'desarrollador' %}">
+                <img src="{% static 'core/marca/desarrollador.webp' %}" alt="" width="28" height="28" loading="lazy">
+                <span>Desarrollado por <b>Deyvi Rivera</b></span>
+            </a>
         </div>
     </footer>
 
