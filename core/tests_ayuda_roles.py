@@ -92,3 +92,21 @@ class AyudaEnElInicioTest(TestCase):
             self.assertEqual(len(slugs), 3)
             for slug in slugs:
                 self.assertIn(rol, ayuda.GUIAS_POR_SLUG[slug]['roles'], slug)
+
+
+class BotonFlotanteDeAyudaTest(TestCase):
+    def test_no_ofrece_guias_de_otro_rol(self):
+        from django.test import RequestFactory
+        from django.urls import resolve
+        from .context_processors import configuracion_global as datos_globales
+        dueno = User.objects.create_user('dueno_flot', password='x')
+        cancha = ComplejoDeportivo.objects.create(nombre='Liga Sangolquí', slug='sangolqui-flot', organizador=dueno)
+        dirigente = User.objects.create_user('dirigente_flot', password='x')
+        RolComplejo.objects.create(usuario=dirigente, complejo=cancha, rol='DIR')
+        req = RequestFactory().get('/torneos/')
+        req.user = dirigente
+        req.session = {}
+        req.resolver_match = resolve(reverse('gestionar_torneos'))
+        self.assertIsNone(datos_globales(req)['guia_pantalla'])
+        req.user = dueno
+        self.assertEqual(datos_globales(req)['guia_pantalla']['slug'], 'crear-torneo')
