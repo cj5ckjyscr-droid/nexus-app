@@ -1,0 +1,94 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#166534">
+    <title>Sin conexión | NEXUS SPORTOPS</title>
+    <link rel="icon" href="{% static 'core/iconos/favicon-32.png' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700;800&family=Inter:wght@400;500;600;700;800&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
+    <style>
+        :root { --tinta: #12261B; --suave: #5B6670; --cesped: #166534; --linea: #E3E8E5; }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; background: #F4F6F5; color: var(--tinta); font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+        main { max-width: 520px; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 18px 40px; }
+        .cab { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-bottom: 20px; }
+        .cab svg { flex-shrink: 0; }
+        h1 { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 800; text-transform: uppercase; font-size: 1.9rem; line-height: .95; margin: 0 0 6px; }
+        .cab p { margin: 0; color: var(--suave); font-size: .95rem; line-height: 1.4; }
+        section { background: #fff; border: 1px solid var(--linea); border-radius: 18px; margin-bottom: 14px; overflow: hidden; }
+        section h2 { font-size: .95rem; margin: 0; padding: 14px 16px 10px; color: var(--tinta); }
+        ul { list-style: none; margin: 0; padding: 0; }
+        li a { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 16px; border-top: 1px solid #EEF2EF; color: var(--tinta); text-decoration: none; font-weight: 600; min-height: 48px; }
+        li a small { color: var(--suave); font-weight: 500; white-space: nowrap; font-size: .8rem; }
+        li a span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .pend { color: #B45309; }
+        .vacio { padding: 2px 16px 16px; margin: 0; color: var(--suave); font-size: .9rem; line-height: 1.45; }
+        .reintentar { width: 100%; min-height: 50px; border: 0; border-radius: 14px; background: var(--cesped); color: #fff; font-weight: 700; font-size: 1rem; margin-top: 6px; }
+    </style>
+</head>
+<body>
+<main>
+    <div class="cab">
+        <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
+            <rect x="1" y="1" width="54" height="54" rx="14" fill="#E8F1EB"/>
+            <rect x="10" y="14" width="36" height="28" rx="3" fill="none" stroke="#166534" stroke-width="2.2"/>
+            <line x1="28" y1="14" x2="28" y2="42" stroke="#166534" stroke-width="2.2"/>
+            <circle cx="28" cy="28" r="5.5" fill="none" stroke="#166534" stroke-width="2.2"/>
+            <line x1="12" y1="46" x2="44" y2="10" stroke="#B45309" stroke-width="2.6" stroke-linecap="round"/>
+        </svg>
+        <div>
+            <h1>Necesitas internet para esto</h1>
+            <p>Sin señal puedes ver las tablas que ya abriste y seguir con la planilla de tu partido. Lo demás se usa con conexión.</p>
+        </div>
+    </div>
+
+    <section id="planillas" hidden>
+        <h2>Tus planillas en este teléfono</h2>
+        <ul id="listaPlanillas"></ul>
+    </section>
+
+    <section>
+        <h2>Tablas guardadas</h2>
+        <ul id="listaPaginas"></ul>
+        <p class="vacio" id="sinPaginas" hidden>Todavía no hay tablas guardadas. Cuando abras un campeonato con internet, quedará disponible aquí para verlo sin señal.</p>
+    </section>
+
+    <button type="button" class="reintentar" onclick="location.reload()">Reintentar conexión</button>
+</main>
+<script src="{% static 'core/nexus_bd.js' %}"></script>
+<script src="{% static 'core/app.js' %}"></script>
+<script>
+(function () {
+    var A = window.NexusApp;
+    if (!A) return;
+    function hace(iso) {
+        if (!iso) return '';
+        var min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+        if (min < 1) return 'recién';
+        if (min < 60) return 'hace ' + min + ' min';
+        var h = Math.round(min / 60);
+        return h < 24 ? 'hace ' + h + ' h' : 'hace ' + Math.round(h / 24) + ' d';
+    }
+    function fila(url, texto, extra, clase) {
+        var li = document.createElement('li'), a = document.createElement('a'), s = document.createElement('span'), sm = document.createElement('small');
+        a.href = url; s.textContent = texto; sm.textContent = extra; if (clase) sm.className = clase;
+        a.appendChild(s); a.appendChild(sm); li.appendChild(a); return li;
+    }
+    A.paginasGuardadas().then(function (ps) {
+        var ul = document.getElementById('listaPaginas');
+        ps.forEach(function (p) { ul.appendChild(fila(p.url, p.titulo, hace(p.fecha))); });
+        document.getElementById('sinPaginas').hidden = ps.length > 0;
+    });
+    A.planillasGuardadas().then(function (ps) {
+        if (!ps.length) return;
+        var ul = document.getElementById('listaPlanillas');
+        ps.forEach(function (p) {
+            ul.appendChild(fila(p.url, p.titulo, p.pendientes ? p.pendientes + ' por subir' : 'al día', p.pendientes ? 'pend' : ''));
+        });
+        document.getElementById('planillas').hidden = false;
+    });
+})();
+</script>
+</body>
+</html>

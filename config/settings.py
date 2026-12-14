@@ -64,6 +64,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'core.middleware.EnvioUnicoMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'core.middleware.RequestActualMiddleware',
@@ -158,6 +159,13 @@ LOGOUT_REDIRECT_URL = 'login'
 # cliente de OAuth" > "Aplicación web"). El botón de Google se oculta solo
 # si esta variable no está configurada.
 GOOGLE_CLIENT_ID = os.getenv('GOOGLE_CLIENT_ID', '')
+
+# Avisos push (web push). Las claves se generan con: python manage.py generar_claves_push
+VAPID_PUBLICA = os.getenv('VAPID_PUBLICA', '')
+VAPID_PRIVADA = os.getenv('VAPID_PRIVADA', '')
+VAPID_CONTACTO = os.getenv('VAPID_CONTACTO', 'mailto:avisos@nexus-sportops.app')
+# Token de las tareas programadas (recordatorios): lo envía el workflow de GitHub Actions.
+TAREAS_TOKEN = os.getenv('TAREAS_TOKEN', '')
 
 # Django activa por defecto la cabecera "Cross-Origin-Opener-Policy: same-origin",
 # que corta la referencia window.opener entre la ventana emergente de Google y

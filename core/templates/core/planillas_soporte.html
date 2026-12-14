@@ -1,0 +1,121 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Planillas de vocalía | {{ cancha.nombre }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .ps { --tinta: #12261B; --suave: #5B6670; --cesped: #166534; --linea: #E3E8E5; --cond: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+          max-width: 860px; margin: 0 auto; padding: 14px 10px 40px; color: var(--tinta); }
+    .ps h1 { font-family: var(--cond); font-weight: 800; text-transform: uppercase; font-size: clamp(1.7rem, 5vw, 2.3rem); margin: 0; line-height: 1; }
+    .ps-intro { color: var(--suave); margin: 6px 0 18px; max-width: 60ch; }
+    .ps h2 { font-family: var(--cond); font-weight: 800; text-transform: uppercase; font-size: 1.35rem; margin: 22px 0 8px; display: flex; align-items: baseline; gap: 10px; }
+    .ps h2 small { font-family: Inter, sans-serif; text-transform: none; font-size: .84rem; font-weight: 600; color: var(--suave); }
+    .ps-caja { background: #fff; border: 1px solid var(--linea); border-radius: 18px; overflow: hidden; }
+    .ps-vacio { padding: 16px; color: var(--suave); margin: 0; }
+
+    .ps-rev { background: #FFFBEB; border: 1px solid #FCD34D; border-radius: 16px; padding: 16px; margin-bottom: 10px; }
+    .ps-rev header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-bottom: 8px; }
+    .ps-rev header b { font-size: 1.02rem; }
+    .ps-rev header span { color: var(--suave); font-size: .86rem; }
+    .ps-rev p { margin: 0 0 10px; font-size: .9rem; color: #78350F; }
+    .ps-ev { list-style: none; margin: 0 0 12px; padding: 0; border: 1px solid var(--linea); border-radius: 12px; }
+    .ps-ev li + li { border-top: 1px solid #EEF2EF; }
+    .ps-ev label { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin: 0; cursor: pointer; min-height: 46px; }
+    .ps-ev input { width: 20px; height: 20px; accent-color: var(--cesped); flex-shrink: 0; }
+    .ps-ev .que { font-weight: 700; }
+    .ps-ev .quien { color: var(--suave); }
+    .ps-botones { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ps-btn { min-height: 44px; border-radius: 12px; border: 1px solid var(--linea); background: #fff; color: var(--tinta); font-weight: 700; padding: 0 16px; }
+    .ps-btn.si { background: var(--cesped); border-color: var(--cesped); color: #fff; }
+    .ps-btn.no { color: #991B1B; }
+
+    .ps-fila { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 12px 14px; }
+    .ps-fila + .ps-fila { border-top: 1px solid #EEF2EF; }
+    .ps-fila b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ps-fila small { color: var(--suave); font-size: .84rem; }
+    .ps-fila .alerta { color: #B45309; font-weight: 700; }
+    .ps-hist { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    .ps-hist td { padding: 9px 12px; border-top: 1px solid #EEF2EF; vertical-align: top; }
+    .ps-hist tr:first-child td { border-top: 0; }
+    .ps-hist .cuando { color: var(--suave); white-space: nowrap; width: 1%; }
+    .ps-hist .tipo { font-weight: 700; }
+    .ps-hist .tipo.RECHAZADO, .ps-hist .tipo.FORZADA { color: #991B1B; }
+    .ps-hist .tipo.SINCRONIZADO { color: #1D4ED8; }
+    .ps-hist .det { color: var(--suave); }
+    @media (max-width: 576px) {
+        .ps-hist .cuando { white-space: normal; width: 64px; }
+        .ps-fila { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block contenido %}
+<div class="ps">
+    <h1>Planillas de vocalía</h1>
+    <p class="ps-intro">Qué teléfono lleva cada partido de {{ cancha.nombre }}, lo que quedó por revisar y lo que pasó en los últimos 20 días.</p>
+
+    <h2>Por revisar <small>{{ revisiones|length }}</small></h2>
+    {% for r in revisiones %}
+    <form class="ps-rev" method="post" action="{% url 'resolver_revision' r.id %}">
+        {% csrf_token %}
+        <header>
+            <b>{{ r.partido.equipo_local.nombre }} vs {{ r.partido.equipo_visita.nombre }}</b>
+            <span>{{ r.dispositivo|default:"Dispositivo sin nombre" }}{% if r.usuario %}, {{ r.usuario.get_username }}{% endif %}, {{ r.fecha|date:"d/m H:i" }}</span>
+        </header>
+        <p>{% if r.partido.estado == 'JUG' or r.partido.estado == 'WO' %}El partido ya está cerrado: estos cambios no se pueden aplicar aquí. Si hacen falta, corrígelos desde la vocalía del partido y descarta esta revisión.{% else %}Este dispositivo hizo cambios después de que otro tomara la planilla. Marca los que sí ocurrieron en la cancha; el resto se descarta.{% endif %}</p>
+        <ul class="ps-ev">
+            {% for f in r.filas %}
+            <li><label><input type="checkbox" name="codigos" value="{{ f.codigo }}" checked> <span><span class="que">{{ f.texto }}</span>{% if f.jugador %} <span class="quien">de {{ f.jugador }}</span>{% endif %}</span></label></li>
+            {% empty %}
+            <li class="ps-vacio">No trae cambios.</li>
+            {% endfor %}
+        </ul>
+        <div class="ps-botones">
+            <button type="submit" class="ps-btn si" name="accion" value="aplicar">Aplicar los marcados</button>
+            <button type="submit" class="ps-btn no" name="accion" value="descartar" onclick="return confirm('¿Descartar todos estos cambios?')">Descartar todo</button>
+        </div>
+    </form>
+    {% empty %}
+    <div class="ps-caja"><p class="ps-vacio">Nada por revisar. Todos los cambios llegaron desde el teléfono que tenía la planilla.</p></div>
+    {% endfor %}
+
+    <h2>Planillas abiertas ahora <small>{{ abiertas|length }}</small></h2>
+    <div class="ps-caja">
+        {% for pl in abiertas %}
+        <div class="ps-fila">
+            <div>
+                <b>{{ pl.partido.equipo_local.nombre }} vs {{ pl.partido.equipo_visita.nombre }}</b>
+                <small>{{ pl.etiqueta|default:"Dispositivo" }}{% if pl.usuario %}, {{ pl.usuario.get_username }}{% endif %}. Dio señal hace {{ pl.ultimo_latido|timesince }}{% if pl.pendientes %}, <span class="alerta">{{ pl.pendientes }} cambios sin subir</span>{% endif %}.</small>
+            </div>
+            <form method="post" action="{% url 'liberar_planilla' pl.partido_id %}" class="m-0"
+                  onsubmit="return confirm('{% if pl.pendientes %}Ese teléfono tiene cambios sin subir: si los sube después, quedarán para revisar aquí. {% endif %}¿Dejar libre esta planilla?')">
+                {% csrf_token %}
+                <button type="submit" class="ps-btn">Dejarla libre</button>
+            </form>
+        </div>
+        {% empty %}
+        <p class="ps-vacio">Ningún partido abierto tiene planilla tomada.</p>
+        {% endfor %}
+    </div>
+
+    <h2>Lo que pasó <small>últimos 20 días</small></h2>
+    <div class="ps-caja">
+        {% if historial %}
+        <table class="ps-hist">
+            {% for b in historial %}
+            <tr>
+                <td class="cuando">{{ b.fecha|date:"d/m H:i" }}</td>
+                <td>
+                    <span class="tipo {{ b.tipo }}">{{ b.get_tipo_display }}</span>,
+                    {{ b.partido.equipo_local.nombre }} vs {{ b.partido.equipo_visita.nombre }}
+                    <div class="det">{{ b.dispositivo }}{% if b.usuario %} ({{ b.usuario.get_username }}){% endif %}{% if b.detalle.desde %}. Antes la tenía {{ b.detalle.desde }}{% endif %}{% if b.detalle.liberada_por %}. La dejó libre {{ b.detalle.liberada_por }}{% endif %}{% if b.detalle.motivo %}. {{ b.detalle.motivo }}{% endif %}{% if b.tipo == 'SINCRONIZADO' %}. {{ b.detalle.eventos }} cambios tras {{ b.detalle.minutos_sin_senal }} min sin señal{% if b.detalle.repetidos %}, {{ b.detalle.repetidos }} repetidos ignorados{% endif %}{% endif %}{% if b.tipo == 'RESUELTO' %}. Aplicados {{ b.detalle.aplicados }}, descartados {{ b.detalle.descartados }}{% if b.detalle.rechazados %}, rechazados {{ b.detalle.rechazados }}{% endif %}{% endif %}</div>
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}
+        <p class="ps-vacio">Aún no hay movimientos de planillas.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

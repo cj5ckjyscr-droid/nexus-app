@@ -14,6 +14,10 @@
                 {% if torneo.categoria %}<span class="cp-cat">{{ torneo.categoria.nombre }}</span>{% endif %}
                 {% if torneo.formato %}<span>{{ torneo.get_formato_display }}</span>{% endif %}
             </p>
+            <div class="cp-social">
+                <button type="button" class="cp-seguir" data-seguir-torneo="{{ torneo.id }}" aria-pressed="false" hidden><i class="bi bi-bell" aria-hidden="true"></i><span data-texto>Seguir</span></button>
+                <button type="button" class="cp-seguir" data-compartir data-titulo="{{ torneo.nombre }}" data-texto="Tablas, fixture y resultados de {{ torneo.nombre }} en {{ torneo.complejo.nombre }}"><i class="bi bi-share" aria-hidden="true"></i><span>Compartir</span></button>
+            </div>
             {% if es_admin and torneo.formato %}
             <div class="cp-acciones">
                 <a href="{% url 'programar_partidos' %}?torneo={{ torneo.id }}" class="btn btn-light btn-sm rounded-pill fw-bold"><i class="bi bi-calendar-event me-1"></i>Programar fechas</a>

@@ -94,6 +94,8 @@ class ComplejoDeportivo(models.Model):
     # Control SaaS
     activo = models.BooleanField(default=True, help_text="Desmarcar para suspender la plataforma por falta de pago")
     fecha_vencimiento = models.DateField(help_text="Fecha máxima de cobertura del pago", null=True, blank=True)
+    # Fecha de vencimiento sobre la que ya se avisó (para avisar una sola vez)
+    aviso_vencimiento = models.DateField(null=True, blank=True, editable=False)
     logo = models.ImageField(upload_to='complejos/logos/', null=True, blank=True)
     telefono_contacto = models.CharField(max_length=15, blank=True, null=True)
     es_demo = models.BooleanField(default=False, verbose_name="Es entorno de prueba (demo)")
@@ -543,6 +545,7 @@ class Partido(models.Model):
     equipo_visita = models.ForeignKey(Equipo, related_name='visita', on_delete=models.CASCADE)
     
     fecha_hora = models.DateTimeField(null=True, blank=True)
+    recordatorio_enviado = models.BooleanField(default=False, editable=False)
     
     goles_local = models.PositiveIntegerField(default=0)
     goles_visita = models.PositiveIntegerField(default=0)
@@ -791,6 +794,99 @@ class RegistroCambio(models.Model):
         return f"{self.get_accion_display()} · {self.objeto}"
 
 
+class EnvioProcesado(models.Model):
+    """Código único de cada envío (formulario o evento de vocalía). La base de
+    datos no acepta dos iguales: si un envío llega dos veces (reintento, doble
+    toque, señal que se cortó) el segundo no hace nada. Se borra a los 2 días."""
+    codigo = models.UUIDField(unique=True)
+    usuario = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True, related_name='+')
+    ruta = models.CharField(max_length=200)
+    respuesta = models.JSONField(default=dict, blank=True)
+    fecha = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    def __str__(self):
+        return f"{self.codigo} {self.ruta}"
+
+
+class PlanillaPartido(models.Model):
+    """Qué dispositivo lleva la planilla (vocalía) de un partido. Solo ese
+    dispositivo puede anotar, con o sin internet. No vence por tiempo: si el
+    vocal se queda sin señal, nadie se la quita salvo el dueño o el staff de la
+    cancha (o soporte), forzando el traspaso. Cada toma recibe un `turno`
+    nuevo: lo que llegue con un turno viejo no se aplica solo."""
+    partido = models.OneToOneField('Partido', on_delete=models.CASCADE, related_name='planilla')
+    dispositivo_id = models.CharField(max_length=36)
+    etiqueta = models.CharField(max_length=80, blank=True)
+    usuario = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    turno = models.UUIDField()
+    tomada_en = models.DateTimeField(auto_now_add=True)
+    ultimo_latido = models.DateTimeField()
+    pendientes = models.PositiveIntegerField(default=0)
+
+    def __str__(self):
+        return f"Planilla de {self.partido_id} en {self.etiqueta or self.dispositivo_id}"
+
+
+class SuscripcionPush(models.Model):
+    """Un teléfono o navegador que aceptó recibir avisos. Si el usuario cierra
+    sesión, queda anónima (solo recibe lo que sigue). Se borra sola cuando el
+    servicio de avisos responde que ya no existe."""
+    endpoint = models.URLField(max_length=600, unique=True)
+    p256dh = models.CharField(max_length=200)
+    auth = models.CharField(max_length=100)
+    usuario = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='suscripciones_push')
+    fecha = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Avisos de {self.usuario or 'anónimo'}"
+
+
+class Seguimiento(models.Model):
+    """Un teléfono que sigue un campeonato o un equipo."""
+    suscripcion = models.ForeignKey(SuscripcionPush, on_delete=models.CASCADE, related_name='seguimientos')
+    torneo = models.ForeignKey('Torneo', on_delete=models.CASCADE, null=True, blank=True, related_name='seguidores')
+    equipo = models.ForeignKey('Equipo', on_delete=models.CASCADE, null=True, blank=True, related_name='seguidores')
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['suscripcion', 'torneo'], name='seguir_torneo_una_vez'),
+            models.UniqueConstraint(fields=['suscripcion', 'equipo'], name='seguir_equipo_una_vez'),
+        ]
+
+
+class BitacoraPlanilla(models.Model):
+    """Lo que soporte necesita para entender un problema de una planilla: quién
+    la tomó, soltó, trajo o forzó, las subidas tras un rato sin señal, lo que
+    el servidor rechazó y lo que quedó en revisión. No copia cada gol (eso ya
+    está en DetallePartido y EdicionPartido). Se borra a los
+    DIAS_RETENCION_TRAZABILIDAD días, salvo lo que espera revisión."""
+    TIPOS = [
+        ('TOMADA', 'Tomó la planilla'),
+        ('SOLTADA', 'Soltó la planilla'),
+        ('TRAIDA', 'Trajo la planilla de otro dispositivo'),
+        ('FORZADA', 'Traspaso forzado'),
+        ('SINCRONIZADO', 'Subió cambios hechos sin señal'),
+        ('RECHAZADO', 'Cambio rechazado'),
+        ('EN_REVISION', 'Cambios por revisar'),
+        ('RESUELTO', 'Revisión resuelta'),
+    ]
+    partido = models.ForeignKey('Partido', on_delete=models.CASCADE, related_name='bitacora_planilla')
+    tipo = models.CharField(max_length=12, choices=TIPOS)
+    usuario = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    dispositivo = models.CharField(max_length=80, blank=True)
+    detalle = models.JSONField(default=dict, blank=True)
+    resuelto = models.BooleanField(default=True)
+    fecha = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-fecha', '-id']
+        indexes = [models.Index(fields=['tipo', 'resuelto'])]
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} · partido {self.partido_id}"
+
+
+DIAS_RETENCION_ENVIOS = 2
 DIAS_RETENCION_TRAZABILIDAD = 20
 
 
@@ -806,4 +902,7 @@ def limpiar_trazabilidad_vieja(forzar=False):
     corte = timezone.now() - timedelta(days=DIAS_RETENCION_TRAZABILIDAD)
     cambios, _ = RegistroCambio.objects.filter(fecha__lt=corte).delete()
     movimientos, _ = MovimientoFinanciero.objects.filter(fecha__lt=corte).delete()
+    EnvioProcesado.objects.filter(fecha__lt=timezone.now() - timedelta(days=DIAS_RETENCION_ENVIOS)).delete()
+    # Lo que espera revisión no se borra nunca hasta que alguien lo resuelva.
+    BitacoraPlanilla.objects.filter(fecha__lt=corte, resuelto=True).delete()
     return cambios, movimientos

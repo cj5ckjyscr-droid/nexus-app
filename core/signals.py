@@ -97,3 +97,63 @@ def _comprimir(sender, instance, **kwargs):
 
 for _modelo in _CAMPOS_IMAGEN:
     pre_save.connect(_comprimir, sender=_modelo, dispatch_uid=f"comprimir_{_modelo.__name__}")
+
+
+# =====================================================
+# AVISOS PUSH (salen tras el commit; ver core/notificaciones.py)
+# =====================================================
+from django.db.models.signals import pre_save
+from . import notificaciones
+from django.utils import timezone
+from .models import Partido, Equipo
+
+
+@receiver(pre_save, sender=Partido)
+def partido_antes(sender, instance, **kwargs):
+    instance._antes = None
+    if instance.pk:
+        instance._antes = Partido.objects.filter(pk=instance.pk).values('estado', 'fecha_hora').first()
+        # Si cambia la hora, el recordatorio de 1 hora antes vuelve a quedar pendiente.
+        if instance._antes and instance._antes['fecha_hora'] != instance.fecha_hora:
+            instance.recordatorio_enviado = False
+
+
+@receiver(post_save, sender=Partido)
+def partido_avisos(sender, instance, created, **kwargs):
+    antes = getattr(instance, '_antes', None)
+    if created or not antes or not notificaciones.configurado():
+        return
+    if antes['estado'] != instance.estado:
+        if instance.estado == 'VIVO':
+            notificaciones.partido_en_vivo(instance)
+        elif instance.estado in ('JUG', 'WO'):
+            notificaciones.partido_final(instance)
+    elif (antes['fecha_hora'] != instance.fecha_hora and instance.fecha_hora
+          and instance.estado == 'PROG' and instance.fecha_hora > timezone.now()):
+        notificaciones.partido_programado(instance)
+
+
+@receiver(pre_save, sender=Equipo)
+def equipo_antes(sender, instance, **kwargs):
+    instance._estado_antes = None
+    if instance.pk:
+        instance._estado_antes = Equipo.objects.filter(pk=instance.pk).values_list('estado_inscripcion', flat=True).first()
+
+
+@receiver(post_save, sender=Equipo)
+def equipo_avisos(sender, instance, created, **kwargs):
+    if not notificaciones.configurado():
+        return
+    antes = None if created else getattr(instance, '_estado_antes', None)
+    if antes == instance.estado_inscripcion:
+        return
+    if instance.estado_inscripcion == 'PENDIENTE':
+        notificaciones.nueva_solicitud(instance)
+    elif instance.estado_inscripcion in ('APROBADO', 'RECHAZADO') and antes == 'PENDIENTE':
+        notificaciones.inscripcion_resuelta(instance)
+
+
+@receiver(post_save, sender=Sancion)
+def sancion_aviso(sender, instance, created, **kwargs):
+    if created and notificaciones.configurado():
+        notificaciones.sancion_nueva(instance)

@@ -7,6 +7,14 @@
     <meta name="color-scheme" content="light">
     <meta name="theme-color" content="#FFFFFF">
     <meta name="csrf-token" content="{{ csrf_token }}">
+    <meta name="nexus-usuario" content="{% if user.is_authenticated %}{{ user.id }}{% endif %}">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="{% static 'core/iconos/favicon-32.png' %}" sizes="32x32">
+    <link rel="apple-touch-icon" href="{% static 'core/iconos/apple-touch-icon.png' %}">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="NEXUS">
     <title>{% block title %}{% if complejo %}{{ complejo.nombre }}{% else %}NEXUS SPORTOPS{% endif %}{% endblock %}</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700;800&family=Inter:wght@400;500;600;700;800&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
@@ -494,6 +502,27 @@
         }
     </style>
     <link rel="stylesheet" href="{% static 'core/deportivo.css' %}">
+    <style>
+        /* App instalable: copia sin conexión y pasos de instalación en iPhone */
+        .nx-copia { position: sticky; top: 64px; z-index: 1020; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 14px; background: #FEF3C7; color: #78350F; font-size: .86rem; font-weight: 600; border-bottom: 1px solid #FDE68A; }
+        .nx-instalar { color: var(--brand-primary) !important; font-weight: 700 !important; }
+        .nx-ios { position: fixed; inset: 0; z-index: 2000; display: none; align-items: flex-end; justify-content: center; background: rgba(15, 23, 42, .45); padding: 12px; }
+        .nx-ios.abierto { display: flex; }
+        .nx-ios-hoja { width: 100%; max-width: 440px; background: #fff; border-radius: 22px; padding: 22px 20px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px -10px rgba(0,0,0,.3); animation: nxSubeHoja .32s cubic-bezier(.16,1,.3,1); }
+        .nx-ios-hoja h2 { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 800; text-transform: uppercase; font-size: 1.6rem; line-height: 1; margin: 0 0 6px; color: #12261B; }
+        .nx-ios-hoja p { color: #5B6670; font-size: .92rem; margin: 0 0 12px; }
+        .nx-ios-hoja ol { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 10px; }
+        .nx-ios-hoja li { display: flex; align-items: center; gap: 12px; font-size: .95rem; color: #12261B; }
+        .nx-ios-ico { width: 40px; height: 40px; border-radius: 12px; background: #EEF5F0; color: #166534; display: grid; place-items: center; font-size: 1.2rem; flex-shrink: 0; }
+        .nx-ios-nota { font-size: .82rem !important; }
+        .nx-ios-cerrar { width: 100%; min-height: 48px; border: 0; border-radius: 14px; background: #166534; color: #fff; font-weight: 700; }
+        .nx-aviso { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translate(-50%, 16px); opacity: 0; z-index: 2000; max-width: min(92vw, 440px); background: #12261B; color: #fff; padding: 11px 16px; border-radius: 14px; font-weight: 600; font-size: .9rem; transition: opacity .2s, transform .25s cubic-bezier(.16, 1, .3, 1); pointer-events: none; }
+        .nx-aviso.ver { opacity: 1; transform: translate(-50%, 0); }
+        @media (prefers-reduced-motion: reduce) { .nx-aviso { transition: none; } }
+        @keyframes nxSubeHoja { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+        @media (prefers-reduced-motion: reduce) { .nx-ios-hoja { animation: none; } }
+        @media (max-width: 576px) { .nx-copia { top: 56px; } }
+    </style>
     {% block extra_css %}{% endblock %}
 
     <style>
@@ -782,6 +811,7 @@
                                 <a class="nx-link dropdown-toggle {% if seccion_nav == 'cancha' %}activo{% endif %}" href="#" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-geo-alt"></i>Mi cancha</a>
                                 <div class="dropdown-menu dropdown-menu-end nx-menu">
                                     <a class="nx-item" href="{% url 'gestionar_usuarios' %}"><i class="bi bi-person-gear"></i><span><b>Usuarios y roles</b><small>Vocales, staff y dirigentes</small></span></a>
+                                    <a class="nx-item" href="{% url 'planillas_cancha' %}"><i class="bi bi-clipboard-check"></i><span><b>Planillas de vocalía{% if revisiones_planilla %} <span class="badge rounded-pill text-bg-warning">{{ revisiones_planilla }}</span>{% endif %}</b><small>Qué teléfono lleva cada partido</small></span></a>
                                     <a class="nx-item" href="{% url 'gestionar_medios' %}"><i class="bi bi-image"></i><span><b>Medios</b><small>Galería de fotos</small></span></a>
                                     <a class="nx-item" href="{% url 'gestionar_configuracion' %}"><i class="bi bi-sliders"></i><span><b>Ajustes</b><small>Logo y valores base</small></span></a>
                                     {% if cancha_nav %}<a class="nx-item" href="{% url 'portal_complejo' cancha_nav.slug %}"><i class="bi bi-globe"></i><span><b>Portal público</b><small>Lo que ven jugadores e hinchas</small></span></a>{% endif %}
@@ -802,6 +832,7 @@
                         {% endif %}
                     {% endif %}
 
+                    <li data-instalar hidden><a class="nx-link nx-instalar" href="#"><i class="bi bi-phone"></i>Instalar app</a></li>
                     <li><a class="nx-link nx-ayuda {% if seccion_nav == 'ayuda' %}activo{% endif %}" href="{% url 'centro_ayuda' %}" title="Centro de ayuda"><i class="bi bi-question-circle"></i><span class="d-lg-none">Ayuda</span><span class="visually-hidden d-none d-lg-inline">Ayuda</span></a></li>
 
                     {% if user.is_authenticated %}
@@ -813,6 +844,7 @@
                             <div class="dropdown-menu dropdown-menu-end nx-menu nx-menu-usuario">
                                 <div class="nx-menu-cab"><b>{{ user.get_full_name|default:user.username }}</b><small>{{ user.username }}</small></div>
                                 <a class="nx-item" href="{% url 'landing_principal' %}"><i class="bi bi-house-door"></i><span><b>Inicio global</b><small>Todas las canchas</small></span></a>
+                                <button type="button" class="nx-item" data-avisos hidden><i class="bi bi-bell"></i><span><b>Activar avisos</b><small>Partidos, solicitudes y planillas en este teléfono</small></span></button>
                                 <a class="nx-item" href="{% url 'centro_ayuda' %}"><i class="bi bi-life-preserver"></i><span><b>Centro de ayuda</b><small>Guías paso a paso</small></span></a>
                                 <a class="nx-item" href="https://wa.me/593987408528?text=Hola,%20necesito%20ayuda%20con%20NEXUS%20SPORTOPS." target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i><span><b>Soporte por WhatsApp</b><small>Te ayudamos al instante</small></span></a>
                                 <form action="{% url 'logout' %}" method="post" class="m-0">
@@ -959,6 +991,9 @@
                 var t = document.createElement('input');
                 t.type = 'hidden'; t.name = 'csrfmiddlewaretoken'; t.value = csrf;
                 f.appendChild(t);
+                // El mismo enlace reintentado conserva su código: el servidor no lo repite
+                a.dataset.envio = a.dataset.envio || codigoEnvio();
+                asegurarEnvio(f, a.dataset.envio);
                 document.body.appendChild(f);
                 enviarSinHistorial(f, null, function () { a.classList.remove('enviando'); });
             });
@@ -972,6 +1007,7 @@
                 if (!navigator.onLine) { e.preventDefault(); avisarSinConexion(); return; }
                 if (f.dataset.enviando === '1') { e.preventDefault(); return; }
                 f.dataset.enviando = '1';
+                asegurarEnvio(f);
                 var boton = e.submitter;
                 setTimeout(function () { if (boton) boton.classList.add('enviando'); }, 0);
                 // Si la red se cuelga, se libera a los 20 s para poder reintentar
@@ -998,6 +1034,24 @@
             // Cada «guardar» recargaba la página y sumaba una entrada: el botón
             // atrás del celular repasaba pasos ya hechos. Ahora el formulario se
             // envía en segundo plano y el resultado reemplaza la página actual.
+            // ---------- Cero duplicados ----------
+            // Cada formulario lleva un código único (_envio). Si el mismo envío
+            // llega dos veces al servidor (reintento por mala señal), no se repite.
+            function codigoEnvio() {
+                if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+                var b = new Uint8Array(16); crypto.getRandomValues(b);
+                b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+                var h = Array.prototype.map.call(b, function (x) { return (x + 256).toString(16).slice(1); }).join('');
+                return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+            }
+            function asegurarEnvio(f, codigo) {
+                if (f.querySelector('input[name="_envio"]')) return;
+                var i = document.createElement('input');
+                i.type = 'hidden'; i.name = '_envio'; i.value = codigo || codigoEnvio();
+                f.appendChild(i);
+            }
+            window.NexusEnvio = { codigo: codigoEnvio, asegurar: asegurarEnvio };
+
             function urlDeFormulario(f) {
                 return new URL(f.getAttribute('action') || location.href, location.href);
             }
@@ -1081,6 +1135,9 @@
         })();
     </script>
 
+    <script src="{% static 'core/nexus_bd.js' %}"></script>
+    <script src="{% static 'core/app.js' %}"></script>
+    <script src="{% static 'core/camara.js' %}" defer></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

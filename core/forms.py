@@ -165,7 +165,7 @@ class EquipoSolicitudForm(forms.ModelForm):
         fields = ['nombre', 'escudo', 'nombre_suplente_1', 'nombre_suplente_2', 'telefono_contacto'] 
         widgets = {
             'nombre': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ej: Los Rayados FC'}),
-            'escudo': forms.FileInput(attrs={'class': 'form-control'}),
+            'escudo': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*', 'data-foto': 'cuadrada'}),
             'nombre_suplente_1': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Nombre del Suplente 1 (Opcional)'}),
             'nombre_suplente_2': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Nombre del Suplente 2 (Opcional)'}),
             'telefono_contacto': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ej: 0963395614', 'required': 'True'}),   
@@ -178,7 +178,7 @@ class EquipoRelampagoForm(forms.ModelForm):
         fields = ['nombre', 'escudo']
         widgets = {
             'nombre': forms.TextInput(attrs={'class': 'form-control', 'maxlength': 100}),
-            'escudo': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
+            'escudo': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*', 'data-foto': 'cuadrada'}),
         }
         labels = {'nombre': 'Nombre del equipo', 'escudo': 'Escudo (opcional)'}
 
@@ -223,7 +223,7 @@ class EquipoForm(forms.ModelForm):
         fields = ['torneo', 'dirigente', 'nombre', 'escudo', 'telefono_contacto', 'nombre_suplente_1', 'nombre_suplente_2', 'estado_inscripcion']
         widgets = {
             'nombre': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ej: Los Rayados FC'}),
-            'escudo': forms.FileInput(attrs={'class': 'form-control'}),
+            'escudo': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*', 'data-foto': 'cuadrada'}),
             'nombre_suplente_1': forms.TextInput(attrs={'class': 'form-control'}),
             'nombre_suplente_2': forms.TextInput(attrs={'class': 'form-control'}),
             'estado_inscripcion': forms.Select(attrs={'class': 'form-select fw-bold border-secondary'}),
@@ -245,7 +245,7 @@ class JugadorForm(forms.ModelForm):
             'dorsal': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'Ej: 13', 'min': '0', 'max': '99'}),
             'tipo_documento': forms.Select(attrs={'class': 'form-select'}),
             'cedula': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Número de documento', 'inputmode': 'numeric'}),
-            'foto': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
+            'foto': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*', 'data-foto': 'cuadrada'}),
         }
 
     def __init__(self, *args, es_admin=False, **kwargs):
@@ -328,7 +328,7 @@ class PagoForm(forms.ModelForm):
             'equipo': forms.Select(attrs={'class': 'form-select bg-white text-dark border-secondary-subtle'}),
             'monto': forms.NumberInput(attrs={'class': 'form-control bg-white text-dark border-secondary-subtle', 'placeholder': '0.00'}),
             'fecha': forms.DateInput(attrs={'class': 'form-control bg-white text-dark border-secondary-subtle', 'type': 'date'}),
-            'comprobante': forms.FileInput(attrs={'class': 'form-control bg-white text-dark border-secondary-subtle'}),
+            'comprobante': forms.FileInput(attrs={'class': 'form-control bg-white text-dark border-secondary-subtle', 'accept': 'image/*', 'data-foto': 'documento'}),
             'observacion': forms.Textarea(attrs={'class': 'form-control bg-white text-dark border-secondary-subtle', 'rows': 2, 'placeholder': 'Ej: Abono inscripción / Pago de multa fecha 3'}),
         }
         labels = {

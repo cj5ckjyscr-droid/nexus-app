@@ -1,0 +1,44 @@
+<!-- MODAL W.O. -->
+<div class="modal fade" id="modalWO" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered align-items-end mb-0 mb-sm-auto px-2 pb-3 pb-sm-0">
+        <div class="modal-content border-0" style="border-radius: 20px; background: transparent;">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="declarar_wo" value="1">
+                
+                <div class="bg-white mb-2" style="border-radius: 14px; overflow: hidden;">
+                    <div class="p-3 text-center border-bottom" style="border-color: var(--ios-separator) !important;">
+                        <span class="fw-semibold text-muted" style="font-size: 0.8rem;">Declarar Walkover (Finalizará el partido)</span>
+                    </div>
+                    
+                    <label class="d-flex align-items-center p-3 border-bottom m-0" style="border-color: var(--ios-separator) !important; cursor: pointer;">
+                        <input class="form-check-input me-3 mt-0" type="radio" name="tipo_wo" value="LOCAL" required>
+                        <div>
+                            <div class="fw-semibold text-primary">🏆 W.O a favor de {{ partido.equipo_local.nombre }}</div>
+                            <div style="font-size: max(11px, 0.75rem); color: var(--text-muted);">Gana 3-0. El equipo visitante NO se presentó.</div>
+                        </div>
+                    </label>
+                    
+                    <label class="d-flex align-items-center p-3 border-bottom m-0" style="border-color: var(--ios-separator) !important; cursor: pointer;">
+                        <input class="form-check-input me-3 mt-0" type="radio" name="tipo_wo" value="VISITA">
+                        <div>
+                            <div class="fw-semibold text-warning text-dark">🏆 W.O a favor de {{ partido.equipo_visita.nombre }}</div>
+                            <div style="font-size: max(11px, 0.75rem); color: var(--text-muted);">Gana 0-3. El equipo local NO se presentó.</div>
+                        </div>
+                    </label>
+
+                    <label class="d-flex align-items-center p-3 m-0 bg-light" style="cursor: pointer;">
+                        <input class="form-check-input me-3 mt-0" type="radio" name="tipo_wo" value="DOBLE">
+                        <div>
+                            <div class="fw-semibold text-danger">❌ Doble W.O (Ninguno se presentó)</div>
+                            <div style="font-size: max(11px, 0.75rem); color: var(--text-muted);">El partido termina 0-0. Ningún equipo suma puntos.</div>
+                        </div>
+                    </label>
+                </div>
+                
+                <button type="submit" class="w-100 bg-white border-0 text-danger fw-bold p-3 mb-2 shadow-sm" style="border-radius: 14px; font-size: 1.1rem;" onclick="return confirm('¿Estás seguro de declarar W.O? Esta acción es irreversible y cerrará el partido oficialmente.')">Confirmar W.O.</button>
+                <button type="button" class="w-100 bg-white border-0 text-primary fw-bold p-3 shadow-sm" style="border-radius: 14px; font-size: 1.1rem;" data-bs-dismiss="modal">Cancelar</button>
+            </form>
+        </div>
+    </div>
+</div>

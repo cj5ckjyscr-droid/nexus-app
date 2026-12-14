@@ -1,0 +1,82 @@
+    <!-- DEUDAS Y MULTAS -->
+    <div class="ios-panel border border-danger">
+        <div class="ios-panel-header" style="background-color: #FFEBEE;">
+            <span class="fw-semibold text-danger" style="font-size: 0.95rem;"><i class="bi bi-wallet2 me-1"></i>Deudas Pendientes</span>
+        </div>
+        <div class="px-3 py-3">
+            {% if deudas_pendientes %}
+                <div class="d-flex flex-column gap-2 mb-4">
+                    {% for deuda in deudas_pendientes %}
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded-3" style="background: var(--ios-bg); border: 0.5px solid var(--ios-separator);">
+                        <div style="flex: 1; min-width: 0;">
+                            <div class="fw-semibold text-dark" style="font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                {% if deuda.jugador %}{{ deuda.jugador.nombres }}{% else %}{{ deuda.descripcion }}{% endif %}
+                            </div>
+                            <div style="font-size: max(11px, 0.7rem); color: var(--text-muted);">
+                                {{ deuda.equipo.nombre|truncatechars:15 }} 
+                                <span class="ms-1 px-1 rounded-pill fw-bold text-white {% if deuda.tipo == 'AMARILLA' %}bg-warning text-dark{% elif deuda.tipo == 'ROJA' %}bg-danger{% elif deuda.tipo == 'INSCRIPCION' %}bg-info text-dark{% else %}bg-secondary{% endif %}">{{ deuda.tipo }}</span>
+                            </div>
+                        </div>
+                        <div class="text-danger fw-bold me-2">${{ deuda.saldo }}</div>
+                        <div class="d-flex gap-1">
+                            {% if deuda.monto_pagado > 0 %}
+                                <form action="{% url 'revertir_cobro_sancion' deuda.id %}" method="POST" class="m-0" onsubmit="return confirm('⚠️ ¿Anular EL ÚLTIMO ABONO de esta sanción?');">{% csrf_token %}<button type="submit" class="btn btn-sm bg-danger text-white px-2 py-1"><i class="bi bi-arrow-counterclockwise"></i></button></form>
+                            {% endif %}
+                            <form method="post" class="d-flex gap-1 m-0" onsubmit="return confirm('¿Confirmar cobro de este dinero en mesa?')">
+                                {% csrf_token %}
+                                <input type="hidden" name="cobrar_deuda" value="1">
+                                <input type="hidden" name="sancion_id" value="{{ deuda.id }}">
+                                <input type="number" step="0.01" max="{{ deuda.saldo }}" name="monto_abono" class="clean-input text-center px-1 py-0 m-0 border-danger" style="width: 50px; height: 32px;" placeholder="$" required>
+                                <button type="submit" class="btn btn-sm bg-success text-white px-2 py-1"><i class="bi bi-check-lg"></i></button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center text-muted py-2 small fw-bold">Ambos equipos están al día.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- MULTAS ADMIN -->
+    <div class="ios-panel">
+        <div class="ios-panel-header">
+            <span class="fw-semibold text-dark" style="font-size: 0.95rem;"><i class="bi bi-cash-coin text-success me-1"></i>Multas Administrativas</span>
+        </div>
+        <div class="px-3 py-3">
+            <form method="post" id="formMulta" class="mb-3">
+                {% csrf_token %}<input type="hidden" name="nueva_multa" value="1">
+                <select name="equipo_multa" class="form-select clean-input mb-2" required>
+                    <option value="{{ partido.equipo_local.id }}">{{ partido.equipo_local.nombre }}</option>
+                    <option value="{{ partido.equipo_visita.id }}">{{ partido.equipo_visita.nombre }}</option>
+                </select>
+                <div class="d-flex gap-2 mb-2">
+                    <button type="button" class="btn flex-fill clean-input text-primary py-1" style="font-size: 0.8rem !important; font-weight: 500 !important;" onclick="setMulta('Barra agresiva', '5.00')">Barra ($5)</button>
+                    <button type="button" class="btn flex-fill clean-input text-primary py-1" style="font-size: 0.8rem !important; font-weight: 500 !important;" onclick="setMulta('Invasión de cancha', '5.00')">Invasión ($5)</button>
+                </div>
+                <div class="d-flex gap-2 mb-3">
+                    <input type="text" name="motivo_multa" id="inputMotivo" class="form-control clean-input" placeholder="Escribe el motivo..." required>
+                    <input type="number" step="0.01" name="monto_multa" id="inputMonto" class="form-control clean-input text-center text-danger fw-semibold w-25" placeholder="$0.00" required>
+                </div>
+                <button type="submit" class="ios-btn-secondary py-2" style="background: var(--ios-bg);">Aplicar Multa al Equipo</button>
+            </form>
+            
+            {% if multas %}
+                <div class="d-flex flex-column gap-2 border-top pt-3">
+                    {% for m in multas %}
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-semibold" style="font-size: 0.85rem;">{{ m.descripcion }}</div>
+                            <div style="font-size: max(11px, 0.7rem); color: var(--text-muted);">{{ m.equipo.nombre }}</div>
+                        </div>
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="text-danger fw-bold">${{ m.monto }}</span>
+                            <a href="{% url 'eliminar_multa' m.id %}" data-post class="text-danger fs-5" onclick="return confirm('¿Borrar multa? Quedará registrado en la trazabilidad financiera.')"><i class="bi bi-trash"></i></a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+    </div>

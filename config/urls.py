@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.urls import path, include
-from core import views, views_relampago
+from core import views, views_api_vocalia, views_app, views_planillas, views_push, views_relampago
 from django.contrib.auth import views as auth_views
 from django.conf import settings
 from django.conf.urls.static import static
@@ -10,6 +10,10 @@ urlpatterns = [
 
     # 1. LANDING SAAS Y LOGIN
     path('', views.landing_principal, name='landing_principal'),
+    path('sw.js', views_app.service_worker, name='service_worker'),
+    path('manifest.webmanifest', views_app.manifest, name='manifest'),
+    path('sin-internet/', views_app.sin_internet, name='sin_internet'),
+    path('app/inicio/', views_app.inicio_app, name='inicio_app'),
     path('login/', auth_views.LoginView.as_view(template_name='core/login.html'), name='login'),
     path('logout/', auth_views.LogoutView.as_view(next_page='login'), name='logout'),
     path('registro/', views.registro_publico, name='registro_publico'),
@@ -64,7 +68,19 @@ urlpatterns = [
     path('partido/reiniciar/<int:partido_id>/', views.reiniciar_partido, name='reiniciar_partido'),
     path('partido/resultado/<int:partido_id>/', views.registrar_resultado, name='registrar_resultado'),
     
+    path('vocalia/app/', views.vocalia_app, name='vocalia_app'),
     path('vocalia/<int:partido_id>/', views.gestionar_vocalia, name='gestionar_vocalia'),
+    path('push/clave', views_push.clave, name='push_clave'),
+    path('push/suscribir', views_push.suscribir, name='push_suscribir'),
+    path('push/seguir', views_push.seguir, name='push_seguir'),
+    path('push/siguiendo', views_push.estado_seguimiento, name='push_siguiendo'),
+    path('tareas/recordatorios', views_push.tareas_recordatorios, name='tareas_recordatorios'),
+    path('planillas/', views_planillas.planillas_cancha, name='planillas_cancha'),
+    path('planillas/revision/<int:bitacora_id>/', views_planillas.resolver_revision, name='resolver_revision'),
+    path('planillas/liberar/<int:partido_id>/', views_planillas.liberar_planilla, name='liberar_planilla'),
+    path('api/vocalia/<int:partido_id>/estado', views_api_vocalia.estado, name='api_vocalia_estado'),
+    path('api/vocalia/<int:partido_id>/planilla', views_api_vocalia.accion_planilla, name='api_vocalia_planilla'),
+    path('api/vocalia/<int:partido_id>/eventos', views_api_vocalia.subir_eventos, name='api_vocalia_eventos'),
     path('vocalia/incidencia/<int:partido_id>/', views.registrar_incidencia, name='registrar_incidencia'),
     path('vocalia/eliminar-evento/<int:partido_id>/<int:jugador_id>/<str:tipo>/', views.eliminar_evento_ultimo, name='eliminar_evento_ultimo'),
     path('vocalia/eliminar_evento_exacto/<int:evento_id>/', views.eliminar_evento, name='eliminar_evento'),

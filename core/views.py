@@ -37,7 +37,7 @@ from .forms import (
 
 # Modelos SaaS (De .models) - Añadido RolComplejo
 from .models import (
-    Configuracion, Torneo, Equipo, Jugador, Partido, 
+    BitacoraPlanilla, Configuracion, Torneo, Equipo, Jugador, Partido, 
     DetallePartido, Pago, Perfil, Sancion, FotoGaleria, 
     AbonoSancion, ComplejoDeportivo, PlanSuscripcion, Categoria, RegistroCambio,
     DIAS_RETENCION_TRAZABILIDAD, limpiar_trazabilidad_vieja,
@@ -47,6 +47,7 @@ from .models import (
 from .services.pruebas import crear_entorno_prueba, eliminar_entorno_prueba, obtener_equipo_simulado, NOMBRE_PLAN_DEMO
 from .services.google_auth import verificar_token_google, obtener_o_crear_usuario_de_google, GoogleTokenInvalido
 from .services import campeonato as motor
+from .services import vocalia as servicio_vocalia
 from .services import orden_jornadas as motor_orden
 from .services.finanzas import registrar_movimiento
 from .imagenes import comprimir_firma
@@ -1994,67 +1995,20 @@ def gestionar_vocalia(request, partido_id):
                 return redirect('gestionar_vocalia', partido_id=partido.id)
             if es_edicion_post_cierre(partido):
                 return _editar_acta_cerrada(request, partido)
-            partido.informe_vocal = (request.POST.get('informe_vocal') or '')[:4000]
-            partido.informe_arbitro = (request.POST.get('informe_arbitro') or '')[:4000]
-
-            # Firmas: se comprimen (recorte + blanco y negro) => ~3 KB c/u
-            for campo, clave in (('firma_local_base64', 'firma_local_base64'), ('firma_visita_base64', 'firma_visita_base64')):
-                valor = request.POST.get(clave)
-                if valor and valor != getattr(partido, campo):
-                    setattr(partido, campo, comprimir_firma(valor))
-            partido.validado_local = bool(partido.firma_local_base64) and request.POST.get('validado_local') == 'on'
-            partido.validado_visita = bool(partido.firma_visita_base64) and request.POST.get('validado_visita') == 'on'
-
-            if partido.etapa in Partido.ETAPAS_ELIMINATORIAS:
-                try:
-                    p_local = max(0, int(request.POST.get('penales_local') or 0))
-                    p_visita = max(0, int(request.POST.get('penales_visita') or 0))
-                except ValueError:
-                    p_local = p_visita = 0
-                if p_local > 0 or p_visita > 0:
-                    partido.hubo_penales = True
-                    partido.penales_local = p_local
-                    partido.penales_visita = p_visita
-                else:
-                    partido.hubo_penales = False
-                    partido.penales_local = 0
-                    partido.penales_visita = 0
-
-            quiere_finalizar = 'guardar_y_volver' not in request.POST
-            finalizar = quiere_finalizar and partido.validado_local and partido.validado_visita
-            if quiere_finalizar and not finalizar:
-                partido.estado = 'ACTA'
-                partido.save()
-                messages.warning(request, '⚠️ Faltan las firmas de ambos capitanes para finalizar el partido. El acta quedó guardada.')
+            nivel, mensaje = servicio_vocalia.guardar_acta(partido, {
+                'informe_vocal': request.POST.get('informe_vocal'),
+                'informe_arbitro': request.POST.get('informe_arbitro'),
+                'firma_local': request.POST.get('firma_local_base64'),
+                'firma_visita': request.POST.get('firma_visita_base64'),
+                'validado_local': request.POST.get('validado_local') == 'on',
+                'validado_visita': request.POST.get('validado_visita') == 'on',
+                'penales_local': request.POST.get('penales_local'),
+                'penales_visita': request.POST.get('penales_visita'),
+                'finalizar': 'guardar_y_volver' not in request.POST,
+            })
+            getattr(messages, nivel)(request, mensaje)
+            if partido.estado == 'ACTA' and nivel in ('warning', 'error'):
                 return redirect('gestionar_vocalia', partido_id=partido.id)
-            if finalizar and partido.llave_id:
-                # Una llave no puede quedar empatada: si es el último partido
-                # de la llave y hay empate global, se exigen penales.
-                otros = [p for p in partido.llave.partidos.all() if p.id != partido.id]
-                if all(p.estado in ('JUG', 'WO') for p in otros):
-                    a = partido.llave.equipo_a_id
-                    goles = {partido.equipo_local_id: partido.goles_local, partido.equipo_visita_id: partido.goles_visita}
-                    for p in otros:
-                        goles[p.equipo_local_id] += p.goles_local
-                        goles[p.equipo_visita_id] += p.goles_visita
-                    if len(set(goles.values())) == 1 and (not partido.hubo_penales or partido.penales_local == partido.penales_visita):
-                        partido.estado = 'ACTA'
-                        partido.save()
-                        messages.error(request, "⚖️ La llave está empatada en el global: registra el resultado de los penales para poder finalizar.")
-                        return redirect('gestionar_vocalia', partido_id=partido.id)
-
-            if finalizar:
-                partido.estado = 'JUG'
-            else:
-                partido.estado = 'ACTA'
-            partido.save()
-
-            if partido.estado == 'JUG':
-                with transaction.atomic():
-                    cerrar_partido(partido)
-                messages.success(request, '✅ Acta firmada por ambos equipos. Partido Finalizado y Sanciones aplicadas.')
-                return redirect(f"/programar/?torneo={partido.torneo.id}")
-            messages.info(request, '📋 Partido guardado en Actas. (Aún no se ha finalizado).')
             return redirect(f"/programar/?torneo={partido.torneo.id}")
 
         elif 'nueva_multa' in request.POST:
@@ -2075,6 +2029,15 @@ def gestionar_vocalia(request, partido_id):
                 messages.error(request, "⛔ Revisa la multa: equipo del partido, motivo y un monto entre $0.01 y $1000.")
             return redirect('gestionar_vocalia', partido_id=partido_id)
 
+    cerrado = partido.estado in ('JUG', 'WO')
+    if not cerrado:
+        # Partido abierto: la planilla nueva, que funciona con o sin internet.
+        return render(request, 'core/vocalia_app.html', {
+            'partido': partido,
+            'multas': multas,
+            'deudas_pendientes': deudas_pendientes,
+            'es_admin_cancha': rol_en_complejo(request.user, partido.torneo.complejo) == 'ORG',
+        })
     return render(request, 'core/gestionar_vocalia.html', {
         'partido': partido,
         'jugadores_local': jugadores_local,
@@ -2086,6 +2049,15 @@ def gestionar_vocalia(request, partido_id):
         'ediciones': partido.ediciones.select_related('usuario'),
         'es_admin_cancha': rol_en_complejo(request.user, partido.torneo.complejo) == 'ORG',
     })
+
+@login_required
+@user_passes_test(es_vocal_o_admin)
+def vocalia_app(request):
+    """Armazón de la vocalía sin datos de ningún partido ni de dinero. El
+    service worker lo guarda y lo muestra sin internet; la planilla se dibuja
+    con lo guardado en el teléfono."""
+    return render(request, 'core/vocalia_app.html', {'shell': True})
+
 
 def _marcador(partido):
     return f"{partido.goles_local}-{partido.goles_visita}"
@@ -2130,48 +2102,15 @@ def registrar_incidencia(request, partido_id):
         Jugador, id=jugador_id,
         equipo__in=[partido.equipo_local, partido.equipo_visita],
     )
-    if not DetallePartido.objects.filter(partido=partido, jugador=jugador, tipo='ASIS').exists():
-        messages.error(request, f"⛔ {jugador.nombres} no está en cancha. Ingrésalo primero desde la banca.")
-        return redirect('gestionar_vocalia', partido_id=partido.id)
 
     def accion():
         p = Partido.objects.select_for_update().get(id=partido.id)
-        quien = f"{jugador.nombres} ({jugador.equipo.nombre})"
-        texto = None
-        if tipo_evento == 'TA':
-            amarilla_previa = DetallePartido.objects.filter(partido=p, jugador=jugador, tipo='TA').first()
-            if amarilla_previa:
-                amarilla_previa.delete()
-                DetallePartido.objects.create(partido=p, jugador=jugador, tipo='DA', minuto=minuto, observacion="Roja por Acum.", equipo_incidencia=jugador.equipo)
-                messages.error(request, f'🟥 ¡ROJA POR ACUMULACIÓN para {jugador.nombres}!')
-                texto = f"Agregó 2ª amarilla (roja por acumulación) a {quien}"
-            else:
-                DetallePartido.objects.create(partido=p, jugador=jugador, tipo='TA', minuto=minuto, equipo_incidencia=jugador.equipo)
-                messages.warning(request, f'🟨 Tarjeta Amarilla registrada a {jugador.nombres}.')
-                texto = f"Agregó tarjeta amarilla a {quien}"
-        elif tipo_evento == 'TR':
-            DetallePartido.objects.create(partido=p, jugador=jugador, tipo='TR', minuto=minuto, equipo_incidencia=jugador.equipo)
-            messages.error(request, f'🟥 ¡ROJA DIRECTA para {jugador.nombres}!')
-            texto = f"Agregó roja directa a {quien}"
-        elif tipo_evento == 'GOL':
-            antes = _marcador(p)
-            DetallePartido.objects.create(partido=p, jugador=jugador, tipo='GOL', minuto=minuto, equipo_incidencia=jugador.equipo)
-            if jugador.equipo_id == p.equipo_local_id:
-                p.goles_local += 1
-            else:
-                p.goles_visita += 1
-            messages.success(request, f'⚽ ¡Gol de {jugador.nombres}!')
-            texto = f"Agregó gol de {quien}. Marcador {antes} → {_marcador(p)}"
-        elif tipo_evento == 'STAR':
-            if DetallePartido.objects.filter(partido=p, tipo='STAR').count() >= 2:
-                messages.error(request, '⭐ Error: Solo se pueden asignar máximo 2 figuras por partido.')
-            else:
-                DetallePartido.objects.create(partido=p, jugador=jugador, tipo='STAR', equipo_incidencia=jugador.equipo)
-                messages.success(request, f'⭐ ¡{jugador.nombres} fue elegido como Figura del Partido!')
-                texto = f"Marcó como figura a {quien}"
-        if p.estado == 'PROG':
-            p.estado = 'VIVO'
-        p.save()
+        try:
+            texto, nivel, mensaje = servicio_vocalia.incidencia(p, jugador, tipo_evento, minuto)
+        except servicio_vocalia.Rechazo as e:
+            messages.error(request, f"⛔ {e}")
+            return None
+        getattr(messages, nivel)(request, mensaje)
         return texto
 
     _con_registro(request, partido, accion)
@@ -2180,18 +2119,7 @@ def registrar_incidencia(request, partido_id):
 
 def _quitar_evento(partido, evento):
     """Borra un evento (ajustando el marcador si era gol) y devuelve el texto."""
-    antes = _marcador(partido)
-    if evento.tipo == 'GOL':
-        if evento.equipo_incidencia_id == partido.equipo_local_id:
-            partido.goles_local = max(0, partido.goles_local - 1)
-        else:
-            partido.goles_visita = max(0, partido.goles_visita - 1)
-        partido.save(update_fields=['goles_local', 'goles_visita'])
-    texto = f"Quitó {evento.get_tipo_display()} de {evento.jugador.nombres}"
-    if evento.tipo == 'GOL':
-        texto += f". Marcador {antes} → {_marcador(partido)}"
-    evento.delete()
-    return texto
+    return servicio_vocalia.quitar_evento(partido, evento)
 
 
 @login_required
@@ -2204,21 +2132,14 @@ def eliminar_evento_ultimo(request, partido_id, jugador_id, tipo):
         return redirect('gestionar_vocalia', partido_id=partido.id)
 
     def accion():
-        if tipo == 'TA':
-            evento_da = DetallePartido.objects.filter(partido_id=partido_id, jugador_id=jugador_id, tipo='DA').last()
-            if evento_da:
-                jugador_obj = evento_da.jugador
-                evento_da.delete()
-                DetallePartido.objects.create(partido_id=partido_id, jugador_id=jugador_id, tipo='TA', equipo_incidencia=jugador_obj.equipo)
-                messages.success(request, "Corrección: Roja por Acumulación anulada. Se restauró 1 Amarilla.")
-                return f"Anuló la roja por acumulación de {jugador_obj.nombres} (queda con 1 amarilla)"
-        evento = DetallePartido.objects.filter(partido_id=partido_id, jugador_id=jugador_id, tipo=tipo).last()
-        if evento:
-            nombre = evento.jugador.nombres
-            texto = _quitar_evento(partido, evento)
-            messages.warning(request, f"Corrección: Se eliminó el último registro de {evento.get_tipo_display()} para {nombre}.")
-            return texto
-        return None
+        jugador = Jugador.objects.filter(id=jugador_id, equipo__in=[partido.equipo_local, partido.equipo_visita]).first()
+        if not jugador:
+            return None
+        r = servicio_vocalia.quitar_ultimo(partido, jugador, tipo)
+        if not r:
+            return None
+        getattr(messages, r[1])(request, r[2])
+        return r[0]
 
     _con_registro(request, partido, accion)
     return redirect('gestionar_vocalia', partido_id=partido_id)
@@ -2271,30 +2192,17 @@ def toggle_asistencia(request, partido_id, jugador_id):
     # 🔥 Solo jugadores de los DOS equipos de este partido
     jugador = get_object_or_404(Jugador, id=jugador_id, equipo__in=[partido.equipo_local, partido.equipo_visita])
 
-    asistencia = DetallePartido.objects.filter(partido=partido, jugador=jugador, tipo='ASIS').first()
-    if not asistencia and not jugador.esta_habilitado:
+    entra = not DetallePartido.objects.filter(partido=partido, jugador=jugador, tipo='ASIS').exists()
+    if entra and not jugador.esta_habilitado:
         messages.error(request, f"⛔ {jugador.nombres} no puede jugar: {jugador.motivo_inhabilitacion}.")
         return redirect('gestionar_vocalia', partido_id=partido.id)
 
     def accion():
-        if asistencia:
-            antes = _marcador(partido)
-            goles_jugador = DetallePartido.objects.filter(partido=partido, jugador=jugador, tipo='GOL').count()
-            if goles_jugador > 0:
-                if jugador.equipo_id == partido.equipo_local_id:
-                    partido.goles_local = max(0, partido.goles_local - goles_jugador)
-                else:
-                    partido.goles_visita = max(0, partido.goles_visita - goles_jugador)
-                partido.save()
-            DetallePartido.objects.filter(partido=partido, jugador=jugador).delete()
-            messages.warning(request, f'Se retiró a {jugador.nombres}. Historial del partido limpiado.')
-            texto = f"Sacó de la planilla a {jugador.nombres} ({jugador.equipo.nombre}) y borró sus eventos"
-            if goles_jugador:
-                texto += f". Marcador {antes} → {_marcador(partido)}"
-            return texto
-        DetallePartido.objects.create(partido=partido, jugador=jugador, tipo='ASIS', equipo_incidencia=jugador.equipo)
-        messages.success(request, f'{jugador.nombres} ingresó a la cancha.')
-        return f"Agregó a la planilla a {jugador.nombres} ({jugador.equipo.nombre})"
+        r = servicio_vocalia.asistencia(partido, jugador, entra)
+        if not r:
+            return None
+        getattr(messages, r[1])(request, r[2])
+        return r[0]
 
     _con_registro(request, partido, accion)
     return redirect('gestionar_vocalia', partido_id=partido.id)
@@ -5125,6 +5033,8 @@ def soporte_entrar(request, cancha_id):
     request.session['complejo_soporte_id'] = cancha.id
     request.session.pop('equipo_simulado_id', None)
     messages.info(request, f"🛟 Modo soporte: estás administrando {cancha.nombre}. Todo lo que hagas queda a tu nombre.")
+    if request.POST.get('siguiente') == 'planillas':
+        return redirect('planillas_cancha')
     return redirect('dashboard')
 
 
@@ -5167,6 +5077,12 @@ def gestionar_canchas_saas(request):
     canchas = paginar_lista(request, _con_uso(canchas))
     _marcar_estados(canchas, hoy)
     _marcar_uso(canchas)
+    from django.db.models import Count
+    revisiones = dict(BitacoraPlanilla.objects.filter(tipo='EN_REVISION', resuelto=False,
+                                                      partido__torneo__complejo__in=[c.id for c in canchas])
+                      .values_list('partido__torneo__complejo').annotate(n=Count('id')))
+    for c in canchas:
+        c.revisiones_planilla = revisiones.get(c.id, 0)
 
     return render(request, 'core/saas_gestionar_canchas.html', {
         'seccion_saas': 'canchas', 'form': form, 'canchas': canchas,
