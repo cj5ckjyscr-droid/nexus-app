@@ -1,5 +1,6 @@
 # core/context_processors.py
 from django.conf import settings
+from django.utils import timezone
 
 from .ayuda import AYUDA_POR_PANTALLA, GUIAS_POR_SLUG
 from .models import ComplejoDeportivo, Configuracion, RolComplejo
@@ -23,6 +24,17 @@ SECCION_POR_PANTALLA = {
     'ver_torneos_activos': 'inscribirse', 'solicitar_inscripcion': 'inscribirse',
     'centro_ayuda': 'ayuda', 'guia_ayuda': 'ayuda',
 }
+
+
+def es_temporada_navidad(hoy=None):
+    """¿Se muestra la decoración navideña? Ver NEXUS_NAVIDAD en settings."""
+    modo = getattr(settings, 'NEXUS_NAVIDAD', 'auto')
+    if modo in ('si', 'sí', '1', 'true'):
+        return True
+    if modo in ('no', '0', 'false'):
+        return False
+    hoy = hoy or timezone.localdate()
+    return hoy.month == 12 or (hoy.month == 1 and hoy.day <= 6)
 
 
 def configuracion_global(request):
@@ -78,4 +90,5 @@ def configuracion_global(request):
         'es_entorno_prueba': es_entorno_prueba,
         'rol_nav_efectivo': rol_nav_efectivo,
         'google_client_id': settings.GOOGLE_CLIENT_ID,
+        'modo_navidad': es_temporada_navidad(),
     }

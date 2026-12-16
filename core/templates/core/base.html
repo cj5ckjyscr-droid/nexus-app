@@ -1,6 +1,6 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es"{% if modo_navidad %} class="navidad"{% endif %}>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -303,15 +303,6 @@
             color: #FFFFFF;
         }
 
-        /* --- ALERTAS TOAST (Estilo Notificación Mac) --- */
-        .toast {
-            background-color: var(--bg-surface) !important;
-            border: 1px solid var(--border-light);
-            border-radius: var(--radius-md);
-            box-shadow: var(--shadow-float);
-            color: var(--text-main) !important;
-        }
-
         @media (max-width: 991px) {
             .navbar-collapse {
                 background: var(--bg-surface);
@@ -502,6 +493,8 @@
         }
     </style>
     <link rel="stylesheet" href="{% static 'core/deportivo.css' %}">
+    <link rel="stylesheet" href="{% static 'core/avisos.css' %}">
+    {% if modo_navidad %}<link rel="stylesheet" href="{% static 'core/navidad.css' %}">{% endif %}
     <style>
         /* App instalable: copia sin conexión y pasos de instalación en iPhone */
         .nx-copia { position: sticky; top: 64px; z-index: 1020; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 14px; background: #FEF3C7; color: #78350F; font-size: .86rem; font-weight: 600; border-bottom: 1px solid #FDE68A; }
@@ -516,9 +509,6 @@
         .nx-ios-ico { width: 40px; height: 40px; border-radius: 12px; background: #EEF5F0; color: #166534; display: grid; place-items: center; font-size: 1.2rem; flex-shrink: 0; }
         .nx-ios-nota { font-size: .82rem !important; }
         .nx-ios-cerrar { width: 100%; min-height: 48px; border: 0; border-radius: 14px; background: #166534; color: #fff; font-weight: 700; }
-        .nx-aviso { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translate(-50%, 16px); opacity: 0; z-index: 2000; max-width: min(92vw, 440px); background: #12261B; color: #fff; padding: 11px 16px; border-radius: 14px; font-weight: 600; font-size: .9rem; transition: opacity .2s, transform .25s cubic-bezier(.16, 1, .3, 1); pointer-events: none; }
-        .nx-aviso.ver { opacity: 1; transform: translate(-50%, 0); }
-        @media (prefers-reduced-motion: reduce) { .nx-aviso { transition: none; } }
         @keyframes nxSubeHoja { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
         @media (prefers-reduced-motion: reduce) { .nx-ios-hoja { animation: none; } }
         @media (max-width: 576px) { .nx-copia { top: 56px; } }
@@ -624,16 +614,8 @@
         }
 
         /* =========================================================
-           CONEXIÓN: aviso sin internet + botón "enviando"
+           CONEXIÓN: botón "enviando" (el aviso sin internet está en avisos.css)
            ========================================================= */
-        #avisoConexion {
-            position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
-            z-index: 2000; background: #111827; color: #FFFFFF; font-weight: 600;
-            padding: 0.7rem 1.1rem; border-radius: 999px; font-size: 0.9rem;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.25); display: none; max-width: calc(100% - 32px);
-            text-align: center;
-        }
-        #avisoConexion.visible { display: block; }
         .btn.enviando { pointer-events: none; opacity: 0.75; }
         .btn.enviando::after {
             content: ""; display: inline-block; width: 0.9em; height: 0.9em; margin-left: 0.5em;
@@ -741,7 +723,7 @@
         }
     </style>
 </head>
-<body>
+<body{% block body_attrs %}{% endblock %}>
     
     <nav class="navbar navbar-expand-lg fixed-top nx-nav" aria-label="Navegación principal">
         <div class="container">
@@ -897,29 +879,15 @@
     </div>
     {% endif %}
 
-    {% if messages %}
-    <div class="toast-container position-fixed end-0 p-3" style="top: 80px; z-index: 1090;">
+    {# Avisos flotantes: los mensajes del servidor llegan aquí y avisos.js los anima y cierra solos #}
+    <div id="nxAvisos" class="nx-avisos" aria-live="polite">
         {% for message in messages %}
-            <div class="toast align-items-center mb-3 border-start border-4 {% if message.tags == 'error' %}border-danger{% elif message.tags == 'success' %}border-success{% elif message.tags == 'warning' %}border-warning{% else %}border-primary{% endif %}" role="alert" aria-live="assertive" aria-atomic="true">
-                <div class="d-flex p-2">
-                    <div class="toast-body fw-medium fs-6 d-flex align-items-center" style="color: var(--text-main);">
-                        {% if message.tags == 'error' %}
-                            <i class="bi bi-x-circle text-danger fs-5 me-2"></i>
-                        {% elif message.tags == 'success' %}
-                            <i class="bi bi-check2-circle text-success fs-5 me-2"></i>
-                        {% elif message.tags == 'warning' %}
-                            <i class="bi bi-exclamation-circle text-warning fs-5 me-2"></i>
-                        {% else %}
-                            <i class="bi bi-info-circle text-primary fs-5 me-2"></i>
-                        {% endif %}
-                        {{ message|safe }}
-                    </div>
-                    <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast"></button>
-                </div>
+            <div class="nx-noti nx-noti-{% if message.level_tag == 'success' %}exito{% elif message.level_tag == 'error' %}error{% elif message.level_tag == 'warning' %}aviso{% else %}info{% endif %}" data-nivel="{{ message.level_tag|default:'info' }}" role="{% if message.level_tag == 'error' %}alert{% else %}status{% endif %}">
+                <span class="nx-noti-ico" aria-hidden="true"><i class="bi {% if message.level_tag == 'success' %}bi-check-lg{% elif message.level_tag == 'error' %}bi-x-lg{% elif message.level_tag == 'warning' %}bi-exclamation-lg{% else %}bi-info-lg{% endif %}"></i></span>
+                <div class="nx-noti-txt"><span>{{ message|safe }}</span></div>
             </div>
         {% endfor %}
     </div>
-    {% endif %}
     
     <div class="container main-content">
         {% if complejo_soporte %}
@@ -934,7 +902,7 @@
         {% block contenido %}{% endblock %}
     </div>
 
-    <div id="avisoConexion" role="status" aria-live="polite"><i class="bi bi-wifi-off me-2"></i>Sin conexión a internet. Espera a que vuelva antes de guardar.</div>
+    <div id="avisoConexion" role="status" aria-live="polite"><span class="ico"><i class="bi bi-wifi-off"></i></span><span>Sin internet. Espera a que vuelva para guardar.</span></div>
 
     <footer class="footer-pro">
         <div class="container nx-pie">
@@ -947,6 +915,7 @@
                 <a href="{% url 'centro_ayuda' %}">Ayuda</a>
                 <a href="{% url 'precios_publicos' %}">Planes</a>
             </nav>
+            {% if modo_navidad %}<p class="nv-pie-saludo"><span aria-hidden="true">🎄</span> ¡Felices fiestas y un gran año de fútbol!</p>{% endif %}
             <a class="nx-pie-dev" href="{% url 'desarrollador' %}">
                 <img src="{% static 'core/marca/desarrollador.webp' %}" alt="" width="28" height="28" loading="lazy">
                 <span>Desarrollado por <b>Deyvi Rivera</b></span>
@@ -974,12 +943,6 @@
     
     <script>
         document.addEventListener("DOMContentLoaded", function(){
-            var toastElList = [].slice.call(document.querySelectorAll('.toast'))
-            var toastList = toastElList.map(function(toastEl) {
-                return new bootstrap.Toast(toastEl, { delay: 4500 });
-            });
-            toastList.forEach(toast => toast.show());
-
             // 🔧 Pantalla oscura: las ventanas emergentes (modales) deben
             // vivir directo en <body>; si quedan dentro de un contenedor con
             // animación/transform, el fondo oscuro las tapa y no se puede
@@ -1146,15 +1109,18 @@
             function avisarSinConexion() { aviso.classList.add('visible'); }
             window.addEventListener('offline', avisarSinConexion);
             window.addEventListener('online', function () {
-                aviso.innerHTML = '<i class="bi bi-wifi me-2"></i>Conexión restablecida';
-                setTimeout(function () { aviso.classList.remove('visible'); aviso.innerHTML = '<i class="bi bi-wifi-off me-2"></i>Sin conexión a internet. Espera a que vuelva antes de guardar.'; }, 2500);
+                if (!aviso.classList.contains('visible')) return;
+                aviso.classList.remove('visible');
+                if (window.NexusAvisos) NexusAvisos.exito('Volvió la conexión.', { duracion: 2500 });
             });
             if (!navigator.onLine) avisarSinConexion();
         })();
     </script>
 
+    <script src="{% static 'core/avisos.js' %}"></script>
     <script src="{% static 'core/nexus_bd.js' %}"></script>
     <script src="{% static 'core/app.js' %}"></script>
+    {% if modo_navidad %}<script src="{% static 'core/navidad.js' %}" defer></script>{% endif %}
     <script src="{% static 'core/camara.js' %}" defer></script>
     {% block extra_js %}{% endblock %}
 </body>

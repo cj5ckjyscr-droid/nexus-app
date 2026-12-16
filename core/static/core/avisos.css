@@ -1,0 +1,79 @@
+/* NEXUS · avisos flotantes (ver avisos.js)
+   Tarjetas compactas: ícono de color, texto, X y una barra que muestra
+   cuánto falta para que se cierre. Arriba a la derecha en computadora;
+   arriba y a lo ancho en celular, sin tapar el contenido por mucho rato. */
+.nx-avisos {
+    position: fixed; top: 82px; right: 18px; z-index: 2050;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+    width: min(380px, calc(100vw - 24px)); pointer-events: none;
+}
+.nx-noti {
+    --nx-color: #2563EB; --nx-fondo: #EFF5FF;
+    position: relative; overflow: hidden; pointer-events: auto; touch-action: pan-y;
+    display: grid; grid-template-columns: 32px minmax(0, 1fr) 28px; align-items: start; gap: 12px;
+    width: 100%; padding: 12px 10px 13px 12px; border-radius: 16px;
+    background: rgba(255, 255, 255, .97); color: #12261B;
+    border: 1px solid rgba(18, 38, 27, .08);
+    box-shadow: 0 18px 40px -22px rgba(18, 38, 27, .45), 0 2px 8px -4px rgba(18, 38, 27, .12);
+    font-family: 'Inter', sans-serif; font-size: .9rem; line-height: 1.38;
+    animation: nxNotiEntra .34s cubic-bezier(.2, .9, .3, 1) both;
+    transition: transform .18s ease, opacity .18s ease;
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .nx-noti { background: rgba(255, 255, 255, .88); -webkit-backdrop-filter: saturate(180%) blur(18px); backdrop-filter: saturate(180%) blur(18px); }
+}
+.nx-noti-exito { --nx-color: #15803D; --nx-fondo: #E8F5EC; }
+.nx-noti-error { --nx-color: #C81E1E; --nx-fondo: #FDECEC; }
+.nx-noti-aviso { --nx-color: #B45309; --nx-fondo: #FEF3E2; }
+.nx-noti-info  { --nx-color: #1D4ED8; --nx-fondo: #EAF1FE; }
+
+.nx-noti-ico {
+    width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center;
+    background: var(--nx-fondo); color: var(--nx-color); font-size: 1.05rem; font-weight: 800;
+}
+.nx-noti-ico .bi::before { font-weight: 800 !important; }
+.nx-noti-txt { min-width: 0; padding-top: 5px; overflow-wrap: anywhere; font-weight: 600; }
+.nx-noti-txt b { display: block; font-family: 'Outfit', sans-serif; font-weight: 800; font-size: .92rem; margin-bottom: 1px; color: #12261B; }
+.nx-noti-txt span { color: #33413A; }
+.nx-noti-txt a { color: var(--nx-color); font-weight: 700; }
+.nx-noti-x {
+    width: 28px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: #7A8780;
+    display: grid; place-items: center; font-size: 1.2rem; cursor: pointer; padding: 0; transition: background-color .15s, color .15s;
+}
+.nx-noti-x:hover, .nx-noti-x:focus-visible { background: #EEF2EF; color: #12261B; }
+.nx-noti-barra {
+    position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--nx-color); opacity: .55;
+    transform-origin: left center; animation: nxNotiTiempo var(--nx-dur, 4s) linear forwards;
+}
+.nx-noti.pausa .nx-noti-barra { animation-play-state: paused; }
+.nx-noti.saliendo { animation: nxNotiSale .26s ease forwards; pointer-events: none; }
+.nx-noti.latido { animation: nxNotiLatido .35s ease; }
+
+@keyframes nxNotiEntra { from { opacity: 0; transform: translateY(-10px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes nxNotiSale { to { opacity: 0; transform: translateX(24px) scale(.97); } }
+@keyframes nxNotiTiempo { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes nxNotiLatido { 50% { transform: scale(1.02); } }
+
+/* Celular: arriba, bajo la barra, a lo ancho */
+@media (max-width: 576px) {
+    .nx-avisos { top: calc(62px + env(safe-area-inset-top, 0px)); left: 12px; right: 12px; width: auto; align-items: stretch; }
+    .nx-noti { font-size: .88rem; padding: 10px 8px 11px 10px; gap: 10px; }
+    @keyframes nxNotiSale { to { opacity: 0; transform: translateY(-14px); } }
+}
+@media (prefers-reduced-motion: reduce) {
+    .nx-noti, .nx-noti.saliendo, .nx-noti.latido { animation: none; transition: none; }
+    .nx-noti-barra { animation: none; display: none; }
+}
+@media print { .nx-avisos, #avisoConexion { display: none !important; } }
+
+/* Sin internet: un aviso fijo y discreto abajo, mientras dure el corte */
+#avisoConexion {
+    position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+    z-index: 2040; display: none; align-items: center; gap: 10px; max-width: calc(100% - 24px);
+    padding: 9px 16px 9px 10px; border-radius: 999px; background: #12261B; color: #fff;
+    font: 600 .86rem/1.3 'Inter', sans-serif; box-shadow: 0 14px 30px -16px rgba(0, 0, 0, .5);
+}
+#avisoConexion.visible { display: inline-flex; animation: nxNotiEntra .3s cubic-bezier(.2, .9, .3, 1) both; }
+#avisoConexion .ico { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .14); color: #FDE68A; flex-shrink: 0; }
+/* Si la página ya muestra la franja «estás viendo lo guardado», sobra */
+body:has(.nx-copia) #avisoConexion { display: none !important; }

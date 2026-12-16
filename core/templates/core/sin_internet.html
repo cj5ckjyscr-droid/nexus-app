@@ -1,5 +1,5 @@
 {% load static %}<!DOCTYPE html>
-<html lang="es">
+<html lang="es"{% if modo_navidad %} class="navidad"{% endif %}>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -26,6 +26,7 @@
         .vacio { padding: 2px 16px 16px; margin: 0; color: var(--suave); font-size: .9rem; line-height: 1.45; }
         .reintentar { width: 100%; min-height: 50px; border: 0; border-radius: 14px; background: var(--cesped); color: #fff; font-weight: 700; font-size: 1rem; margin-top: 6px; }
     </style>
+    {% if modo_navidad %}<link rel="stylesheet" href="{% static 'core/navidad.css' %}">{% endif %}
 </head>
 <body>
 <main>
@@ -59,6 +60,7 @@
 </main>
 <script src="{% static 'core/nexus_bd.js' %}"></script>
 <script src="{% static 'core/app.js' %}"></script>
+{% if modo_navidad %}<script src="{% static 'core/navidad.js' %}" defer></script>{% endif %}
 <script>
 (function () {
     var A = window.NexusApp;

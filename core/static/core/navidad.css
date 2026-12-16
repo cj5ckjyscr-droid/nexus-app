@@ -1,0 +1,140 @@
+/* =================================================================
+   NEXUS · modo navideño
+   Capa de decoración que se suma al diseño de siempre: guirnalda de
+   luces bajo la barra, gorro en el logo, nieve suave detrás del
+   contenido, cabeceras con bastón de caramelo y acebo, y acentos rojos.
+   Se activa con <html class="navidad"> (ver NEXUS_NAVIDAD en settings).
+   No toca los carnets: esa página no usa esta hoja.
+   ================================================================= */
+html.navidad {
+    --nv-rojo: #C0262D;
+    --nv-rojo-osc: #8F1B21;
+    --nv-rojo-claro: #FDEDEE;
+    --nv-verde: #166534;
+    --nv-oro: #D4A72C;
+}
+
+/* ---------- Fondo: copos de nieve muy tenues ---------- */
+html.navidad body {
+    background-color: #F2F6F4;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%2394AFC4' stroke-linecap='round' opacity='.38'%3E%3Cg transform='translate(40 46)' stroke-width='1.6'%3E%3Cpath d='M0-11V11M-9.5-5.5 9.5 5.5M-9.5 5.5 9.5-5.5M-3-8 0-5 3-8M-3 8 0 5 3 8'/%3E%3C/g%3E%3Cg transform='translate(160 120) rotate(15)' stroke-width='1.3'%3E%3Cpath d='M0-8V8M-7-4 7 4M-7 4 7-4'/%3E%3C/g%3E%3Cg transform='translate(80 170) rotate(30)' stroke-width='1.4'%3E%3Cpath d='M0-10V10M-8.7-5 8.7 5M-8.7 5 8.7-5M-2.6-7.5 0-5 2.6-7.5M-2.6 7.5 0 5 2.6 7.5'/%3E%3C/g%3E%3C/g%3E%3Cg fill='%2394AFC4' opacity='.32'%3E%3Ccircle cx='120' cy='30' r='2'/%3E%3Ccircle cx='196' cy='60' r='1.6'/%3E%3Ccircle cx='20' cy='120' r='1.8'/%3E%3Ccircle cx='190' cy='196' r='2.2'/%3E%3Ccircle cx='130' cy='200' r='1.4'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 220px 220px;
+}
+
+/* ---------- Nieve que cae (lienzo creado por navidad.js) ---------- */
+.nv-nieve { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+
+/* ---------- Guirnalda de luces bajo la barra superior ---------- */
+.nv-luces { position: absolute; left: 0; right: 0; top: 100%; height: 22px; pointer-events: none; overflow: visible; z-index: 1; }
+.nv-luces svg { position: absolute; inset: 0 0 auto 0; width: 100%; height: 14px; overflow: visible; }
+.nv-luces svg path { fill: none; stroke: #2B3A31; stroke-width: 1.4; opacity: .55; }
+.nv-foco {
+    position: absolute; width: 9px; height: 13px; margin-left: -4.5px;
+    border-radius: 50% 50% 50% 50% / 42% 42% 58% 58%;
+    background: var(--c); box-shadow: 0 0 9px 1px var(--c);
+    animation: nvBrillo 2.4s ease-in-out infinite; animation-delay: var(--d, 0s);
+}
+.nv-foco::before { content: ""; position: absolute; left: 2px; top: -3px; width: 5px; height: 4px; border-radius: 1px; background: #3C4A42; }
+.nv-foco::after { content: ""; position: absolute; left: 2px; top: 2px; width: 2px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .7); }
+@keyframes nvBrillo {
+    0%, 100% { opacity: 1; box-shadow: 0 0 10px 2px var(--c); }
+    50% { opacity: .45; box-shadow: 0 0 2px 0 var(--c); }
+}
+
+/* ---------- Gorro navideño sobre el logo ---------- */
+html.navidad .nx-marca { position: relative; }
+html.navidad .nx-marca::before {
+    content: ""; position: absolute; left: -11px; top: -15px; width: 34px; height: 30px; z-index: 2; pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 68 60'%3E%3Cpath d='M9 44C11 24 26 8 46 7c9 0 15 4 15 11-6-3-11 1-11 9 0 6 2 12 4 17z' fill='%23C0262D'/%3E%3Cpath d='M27 15c-6 7-10 17-10 29' fill='none' stroke='%238F1B21' stroke-width='3' stroke-linecap='round' opacity='.45'/%3E%3Crect x='3' y='40' width='56' height='14' rx='7' fill='%23fff' stroke='%23E5E7EB' stroke-width='1.5'/%3E%3Ccircle cx='60' cy='20' r='7.5' fill='%23fff' stroke='%23E5E7EB' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat center / contain;
+    transform: rotate(-22deg); filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .18));
+}
+
+@media (max-width: 576px) {
+    html.navidad .nx-marca::before { left: -8px; top: -10px; width: 27px; height: 24px; }
+}
+
+/* ---------- Barra superior: acentos festivos ---------- */
+html.navidad .nx-link.activo::before {
+    height: 3px; background: repeating-linear-gradient(-45deg, var(--nv-rojo) 0 5px, #fff 5px 9px);
+    box-shadow: 0 0 0 1px rgba(192, 38, 45, .18);
+}
+html.navidad .nx-avatar { background: var(--nv-rojo); box-shadow: inset 0 -3px 0 rgba(255, 255, 255, .35); }
+html.navidad .nx-menu-cab { background: linear-gradient(180deg, var(--nv-rojo-claro), transparent); border-radius: 10px; }
+
+/* ---------- Cabecera de cada pantalla: bastón de caramelo + acebo ---------- */
+html.navidad .marcador {
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 84 60'%3E%3Cpath d='M42 30C32 13 15 10 4 15c7 4 5 10 11 12-2 7 5 9 9 7 4 7 12 5 18-4z' fill='%231F7A3E'/%3E%3Cpath d='M42 30c10-17 27-20 38-15-7 4-5 10-11 12 2 7-5 9-9 7-4 7-12 5-18-4z' fill='%23166534'/%3E%3Cpath d='M42 30C32 22 20 18 9 16M42 30c10-8 22-12 33-14' fill='none' stroke='%230E4A2E' stroke-width='1.2' opacity='.5'/%3E%3Ccircle cx='37' cy='35' r='6.5' fill='%23B91C1C'/%3E%3Ccircle cx='47' cy='36' r='6.5' fill='%23C0262D'/%3E%3Ccircle cx='42' cy='27' r='6.5' fill='%23DC2626'/%3E%3Ccircle cx='35' cy='33' r='1.8' fill='%23fff' opacity='.75'/%3E%3Ccircle cx='45' cy='34' r='1.8' fill='%23fff' opacity='.75'/%3E%3Ccircle cx='40' cy='25' r='1.8' fill='%23fff' opacity='.75'/%3E%3C/svg%3E") no-repeat right 16px top 14px / 58px auto,
+        linear-gradient(180deg, #FFFFFF 0%, #F8FBF9 100%);
+    padding-top: 1.75rem;
+}
+html.navidad .marcador::after {
+    inset: 0 0 auto 0; width: auto; height: 7px; z-index: 0; top: 0; right: 0;
+    background: repeating-linear-gradient(-45deg, var(--nv-rojo) 0 9px, #FFFFFF 9px 15px, var(--nv-verde) 15px 24px, #FFFFFF 24px 30px);
+    box-shadow: 0 1px 0 rgba(192, 38, 45, .18);
+}
+html.navidad .marcador h1 small { color: var(--nv-rojo); }
+html.navidad .marcador h1 small::before { content: "🎄 "; }
+@media (max-width: 576px) {
+    html.navidad .marcador { background-size: 44px auto, auto; background-position: right 10px top 12px, 0 0; padding-top: 1.35rem; }
+}
+
+/* ---------- Portada del inicio y de «Conoce NEXUS»: la cancha nevada ---------- */
+html.navidad .vt-capa-cancha {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23FFFFFF' stroke-linecap='round' opacity='.16'%3E%3Cg transform='translate(36 40)' stroke-width='2'%3E%3Cpath d='M0-12V12M-10.4-6 10.4 6M-10.4 6 10.4-6'/%3E%3C/g%3E%3Cg transform='translate(118 112) rotate(20)' stroke-width='1.6'%3E%3Cpath d='M0-8V8M-7-4 7 4M-7 4 7-4'/%3E%3C/g%3E%3C/g%3E%3Cg fill='%23FFFFFF' opacity='.18'%3E%3Ccircle cx='110' cy='30' r='2.4'/%3E%3Ccircle cx='60' cy='120' r='2'/%3E%3Ccircle cx='150' cy='70' r='1.6'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 160px 160px;
+}
+html.navidad .vt-portada::after {
+    content: "🎄 ¡Felices fiestas!"; position: absolute; z-index: 2; top: 34px; left: var(--margen, 24px);
+    padding: 7px 14px; border-radius: 999px; background: var(--nv-rojo); color: #fff;
+    font: 700 .9rem/1.2 'Inter', sans-serif; box-shadow: 0 10px 22px -14px rgba(143, 27, 33, .8); pointer-events: none;
+}
+
+/* ---------- Inicio de sesión (no tiene barra superior) ---------- */
+html.navidad .login-cover {
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23FFFFFF' stroke-linecap='round' opacity='.16'%3E%3Cg transform='translate(36 40)' stroke-width='2'%3E%3Cpath d='M0-12V12M-10.4-6 10.4 6M-10.4 6 10.4-6'/%3E%3C/g%3E%3Cg transform='translate(118 112) rotate(20)' stroke-width='1.6'%3E%3Cpath d='M0-8V8M-7-4 7 4M-7 4 7-4'/%3E%3C/g%3E%3C/g%3E%3Cg fill='%23FFFFFF' opacity='.18'%3E%3Ccircle cx='110' cy='30' r='2.4'/%3E%3Ccircle cx='60' cy='120' r='2'/%3E%3Ccircle cx='150' cy='70' r='1.6'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 160px 160px,
+        radial-gradient(120% 90% at 50% 30%, #13603D 0%, #0E4A2E 55%, #0A3822 100%);
+}
+html.navidad .login-cover > .text-center::before {
+    content: ""; position: absolute; z-index: 2; pointer-events: none;
+    top: -34px; left: calc(50% - 176px); width: 130px; height: 115px;
+    background: url("navidad/gorro.svg") no-repeat center / contain;
+    filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .25));
+}
+html.navidad .login-cover::after {
+    content: "🎄 ¡Felices fiestas!"; position: absolute; z-index: 2; top: 28px; right: 28px;
+    padding: 7px 14px; border-radius: 999px; background: var(--nv-rojo); color: #fff;
+    font: 700 .9rem/1.2 'Inter', sans-serif; pointer-events: none;
+}
+
+/* ---------- Pie de página ---------- */
+.nv-pie-saludo {
+    margin: 0; display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 14px; border-radius: 999px; background: var(--nv-rojo-claro); color: var(--nv-rojo-osc);
+    font-weight: 700; font-size: .86rem; border: 1px dashed rgba(192, 38, 45, .35);
+}
+html.navidad .footer-pro { border-top: 0; position: relative; }
+html.navidad .footer-pro::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px;
+    background: repeating-linear-gradient(90deg, var(--nv-rojo) 0 18px, #fff 18px 26px, var(--nv-verde) 26px 44px, #fff 44px 52px);
+    opacity: .85;
+}
+
+/* ---------- Avisos flotantes: un detalle de temporada ---------- */
+html.navidad .nx-noti::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px;
+    background: linear-gradient(90deg, var(--nv-rojo), var(--nv-oro), var(--nv-verde));
+    opacity: .7;
+}
+
+/* ---------- Movimiento reducido e impresión ---------- */
+@media (prefers-reduced-motion: reduce) {
+    .nv-foco { animation: none; }
+    .nv-nieve { display: none; }
+}
+@media print {
+    .nv-luces, .nv-nieve, .nv-pie-saludo { display: none !important; }
+    html.navidad body { background-image: none; }
+    html.navidad .nx-marca::before { display: none; }
+}

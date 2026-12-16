@@ -216,6 +216,45 @@
         padding: 60px 30px; text-align: center; color: var(--hi-muted); font-weight: 600;
     }
 
+
+    {% if modo_navidad %}
+    /* ===== VERSIÓN NAVIDEÑA DEL CARTEL =====
+       Para que la imagen descargada salga igual que la vista previa
+       (html2canvas): cada SVG mide en pantalla lo mismo que su viewBox,
+       sin transform de CSS, y la nieve son elipses con border-radius. */
+    .poster.nv { background: #F3F6F9; }
+    .poster.nv .poster-header { padding-top: 40px; padding-bottom: 46px; }
+    .nv-adorno { position: absolute; pointer-events: none; }
+    .nv-adorno-luces { left: 0; top: 0; width: 900px; height: 34px; }
+    .nv-adorno-copos { left: 0; top: 0; width: 900px; height: 300px; }
+    .nv-nieve-borde { left: 0; bottom: 0; width: 900px; height: 34px; overflow: hidden; }
+    .nv-nieve-borde span { position: absolute; border-radius: 50%; background: #F3F6F9; }
+    .poster.nv .poster-logo-caja { position: relative; flex-shrink: 0; }
+    .nv-gorro { position: absolute; left: -24px; top: -36px; width: 104px; height: 92px; }
+    .poster.nv .poster-kicker { background: #C0262D; color: #fff; }
+    .poster.nv .poster-logo { border-color: #C0262D; }
+    .poster.nv .poster-dato.nv-dato { background: rgba(192,38,45,.85); border-color: rgba(255,255,255,.35); }
+    .poster.nv .poster-day-header { border-bottom-color: #C0262D; }
+    .poster.nv .poster-day-header::before {
+        content: "★"; width: auto; height: auto; background: none; border-radius: 0;
+        color: #D4A72C; font-size: 1.15rem; line-height: 1;
+    }
+    .poster.nv .poster-match-card { box-shadow: 0 1px 3px rgba(28,28,30,0.06), 0 0 0 1px rgba(192,38,45,.06); }
+    .poster.nv .poster-promo { border-color: #C0262D; }
+    .poster.nv .promo-cta { background: #C0262D; }
+    .poster.nv .promo-cta i { color: #FDE68A; }
+    .nv-saludo {
+        display: flex; align-items: center; justify-content: center; gap: 12px;
+        margin: 18px 20px 0; padding: 12px 16px; border-radius: 16px;
+        background: #14532D; color: #fff; text-align: center;
+        font-family: 'Outfit', 'Montserrat', sans-serif; font-weight: 800; font-size: 1.15rem; letter-spacing: .2px;
+    }
+    .nv-saludo small { display: block; font-family: 'Inter', sans-serif; font-weight: 600; font-size: .74rem; color: #BBF7D0; letter-spacing: .3px; }
+    .nv-saludo svg { flex-shrink: 0; }
+    .nv-baston { display: block; width: 900px; height: 10px; }
+    .poster.nv .poster-footer { padding-top: 12px; }
+    {% endif %}
+
     @media (max-width: 600px) {
         .pm-teams { gap: 10px; }
         .pm-name { font-size: 0.82rem; }
@@ -236,7 +275,7 @@
 
     <div class="poster-wrapper">
         <div class="poster-frame">
-        <div class="poster" id="posterHorarios">
+        <div class="poster{% if modo_navidad %} nv{% endif %}" id="posterHorarios">
 
             <div class="poster-header">
                 <svg class="poster-cancha" viewBox="0 0 900 260" preserveAspectRatio="none" aria-hidden="true">
@@ -249,12 +288,50 @@
                     </g>
                     <circle cx="450" cy="130" r="5" fill="#fff"/>
                 </svg>
+                {% if modo_navidad %}
+                <svg class="nv-adorno nv-adorno-copos" width="900" height="300" viewBox="0 0 900 300" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+                    <g fill="none" stroke="#FFFFFF" stroke-linecap="round" opacity=".5">
+                        <g transform="translate(560 70)" stroke-width="2.2"><path d="M0-14V14M-12-7 12 7M-12 7 12-7M-4-10 0-6 4-10M-4 10 0 6 4 10"/></g>
+                        <g transform="translate(700 150) rotate(20)" stroke-width="1.8"><path d="M0-10V10M-8.7-5 8.7 5M-8.7 5 8.7-5"/></g>
+                        <g transform="translate(830 82) rotate(10)" stroke-width="2.4"><path d="M0-17V17M-14.7-8.5 14.7 8.5M-14.7 8.5 14.7-8.5M-5-12 0-7 5-12M-5 12 0 7 5 12"/></g>
+                        <g transform="translate(480 190) rotate(35)" stroke-width="1.6"><path d="M0-8V8M-7-4 7 4M-7 4 7-4"/></g>
+                        <g transform="translate(860 210)" stroke-width="1.8"><path d="M0-11V11M-9.5-5.5 9.5 5.5M-9.5 5.5 9.5-5.5"/></g>
+                        <g transform="translate(250 205) rotate(15)" stroke-width="1.6"><path d="M0-9V9M-7.8-4.5 7.8 4.5M-7.8 4.5 7.8-4.5"/></g>
+                    </g>
+                    <g fill="#FFFFFF" opacity=".55">
+                        <circle cx="620" cy="120" r="3"/><circle cx="760" cy="60" r="2.5"/><circle cx="420" cy="80" r="2"/>
+                        <circle cx="660" cy="220" r="2.5"/><circle cx="790" cy="190" r="3"/><circle cx="340" cy="150" r="2"/>
+                        <circle cx="880" cy="140" r="2"/><circle cx="520" cy="130" r="2.4"/><circle cx="210" cy="60" r="2"/>
+                    </g>
+                </svg>
+                <svg class="nv-adorno nv-adorno-luces" width="900" height="34" viewBox="0 0 900 34" aria-hidden="true">
+                    <path d="M0 4 Q37.5 22 75 4 Q112.5 22 150 4 Q187.5 22 225 4 Q262.5 22 300 4 Q337.5 22 375 4 Q412.5 22 450 4 Q487.5 22 525 4 Q562.5 22 600 4 Q637.5 22 675 4 Q712.5 22 750 4 Q787.5 22 825 4 Q862.5 22 900 4" fill="none" stroke="#0B2A18" stroke-width="2" opacity=".7"/>
+                    <g transform="translate(37.5 13)"><rect x="-3.5" y="-1" width="7" height="5" rx="1" fill="#3C4A42"/><ellipse cx="0" cy="10" rx="5.5" ry="7.5" fill="#E0313A"/><ellipse cx="-1.8" cy="7.5" rx="1.4" ry="2.6" fill="#FFFFFF" opacity=".6"/></g>
+                    <g transform="translate(112.5 13)"><rect x="-3.5" y="-1" width="7" height="5" rx="1" fill="#3C4A42"/><ellipse cx="0" cy="10" rx="5.5" ry="7.5" fill="#F2B705"/><ellipse cx="-1.8" cy="7.5" rx="1.4" ry="2.6" fill="#FFFFFF" opacity=".6"/></g>
+                    <g transform="translate(187.5 13)"><rect x="-3.5" y="-1" width="7" height="5" rx="1" fill="#3C4A42"/><ellipse cx="0" cy="10" rx="5.5" ry="7.5" fill="#22A35A"/><ellipse cx="-1.8" cy="7.5" rx="1.4" ry="2.6" fill="#FFFFFF" opacity=".6"/></g>
+                    <g transform="translate(262.5 13)"><rect x="-3.5" y="-1" width="7" height="5" rx="1" fill="#3C4A42"/><ellipse cx="0" cy="10" rx="5.5" ry="7.5" fill="#2F7DE1"/><ellipse cx="-1.8" cy="7.5" rx="1.4" ry="2.6" fill="#FFFFFF" opacity=".6"/></g>
+                    <g transform="translate(337.5 13)"><rect x="-3.5" y="-1" width="7" height="5" rx="1" fill="#3C4A42"/><ellipse cx="0" cy="10" rx="5.5" ry="7.5" fill="#F28C28"/><ellipse cx="-1.8" cy="7.5" rx="1.4" ry="2.6" fill="#FFFFFF" opacity=".6"/></g>
+                    <g transform="translate(412.5 13)"><rect x="-3.5" y="-1" width="7" height="5" rx="1" fill="#3C4A42"/><ellipse cx="0" cy="10" rx="5.5" ry="7.5" fill="#E0313A"/><ellipse cx="-1.8" cy="7.5" rx="1.4" ry="2.6" fill="#FFFFFF" opacity=".6"/></g>
+                    <g transform="translate(487.5 13)"><rect x="-3.5" y="-1" width="7" height="5" rx="1" fill="#3C4A42"/><ellipse cx="0" cy="10" rx="5.5" ry="7.5" fill="#F2B705"/><ellipse cx="-1.8" cy="7.5" rx="1.4" ry="2.6" fill="#FFFFFF" opacity=".6"/></g>
+                    <g transform="translate(562.5 13)"><rect x="-3.5" y="-1" width="7" height="5" rx="1" fill="#3C4A42"/><ellipse cx="0" cy="10" rx="5.5" ry="7.5" fill="#22A35A"/><ellipse cx="-1.8" cy="7.5" rx="1.4" ry="2.6" fill="#FFFFFF" opacity=".6"/></g>
+                    <g transform="translate(637.5 13)"><rect x="-3.5" y="-1" width="7" height="5" rx="1" fill="#3C4A42"/><ellipse cx="0" cy="10" rx="5.5" ry="7.5" fill="#2F7DE1"/><ellipse cx="-1.8" cy="7.5" rx="1.4" ry="2.6" fill="#FFFFFF" opacity=".6"/></g>
+                    <g transform="translate(712.5 13)"><rect x="-3.5" y="-1" width="7" height="5" rx="1" fill="#3C4A42"/><ellipse cx="0" cy="10" rx="5.5" ry="7.5" fill="#F28C28"/><ellipse cx="-1.8" cy="7.5" rx="1.4" ry="2.6" fill="#FFFFFF" opacity=".6"/></g>
+                    <g transform="translate(787.5 13)"><rect x="-3.5" y="-1" width="7" height="5" rx="1" fill="#3C4A42"/><ellipse cx="0" cy="10" rx="5.5" ry="7.5" fill="#E0313A"/><ellipse cx="-1.8" cy="7.5" rx="1.4" ry="2.6" fill="#FFFFFF" opacity=".6"/></g>
+                    <g transform="translate(862.5 13)"><rect x="-3.5" y="-1" width="7" height="5" rx="1" fill="#3C4A42"/><ellipse cx="0" cy="10" rx="5.5" ry="7.5" fill="#F2B705"/><ellipse cx="-1.8" cy="7.5" rx="1.4" ry="2.6" fill="#FFFFFF" opacity=".6"/></g>
+                </svg>
+                <div class="nv-adorno nv-nieve-borde" aria-hidden="true"><span style="left:-30px;width:110px;height:28px;bottom:-17px"></span><span style="left:51px;width:94px;height:39px;bottom:-23px"></span><span style="left:114px;width:113px;height:35px;bottom:-17px"></span><span style="left:183px;width:103px;height:26px;bottom:-13px"></span><span style="left:245px;width:116px;height:27px;bottom:-14px"></span><span style="left:331px;width:125px;height:32px;bottom:-16px"></span><span style="left:425px;width:150px;height:29px;bottom:-19px"></span><span style="left:546px;width:126px;height:35px;bottom:-20px"></span><span style="left:643px;width:104px;height:26px;bottom:-17px"></span><span style="left:715px;width:108px;height:32px;bottom:-17px"></span><span style="left:778px;width:97px;height:35px;bottom:-19px"></span><span style="left:830px;width:142px;height:36px;bottom:-19px"></span></div>
+                {% endif %}
                 <div class="poster-header-top">
                     {% if complejo.logo %}
+                        {% if modo_navidad %}<div class="poster-logo-caja">{% endif %}
                         <img src="{{ complejo.logo.url }}" class="poster-logo" crossorigin="anonymous" alt="Logo">
+                        {% if modo_navidad %}
+                        <img src="{% static 'core/navidad/gorro.svg' %}" class="nv-gorro" width="104" height="92" alt="">
+                        </div>
+                        {% endif %}
                     {% endif %}
                     <div style="min-width: 0;">
-                        <span class="poster-kicker">⚽ Programación oficial</span>
+                        <span class="poster-kicker">{% if modo_navidad %}🎄 Programación navideña{% else %}⚽ Programación oficial{% endif %}</span>
                         <h1 class="poster-title">{{ complejo.nombre }}</h1>
                         <div class="poster-subtitle">Horarios de juego{% if desde %} · {% if desde == hasta %}{{ desde|date:"l d \d\e F" }}{% else %}del {{ desde|date:"d M" }} al {{ hasta|date:"d M" }}{% endif %}{% endif %}</div>
                     </div>
@@ -262,6 +339,7 @@
                 <div class="poster-datos">
                     <span class="poster-dato"><i class="bi bi-calendar2-week"></i><b>{{ partidos|length }}</b> partido{{ partidos|length|pluralize }}</span>
                     {% if complejo.telefono_contacto %}<span class="poster-dato"><i class="bi bi-whatsapp"></i>{{ complejo.telefono_contacto }}</span>{% endif %}
+                    {% if modo_navidad %}<span class="poster-dato nv-dato"><i class="bi bi-snow"></i>¡Felices fiestas!</span>{% endif %}
                 </div>
             </div>
 
@@ -336,9 +414,27 @@
                 </div>
             </div>
 
+            {% if modo_navidad %}
+            <div class="nv-saludo">
+                <svg width="34" height="40" viewBox="0 0 34 40" aria-hidden="true">
+                    <polygon points="17,2 19.3,7 24.5,7.3 20.4,10.6 21.8,15.6 17,12.8 12.2,15.6 13.6,10.6 9.5,7.3 14.7,7" fill="#D4A72C"/>
+                    <polygon points="17,11 27,23 21,23 30,33 4,33 13,23 7,23" fill="#22A35A"/>
+                    <rect x="14" y="33" width="6" height="6" rx="1" fill="#8B5A2B"/>
+                    <circle cx="13" cy="21" r="1.8" fill="#E0313A"/><circle cx="21" cy="27" r="1.8" fill="#F2B705"/><circle cx="11" cy="30" r="1.8" fill="#2F7DE1"/><circle cx="23" cy="31" r="1.8" fill="#E0313A"/>
+                </svg>
+                <div>¡Feliz Navidad y próspero Año Nuevo!<small>Les desea {{ complejo.nombre }} · Nos vemos en la cancha</small></div>
+            </div>
+            {% endif %}
+
             <div class="poster-footer">
                 Generado el {{ generado_en|date:"d/m/Y" }} a las {{ generado_en|time:"H:i" }} &bull; {{ complejo.nombre }}
             </div>
+            {% if modo_navidad %}
+            <svg class="nv-baston" width="900" height="10" viewBox="0 0 900 10" aria-hidden="true">
+                <defs><pattern id="nvRayas" width="20" height="10" patternUnits="userSpaceOnUse" patternTransform="skewX(-45)"><rect width="10" height="10" fill="#C0262D"/><rect x="10" width="10" height="10" fill="#FFFFFF"/></pattern></defs>
+                <rect width="900" height="10" fill="url(#nvRayas)"/>
+            </svg>
+            {% endif %}
 
         </div>
         </div>
@@ -397,7 +493,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (!blob) {
                         btn.disabled = false;
                         btn.innerHTML = textoOriginal;
-                        alert('No se pudo generar la imagen. Intenta nuevamente.');
+                        NexusAvisos.error('No se pudo generar la imagen. Intenta nuevamente.');
                         return;
                     }
 
@@ -427,7 +523,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }).catch(function (err) {
                 marco.style.transform = transformPrevio;
                 console.error('Error generando la imagen:', err);
-                alert('No se pudo generar la imagen. Intenta nuevamente.');
+                NexusAvisos.error('No se pudo generar la imagen. Intenta nuevamente.');
                 btn.disabled = false;
                 btn.innerHTML = textoOriginal;
             });
