@@ -22,7 +22,8 @@ EXTERNOS = [
 ]
 
 ARCHIVOS_ARMAZON = [
-    'core/nexus_bd.js', 'core/app.js', 'core/deportivo.css', 'core/campeonato.js', 'core/vocalia.js', 'core/vocalia_cola.js',
+    'core/nexus_bd.js', 'core/avisos.js', 'core/app.js', 'core/deportivo.css', 'core/avisos.css',
+    'core/navidad.css', 'core/navidad.js', 'core/campeonato.js', 'core/vocalia.js', 'core/vocalia_cola.js',
     'core/camara.js', 'core/iconos/icono-192.png', 'core/iconos/apple-touch-icon.png',
     'core/marca/emblema.webp', 'core/marca/escudo-chico.webp',
 ]

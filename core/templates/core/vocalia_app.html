@@ -3,6 +3,8 @@
 
 {% block title %}{% if partido %}Vocalía | {{ partido.equipo_local.nombre }} vs {{ partido.equipo_visita.nombre }}{% else %}Vocalía{% endif %}{% endblock %}
 
+{% block body_attrs %} data-sin-nieve{% endblock %}
+
 {% block extra_css %}
 {% include 'core/_vocalia_estilos.html' %}
 <style>
@@ -125,13 +127,6 @@
     .vz-mirar b { display: block; font-size: .98rem; margin-bottom: 2px; }
     .vz-mirar .vz-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 
-    /* Aviso flotante */
-    .vz-toast { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; z-index: 1500;
-                max-width: min(92vw, 440px); background: var(--tinta); color: #fff; padding: 11px 16px; border-radius: 14px; font-weight: 600; font-size: .9rem;
-                transition: opacity .2s, transform .25s cubic-bezier(.16, 1, .3, 1); pointer-events: none; }
-    .vz-toast.ver { opacity: 1; transform: translate(-50%, 0); }
-    .vz-toast.error { background: #991B1B; }
-
     /* Firma a pantalla completa */
     .vz-pad { position: fixed; inset: 0; z-index: 2100; background: #F4F6F5; display: none; flex-direction: column; }
     .vz-pad.abierto { display: flex; }
@@ -157,7 +152,7 @@
         .vz-falta b { font-size: 1.5rem; min-width: 1.1em; }
         .vz-mini { width: 36px; height: 36px; }
     }
-    @media (prefers-reduced-motion: reduce) { .vz-gol-anim { animation: none; } .vz-toast { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .vz-gol-anim { animation: none; } }
 </style>
 {% endblock %}
 
@@ -199,7 +194,6 @@
         <button type="button" class="vz-primario" data-pad="guardar">Guardar firma</button>
     </div>
 </div>
-<div class="vz-toast" id="vzToast" role="alert"></div>
 
 {% if partido and not shell %}{% include 'core/_vocalia_wo.html' %}{% endif %}
 {% endblock %}

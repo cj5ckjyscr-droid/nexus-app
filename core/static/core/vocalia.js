@@ -360,14 +360,10 @@
         if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ tipo: 'guardar-vocalia' });
     }
 
-    var toastT = null;
+    // Avisos flotantes con el diseño común de NEXUS (avisos.js)
     function aviso(texto, error) {
-        var t = document.getElementById('vzToast');
-        t.textContent = texto;
-        t.classList.toggle('error', !!error);
-        t.classList.add('ver');
-        clearTimeout(toastT);
-        toastT = setTimeout(function () { t.classList.remove('ver'); }, error ? 5200 : 2600);
+        if (window.NexusAvisos) NexusAvisos.mostrar(texto, { tipo: error ? 'error' : 'exito' });
+        else if (error) window.alert(texto);
     }
 
     /* ---------- Dibujo ---------- */

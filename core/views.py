@@ -2698,10 +2698,10 @@ def google_login_callback(request):
 
     login(request, usuario, backend='core.backends.UsuarioOCedulaBackend')
     nombre_mostrado = usuario.first_name or usuario.username
+    # Solo se avisa cuando la cuenta es nueva: «bienvenido de nuevo» en cada
+    # inicio de sesión era un aviso que no aportaba nada.
     if creado:
         messages.success(request, f'✅ ¡Bienvenido, {nombre_mostrado}! Tu cuenta se creó con Google.')
-    else:
-        messages.success(request, f'✅ Bienvenido de nuevo, {nombre_mostrado}.')
     return redirect('dashboard')
 
 

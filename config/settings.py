@@ -128,6 +128,11 @@ TIME_ZONE = 'America/Guayaquil' # Hora de Ecuador
 USE_I18N = True
 USE_TZ = True
 
+# Modo navideño (decoración festiva en todas las pantallas y en la imagen de
+# horarios; los carnets nunca cambian). "auto": del 1 de diciembre al 6 de
+# enero. "si" lo fuerza encendido y "no" lo apaga.
+NEXUS_NAVIDAD = os.getenv('NEXUS_NAVIDAD', 'auto').strip().lower()
+
 
 # Static files (CSS, JavaScript, Images)
 STATIC_URL = 'static/'

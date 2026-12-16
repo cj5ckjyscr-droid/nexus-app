@@ -269,14 +269,9 @@
         });
     }
 
-    var avisoT = null;
-    function avisar(texto) {
-        var t = document.getElementById('nxAviso');
-        if (!t) { t = document.createElement('div'); t.id = 'nxAviso'; t.className = 'nx-aviso'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
-        t.textContent = texto;
-        t.classList.add('ver');
-        clearTimeout(avisoT);
-        avisoT = setTimeout(function () { t.classList.remove('ver'); }, 3200);
+    // Avisos flotantes: los muestra avisos.js (mismo diseño en toda la app).
+    function avisar(texto, tipo) {
+        if (window.NexusAvisos) NexusAvisos.mostrar(texto, { tipo: tipo || 'info' });
     }
     App.avisar = avisar;
 
@@ -284,21 +279,21 @@
         var b = e.target.closest('[data-avisos]');
         if (b) {
             e.preventDefault();
-            Avisos.activar().then(function () { avisar('Listo: este teléfono recibirá los avisos de NEXUS.'); })
-                .catch(function (err) { if (err.message !== 'instalar') avisar(err.message); });
+            Avisos.activar().then(function () { avisar('Listo: este teléfono recibirá los avisos de NEXUS.', 'exito'); })
+                .catch(function (err) { if (err.message !== 'instalar') avisar(err.message, 'error'); });
             return;
         }
         var s = e.target.closest('[data-seguir-torneo]');
         if (s) {
             e.preventDefault();
-            if (!navigator.onLine) { avisar('Necesitas internet para seguir un campeonato.'); return; }
+            if (!navigator.onLine) { avisar('Necesitas internet para seguir un campeonato.', 'aviso'); return; }
             s.disabled = true;
             Avisos.suscripcion().then(function (sub) { return sub || Avisos.activar(); }).then(function (sub) {
                 return enviarJSON('/push/seguir', { endpoint: sub.endpoint, torneo: Number(s.dataset.seguirTorneo) });
             }).then(function (d) {
                 pintarSeguir(s, d.siguiendo);
-                avisar(d.siguiendo ? 'Te avisaremos cuando empiecen y terminen sus partidos, y 1 hora antes de cada uno.' : 'Ya no sigues este campeonato.');
-            }).catch(function (err) { if (err.message !== 'instalar') avisar(err.message); })
+                avisar(d.siguiendo ? 'Te avisaremos cuando empiecen y terminen sus partidos, y 1 hora antes de cada uno.' : 'Ya no sigues este campeonato.', 'exito');
+            }).catch(function (err) { if (err.message !== 'instalar') avisar(err.message, 'error'); })
                 .finally(function () { s.disabled = false; });
         }
         var c = e.target.closest('[data-compartir]');
@@ -308,7 +303,7 @@
             if (navigator.share) {
                 navigator.share(datos).catch(function () { /* el usuario canceló */ });
             } else if (navigator.clipboard) {
-                navigator.clipboard.writeText(datos.url).then(function () { avisar('Enlace copiado. Pégalo en WhatsApp o donde quieras.'); });
+                navigator.clipboard.writeText(datos.url).then(function () { avisar('Enlace copiado. Pégalo en WhatsApp o donde quieras.', 'exito'); });
             } else {
                 window.prompt('Copia este enlace:', datos.url);
             }

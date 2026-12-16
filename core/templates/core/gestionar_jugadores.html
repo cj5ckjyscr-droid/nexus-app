@@ -59,40 +59,11 @@
     }
     .dark-inputs input[type="file"]::file-selector-button:hover { background: var(--primary-blue, #2563EB); }
     
-    /* =========================================================
-       TOAST NOTIFICATIONS (NOTIFICACIONES PROFESIONALES)
-       ========================================================= */
-    #toast-container {
-        position: fixed; top: 20px; right: 20px; z-index: 9999;
-        display: flex; flex-direction: column; gap: 10px;
-    }
-    .custom-toast {
-        min-width: 300px; padding: 12px 16px; border-radius: 12px;
-        background: #ffffff; box-shadow: 0 10px 30px rgba(0,0,0,0.15);
-        display: flex; align-items: flex-start; gap: 12px;
-        border-left: 5px solid; transform: translateX(120%);
-        animation: slideInRight 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-    }
-    .custom-toast.toast-error { border-left-color: #EF4444; }
-    .custom-toast.toast-warning { border-left-color: #F59E0B; }
-    
-    .toast-icon { font-size: 1.5rem; line-height: 1; }
-    .toast-error .toast-icon { color: #EF4444; }
-    .toast-warning .toast-icon { color: #F59E0B; }
-    
-    .toast-content { flex-grow: 1; }
-    .toast-title { font-weight: 800; font-size: 0.9rem; color: #1E293B; margin-bottom: 2px; }
-    .toast-message { font-size: 0.8rem; color: #64748B; font-weight: 500; line-height: 1.3; }
-    .toast-close { background: none; border: none; font-size: 1.2rem; color: #94A3B8; cursor: pointer; padding: 0; }
-    
-    @keyframes slideInRight { to { transform: translateX(0); } }
-    @keyframes slideOutRight { to { transform: translateX(120%); opacity: 0; } }
 
     @media (max-width: 768px) {
         .player-row { padding: 0.5rem !important; }
         .avatar-img, .avatar-placeholder { width: 40px; height: 40px; }
         .action-btn { width: 28px; height: 28px; font-size: max(11px, 0.75rem); }
-        #toast-container { top: 10px; right: 10px; left: 10px; align-items: stretch; }
     }
     .aviso-fichaje { display: flex; gap: .75rem; align-items: flex-start; border-radius: 14px; padding: .85rem 1rem; margin-bottom: 1rem; font-size: .86rem; }
     .aviso-fichaje i { font-size: 1.3rem; line-height: 1; margin-top: .1rem; }
@@ -104,8 +75,6 @@
 
 {% block contenido %}
 <div class="dp dp-g">
-<!-- Contenedor para notificaciones profesionales -->
-<div id="toast-container"></div>
 
 <div class="container-fluid px-0">
     <header class="marcador">
@@ -358,33 +327,9 @@
     .foto-estado .ok{font-size:.55rem;margin-left:-6px;margin-top:-8px;background:#fff;border-radius:50%}
 </style>
 <script>
-    // =========================================================
-    // SISTEMA DE NOTIFICACIONES PROFESIONAL (TOASTS)
-    // =========================================================
+    // Avisos de validación del formulario: usan los avisos flotantes comunes (avisos.js)
     function showNotification(type, title, message) {
-        const container = document.getElementById('toast-container');
-        const toast = document.createElement('div');
-        toast.className = `custom-toast toast-${type}`;
-        
-        const iconClass = type === 'error' ? 'bi-x-octagon-fill' : 'bi-exclamation-triangle-fill';
-        
-        toast.innerHTML = `
-            <div class="toast-icon"><i class="bi ${iconClass}"></i></div>
-            <div class="toast-content">
-                <div class="toast-title">${title}</div>
-                <div class="toast-message">${message}</div>
-            </div>
-            <button class="toast-close" onclick="closeToast(this)"><i class="bi bi-x"></i></button>
-        `;
-        container.appendChild(toast);
-        
-        setTimeout(() => closeToast(toast.querySelector('.toast-close')), 5000);
-    }
-    
-    function closeToast(btn) {
-        const toast = btn.closest('.custom-toast');
-        toast.style.animation = 'slideOutRight 0.4s forwards';
-        setTimeout(() => toast.remove(), 400);
+        NexusAvisos.mostrar(message, { tipo: type === 'error' ? 'error' : 'aviso', titulo: title });
     }
 
     document.addEventListener('DOMContentLoaded', function() {

@@ -570,7 +570,7 @@
         if(!canvasModal) return;
         
         if (!canvasModal.isDrawn) {
-            alert('Por favor, dibuje una firma antes de presionar OK.');
+            NexusAvisos.aviso('Dibuja la firma en el recuadro antes de tocar OK.');
             return;
         }
         
@@ -656,7 +656,7 @@
         const valVisita = document.getElementById('hiddenValidadoVisita').value;
 
         if (valLocal !== 'on' || valVisita !== 'on') {
-            alert('⚠️ FALTAN FIRMAS DE CAPITANES\n\nPara finalizar el partido deben firmar los dos capitanes. Toca «Firmar» en cada equipo.\n\nSi solo quieres guardar el avance usa «Guardar Borrador».');
+            NexusAvisos.error('Para finalizar deben firmar los dos capitanes: toca «Firmar» en cada equipo. Si solo quieres guardar el avance usa «Guardar Borrador».', { titulo: 'Faltan firmas de capitanes' });
             return false;
         }
 
