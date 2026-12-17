@@ -2648,7 +2648,20 @@ def generar_recibo_pago_pdf(request, pago_id):
 # 7. REGISTRO PÚBLICO Y SOLICITUDES
 # =========================================================
 
+def _destino_tras_entrar(request):
+    """La página a la que quería ir quien tuvo que iniciar sesión o crear su
+    cuenta (por ejemplo, la inscripción a un torneo). Solo se aceptan
+    direcciones de este mismo sitio; si no hay una válida, va al panel."""
+    from django.utils.http import url_has_allowed_host_and_scheme
+    destino = request.POST.get('next') or request.GET.get('next') or ''
+    if destino and url_has_allowed_host_and_scheme(destino, allowed_hosts={request.get_host()},
+                                                   require_https=request.is_secure()):
+        return destino
+    return ''
+
+
 def registro_publico(request):
+    destino = _destino_tras_entrar(request)
     if request.method == 'POST':
         form = RegistroPublicoForm(request.POST) 
         
@@ -2666,11 +2679,11 @@ def registro_publico(request):
             login(request, usuario)
             from django.contrib import messages
             messages.success(request, f'Bienvenido. Tu cuenta ha sido creada y ya estás dentro.')
-            return redirect('dashboard') 
+            return redirect(destino or 'dashboard')
     else:
         form = RegistroPublicoForm()
-        
-    return render(request, 'registration/registro_publico.html', {'form': form})
+
+    return render(request, 'registration/registro_publico.html', {'form': form, 'next': destino})
 
 
 def google_login_callback(request):
@@ -2702,7 +2715,7 @@ def google_login_callback(request):
     # inicio de sesión era un aviso que no aportaba nada.
     if creado:
         messages.success(request, f'✅ ¡Bienvenido, {nombre_mostrado}! Tu cuenta se creó con Google.')
-    return redirect('dashboard')
+    return redirect(_destino_tras_entrar(request) or 'dashboard')
 
 
 def ver_torneos_activos(request):

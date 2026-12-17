@@ -1903,3 +1903,47 @@ class VerificarTokenGoogleTest(TestCase):
 
         with self.assertRaises(GoogleTokenInvalido):
             verificar_token_google("token")
+
+
+class RegistroVuelveALaInscripcionTest(TestCase):
+    """Quien toca «Inscribir mi equipo» sin cuenta pasa por el login y el
+    registro: al terminar debe volver a la inscripción de ese torneo."""
+    destino = "/solicitar-inscripcion/7/"
+
+    def datos(self, cedula="1702000009"):
+        return {"username": cedula, "password1": "ClaveSegura123!", "password2": "ClaveSegura123!",
+                "first_name": "Marco", "last_name": "Guamán", "email": f"{cedula}@example.com"}
+
+    def test_el_login_pasa_el_destino_al_enlace_de_registro(self):
+        r = self.client.get("/login/", {"next": self.destino})
+        self.assertContains(r, "/registro/?next=%2Fsolicitar-inscripcion%2F7%2F")
+
+    def test_el_registro_pasa_el_destino_al_enlace_de_login(self):
+        r = self.client.get("/registro/", {"next": self.destino})
+        self.assertContains(r, "/login/?next=%2Fsolicitar-inscripcion%2F7%2F")
+
+    def test_al_crear_la_cuenta_vuelve_a_la_inscripcion(self):
+        r = self.client.post("/registro/?next=" + self.destino, self.datos())
+        self.assertRedirects(r, self.destino, fetch_redirect_response=False)
+
+    def test_el_destino_tambien_llega_por_el_formulario(self):
+        datos = dict(self.datos("1703000008"), next=self.destino)
+        r = self.client.post("/registro/", datos)
+        self.assertRedirects(r, self.destino, fetch_redirect_response=False)
+
+    def test_un_destino_externo_se_ignora(self):
+        r = self.client.post("/registro/?next=https://otro-sitio.com/", self.datos("1704000007"))
+        self.assertRedirects(r, "/dashboard/", fetch_redirect_response=False)
+
+    def test_sin_destino_sigue_yendo_al_panel(self):
+        r = self.client.post("/registro/", self.datos("1710034065"))
+        self.assertRedirects(r, "/dashboard/", fetch_redirect_response=False)
+
+    @patch("core.views.verificar_token_google")
+    def test_con_google_tambien_vuelve_a_la_inscripcion(self, mock_verificar):
+        mock_verificar.return_value = {
+            "email": "marco.google@example.com", "email_verified": True,
+            "given_name": "Marco", "family_name": "Guamán", "iss": "accounts.google.com",
+        }
+        r = self.client.post("/auth/google/callback/", {"credential": "token-valido", "next": self.destino})
+        self.assertRedirects(r, self.destino, fetch_redirect_response=False)

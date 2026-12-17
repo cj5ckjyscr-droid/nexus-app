@@ -161,10 +161,11 @@
                 <h2 class="title-dark" style="font-family: 'Outfit'; font-weight: 800; font-size: 1.6rem; margin:0;">Registro Oficial</h2>
                 <p class="text-info-dark small fw-bold mb-0">Ingresa tus datos reales</p>
             </div>
-            <a href="{% url 'login' %}" class="btn btn-sm fw-bold border" style="background-color: #f1f5f9; color: var(--brand-primary);">LOGIN</a>
+            <a href="{% url 'login' %}{% if next %}?next={{ next|urlencode:'' }}{% endif %}" class="btn btn-sm fw-bold border" style="background-color: #f1f5f9; color: var(--brand-primary);">LOGIN</a>
         </div>
 
-        <form method="post" id="formRegistro" action="{% if request.GET.next %}?next={{ request.GET.next }}{% endif %}">
+        <form method="post" id="formRegistro">
+            {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
             {% csrf_token %}
             <div class="row g-2">
                 {% for field in form %}
