@@ -858,8 +858,9 @@
                         </li>
                     {% else %}
                         <li class="nx-acceso">
-                            <a class="nx-btn-claro" href="{% url 'login' %}">Iniciar sesión</a>
-                            <a class="nx-btn-verde" href="{% url 'registro_publico' %}">Crear cuenta</a>
+                            {% firstof next request.GET.next as destino_entrar %}{# en el login y el registro se conserva a dónde quería ir #}
+                            <a class="nx-btn-claro" href="{% url 'login' %}{% if destino_entrar %}?next={{ destino_entrar|urlencode:'' }}{% endif %}">Iniciar sesión</a>
+                            <a class="nx-btn-verde" href="{% url 'registro_publico' %}{% if destino_entrar %}?next={{ destino_entrar|urlencode:'' }}{% endif %}">Crear cuenta</a>
                         </li>
                     {% endif %}
                 </ul>
