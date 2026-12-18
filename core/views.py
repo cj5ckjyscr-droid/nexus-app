@@ -326,6 +326,34 @@ def obtener_rol_principal(user):
 # 1. VISTAS GENERALES Y DE GESTIÓN (CRUD)
 # =========================================================
 
+def numero_whatsapp(telefono):
+    """Deja un celular listo para wa.me: solo dígitos y con el 593 de
+    Ecuador (0987654321 → 593987654321). Vacío si no hay número."""
+    digitos = ''.join(ch for ch in (telefono or '') if ch.isdigit())
+    if not digitos:
+        return ''
+    if digitos.startswith('593'):
+        return digitos
+    if digitos.startswith('0'):
+        digitos = digitos[1:]
+    return '593' + digitos
+
+
+def whatsapp_al_organizador(equipo, usuario):
+    """Enlace para que el dirigente escriba al organizador de la cancha donde
+    juega su equipo: el celular de la cancha o, si no tiene, el del
+    organizador. None si no hay a quién escribir."""
+    complejo = equipo.torneo.complejo
+    perfil = getattr(complejo.organizador, 'perfil', None) if complejo.organizador_id else None
+    numero = numero_whatsapp(complejo.telefono_contacto) or numero_whatsapp(getattr(perfil, 'telefono', ''))
+    if not numero:
+        return None
+    nombre = usuario.get_full_name() or usuario.username
+    mensaje = (f"Hola, soy {nombre}, dirigente de {equipo.nombre} en el torneo "
+               f"{equipo.torneo.nombre} de {complejo.nombre}.")
+    return {'url': f"https://wa.me/{numero}?text={urllib.parse.quote(mensaje)}", 'cancha': complejo.nombre}
+
+
 @login_required
 def dashboard(request):
     if request.user.is_superuser and not complejo_en_soporte(request.user):
@@ -383,6 +411,7 @@ def dashboard(request):
             mis_equipos = equipos_del_dirigente(request).exclude(estado_inscripcion='RECHAZADO')
             if mis_equipos.exists():
                 ctx['mi_equipo'] = equipo_simulado or mis_equipos.first() 
+                ctx['wsp_organizador'] = whatsapp_al_organizador(ctx['mi_equipo'], request.user)
                 mis_deudas = Sancion.objects.filter(equipo__in=mis_equipos, pagada=False).exclude(descripcion__icontains='Inscripci').select_related('partido', 'jugador').order_by('-partido__fecha_hora', '-id')
                 
                 if mis_deudas.exists():

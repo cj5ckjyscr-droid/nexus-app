@@ -423,6 +423,9 @@
                         <span class="ir"><i class="bi bi-arrow-right"></i></span>
                     </span>
                 </a>
+                {% if rol_nav_efectivo == 'DIR' and wsp_organizador %}
+                <a href="{{ wsp_organizador.url }}" target="_blank" rel="noopener" class="btn-mar verde wsp-organizador" aria-label="Escribir por WhatsApp al organizador de {{ wsp_organizador.cancha }}"><i class="bi bi-whatsapp"></i>Escribir al organizador</a>
+                {% endif %}
                 {% if rol_nav_efectivo == 'DIR' and tengo_deudas %}
                 <button type="button" class="btn-mar" data-bs-toggle="modal" data-bs-target="#modalDeudasDir"><i class="bi bi-wallet2"></i>Debo ${{ monto_deuda }}</button>
                 {% endif %}

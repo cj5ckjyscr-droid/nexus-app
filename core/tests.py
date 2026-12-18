@@ -1947,3 +1947,42 @@ class RegistroVuelveALaInscripcionTest(TestCase):
         }
         r = self.client.post("/auth/google/callback/", {"credential": "token-valido", "next": self.destino})
         self.assertRedirects(r, self.destino, fetch_redirect_response=False)
+
+
+class DirigenteEscribeAlOrganizadorTest(TestCase):
+    """En su panel, el dirigente tiene un botón para escribir por WhatsApp
+    al organizador de la cancha donde juega su equipo."""
+
+    def setUp(self):
+        self.org = User.objects.create_user("org_wsp", password="pass12345")
+        self.cancha = ComplejoDeportivo.objects.create(nombre="Cancha El Ejido", slug="el-ejido-wsp",
+                                                       organizador=self.org, activo=True, telefono_contacto="0987 654-321")
+        self.torneo = Torneo.objects.create(complejo=self.cancha, nombre="Copa Ejido 2026", organizador=self.org)
+        self.dir = User.objects.create_user("dir_wsp", password="pass12345", first_name="Marco")
+        RolComplejo.objects.create(usuario=self.dir, complejo=self.cancha, rol="DIR")
+        self.equipo = Equipo.objects.create(torneo=self.torneo, dirigente=self.dir, nombre="Deportivo Chillos",
+                                            estado_inscripcion="APROBADO")
+        self.client.login(username="dir_wsp", password="pass12345")
+
+    def test_el_panel_tiene_el_whatsapp_del_organizador(self):
+        r = self.client.get("/dashboard/")
+        self.assertContains(r, "https://wa.me/593987654321?text=")
+        self.assertContains(r, "Deportivo%20Chillos")
+
+    def test_sin_telefono_de_la_cancha_usa_el_del_organizador(self):
+        self.cancha.telefono_contacto = ""
+        self.cancha.save()
+        perfil, _ = Perfil.objects.get_or_create(usuario=self.org)
+        perfil.telefono = "+593 99 111 2233"
+        perfil.save()
+        self.assertContains(self.client.get("/dashboard/"), "https://wa.me/593991112233?text=")
+
+    def test_sin_ningun_numero_no_muestra_el_boton(self):
+        self.cancha.telefono_contacto = ""
+        self.cancha.save()
+        self.assertNotContains(self.client.get("/dashboard/"), "wsp-organizador")
+
+    def test_un_equipo_rechazado_no_da_contacto(self):
+        self.equipo.estado_inscripcion = "RECHAZADO"
+        self.equipo.save()
+        self.assertNotContains(self.client.get("/dashboard/"), "wsp-organizador")
