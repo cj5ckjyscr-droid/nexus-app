@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.urls import path, include
-from core import views, views_acceso, views_api_vocalia, views_app, views_marca, views_planillas, views_privacidad, views_push, views_relampago
+from core import views, views_acceso, views_cobros, views_api_vocalia, views_app, views_marca, views_planillas, views_privacidad, views_push, views_relampago
 from django.contrib.auth import views as auth_views
 from django.conf import settings
 from django.conf.urls.static import static
@@ -169,7 +169,7 @@ urlpatterns = [
     path('nexus-admin/canchas/editar/<int:cancha_id>/', views.editar_cancha_saas, name='editar_cancha_saas'),
     path('nexus-admin/canchas/<int:cancha_id>/suspender/', views.suspender_cancha_saas, name='suspender_cancha_saas'),
     path('nexus-admin/canchas/<int:cancha_id>/reactivar/', views.reactivar_cancha_saas, name='reactivar_cancha_saas'),
-    path('nexus-admin/pagos/', views.registrar_pago_saas, name='registrar_pago_saas'),
+    path('nexus-admin/pagos/', views_cobros.cobros_saas, name='registrar_pago_saas'),
     path('nexus-admin/pruebas/', views.gestionar_roles_prueba, name='gestionar_roles_prueba'),
     path('nexus-admin/correo/', views.probar_correo_saas, name='probar_correo_saas'),
     path('nexus-admin/soporte/entrar/<int:cancha_id>/', views.soporte_entrar, name='soporte_entrar'),
@@ -183,7 +183,7 @@ urlpatterns = [
     path('ayuda/', views.centro_ayuda, name='centro_ayuda'),
     path('ayuda/<slug:slug>/', views.guia_ayuda, name='guia_ayuda'),
 
-    path('saas/pago/reversar/<int:pago_id>/', views.revertir_pago_saas, name='revertir_pago_saas'),
+    path('nexus-admin/pagos/<int:pago_id>/anular/', views_cobros.anular_pago_saas, name='anular_pago_saas'),
     # URL Secreta de Automatización
     path('api/cron/revision-diaria/', views.automatizacion_diaria_saas, name='cron_revision_diaria'),
 ]

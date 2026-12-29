@@ -1,0 +1,364 @@
+{% extends 'core/saas_base.html' %}
+
+{% block saas_titulo_pagina %}Pagos{% endblock %}
+{% block saas_titulo %}Pagos de mensualidades{% endblock %}
+{% block saas_subtitulo %}Cobra a cada cancha su plan. Cada pago extiende su fecha de corte por meses completos y queda en el historial; si te equivocas, lo anulas y la cancha vuelve a la fecha que tenía.{% endblock %}
+
+{% block saas_contenido %}
+<style>
+    .cb-resumen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #fff; border: 1px solid var(--borde); border-radius: 18px; margin-bottom: 1.25rem; overflow: hidden; }
+    .cb-resumen > div { padding: 1rem 1.2rem; }
+    .cb-resumen > div + div { border-left: 1px solid var(--separador); }
+    .cb-resumen .cifra { font-family: var(--cond); font-weight: 800; font-size: 2.1rem; line-height: 1; color: var(--tinta); font-variant-numeric: tabular-nums; }
+    .cb-resumen .cifra.rojo { color: #B42318; }
+    .cb-resumen .que { font-size: .82rem; font-weight: 700; color: #3F4A45; margin-bottom: .35rem; }
+    .cb-resumen .nota { font-size: .8rem; color: #4B5A51; margin-top: .35rem; }
+    @media (max-width: 767px) { .cb-resumen { grid-template-columns: 1fr; } .cb-resumen > div + div { border-left: 0; border-top: 1px solid var(--separador); } }
+
+    /* Lista de cobro */
+    .cb-fila { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem 1rem; align-items: center; padding: .85rem 1.15rem; border-top: 1px solid var(--separador); }
+    .cb-fila:first-child { border-top: 0; }
+    .cb-fila.elegida { background: var(--cesped-claro); }
+    .cb-fila .nom { font-weight: 800; color: var(--tinta); }
+    .cb-fila .det { font-size: .82rem; color: #4B5A51; display: flex; flex-wrap: wrap; gap: .2rem .7rem; margin-top: .2rem; }
+    .cb-fila .acc { display: flex; gap: .4rem; align-items: center; }
+    .cb-fila .precio { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--tinta); }
+    .btn-cobrar { display: inline-flex; align-items: center; gap: .35rem; border-radius: 11px; padding: .45rem .85rem; font-weight: 800; font-size: .85rem; border: 1px solid #9CC4AA; background: #fff; color: var(--cesped); text-decoration: none; transition: background-color .2s, transform .12s var(--ios-ease-press); }
+    .btn-cobrar:hover { background: var(--cesped); color: #fff; }
+    .btn-cobrar:active { transform: scale(.96); }
+    .cb-aldia summary { list-style: none; cursor: pointer; padding: .8rem 1.15rem; border-top: 1px solid var(--separador); font-weight: 700; color: #3F4A45; display: flex; align-items: center; gap: .5rem; }
+    .cb-aldia summary::-webkit-details-marker { display: none; }
+    .cb-aldia summary i { transition: transform .2s; }
+    .cb-aldia[open] summary i { transform: rotate(90deg); }
+
+    /* Recibo */
+    .recibo { position: sticky; top: 90px; }
+    .recibo .ficha { background: #F4F6F5; border-radius: 14px; padding: .8rem .95rem; font-size: .86rem; }
+    .recibo .ficha .linea { display: flex; justify-content: space-between; gap: .75rem; }
+    .recibo .ficha .linea + .linea { margin-top: .3rem; }
+    .recibo .ficha b { font-variant-numeric: tabular-nums; }
+    .pasos { display: flex; align-items: stretch; border: 1px solid #DCE3DF; border-radius: 12px; overflow: hidden; background: #fff; }
+    .pasos button { width: 44px; border: 0; background: #F4F6F5; font-size: 1.2rem; font-weight: 800; color: var(--tinta); }
+    .pasos button:hover { background: var(--cesped-claro); color: var(--cesped); }
+    .s-form span.s-label { display: block; font-size: max(11px, .78rem); font-weight: 700; color: #3F4A45; margin-bottom: .35rem; }
+    .pasos input::-webkit-outer-spin-button, .pasos input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .pasos input { -moz-appearance: textfield; appearance: textfield; }
+    .pasos input { border: 0 !important; border-radius: 0 !important; text-align: center; box-shadow: none !important; font-size: 1.05rem; }
+    .atajos { display: flex; gap: .35rem; flex-wrap: wrap; margin-top: .45rem; }
+    .atajos button { border: 1px solid var(--borde); background: #fff; border-radius: 999px; padding: .15rem .65rem; font-size: .78rem; font-weight: 700; color: #3F4A45; }
+    .atajos button[aria-pressed="true"] { background: var(--cesped); border-color: var(--cesped); color: #fff; }
+    .metodos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; }
+    .metodos label { margin: 0; }
+    .metodos input { position: absolute; opacity: 0; pointer-events: none; }
+    .metodos span { display: block; text-align: center; border: 1px solid #DCE3DF; border-radius: 11px; padding: .5rem .25rem; font-size: .8rem; font-weight: 700; color: #3F4A45; cursor: pointer; background: #fff; }
+    .metodos input:checked + span { border-color: var(--cesped); background: var(--cesped-claro); color: var(--cesped); }
+    .metodos input:focus-visible + span { outline: 3px solid rgba(22,101,52,.3); outline-offset: 2px; }
+    @media (max-width: 400px) { .metodos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .esperado { font-size: .8rem; margin-top: .35rem; color: var(--suave); }
+    .esperado.distinto { color: #7A5A06; font-weight: 700; }
+    .resultado { border-radius: 14px; padding: .85rem .95rem; background: #EEF5F0; color: #14532D; font-size: .88rem; }
+    .resultado.aviso { background: #FBF3DC; color: #5C4405; }
+    .resultado .fechas { font-family: var(--cond); font-weight: 800; font-size: 1.25rem; line-height: 1.15; margin: .15rem 0; }
+
+    /* Historial */
+    .s-tabla tr.anulado td { color: var(--suave); }
+    .s-tabla tr.anulado .monto { text-decoration: line-through; }
+    .n-pago { font-variant-numeric: tabular-nums; color: var(--suave); font-weight: 700; }
+    .anular summary { list-style: none; }
+    .anular summary::-webkit-details-marker { display: none; }
+    .anular[open] summary { color: #B42318; border-color: #F1B8B2; }
+    .anular form { margin-top: .5rem; display: flex; gap: .4rem; min-width: 260px; }
+    .filtros { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+</style>
+
+<section class="cb-resumen" aria-label="Resumen de cobros">
+    <div>
+        <div class="que">Cobrado en {{ hoy|date:"F" }}</div>
+        <div class="cifra">${{ cobrado_mes|floatformat:2 }}</div>
+        <div class="nota">{{ pagos_mes }} pago{{ pagos_mes|pluralize }} registrado{{ pagos_mes|pluralize }}</div>
+    </div>
+    <div>
+        <div class="que">Por cobrar ahora</div>
+        <div class="cifra {% if pendientes %}rojo{% endif %}">${{ por_cobrar|floatformat:2 }}</div>
+        <div class="nota">{% if pendientes %}{{ pendientes|length }} cancha{{ pendientes|length|pluralize }} vencida{{ pendientes|length|pluralize }}, por vencer o sin primer pago{% else %}Todas las canchas están al día{% endif %}</div>
+    </div>
+    <div>
+        <div class="que">Canchas que pagan</div>
+        <div class="cifra">{{ canchas|length }}</div>
+        <div class="nota">Sin contar las canchas demo</div>
+    </div>
+</section>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <section class="s-card">
+            <div class="s-card-h">
+                <h2 class="s-card-t"><i class="bi bi-list-check"></i>A quién cobrar</h2>
+                <span class="s-muted">Primero lo más urgente</span>
+            </div>
+            <div>
+                {% for c in canchas %}{% if c.cobro.clave != 'al-dia' %}
+                <div class="cb-fila" data-fila="{{ c.id }}">
+                    <div style="min-width:0;">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="nom">{{ c.nombre }}</span>
+                            <span class="estado {{ c.cobro.clave }}">{{ c.cobro.texto }}</span>
+                        </div>
+                        <div class="det">
+                            {% if c.plan %}<span>{{ c.plan.nombre }} · <span class="precio">${{ c.plan.precio_mensual }}</span>/mes</span>{% else %}<span>Asígnale un plan en su ficha para poder cobrarle</span>{% endif %}
+                            {% if c.fecha_vencimiento %}<span>Corte {{ c.fecha_vencimiento|date:"d/m/Y" }}</span>{% endif %}
+                        </div>
+                    </div>
+                    <div class="acc">
+                        {% if c.wsp %}<a class="s-btn-ico" href="{{ c.wsp }}" target="_blank" rel="noopener" title="Recordarle por WhatsApp" aria-label="Recordarle el pago a {{ c.nombre }} por WhatsApp"><i class="bi bi-whatsapp"></i></a>{% endif %}
+                        {% if c.plan %}
+                        <a class="btn-cobrar" href="?cancha={{ c.id }}#cobro" data-cobrar="{{ c.id }}"><i class="bi bi-cash-coin"></i>Cobrar</a>
+                        {% else %}
+                        <a class="s-btn-ico" href="{% url 'editar_cancha_saas' c.id %}" title="Asignar plan" aria-label="Asignar plan a {{ c.nombre }}"><i class="bi bi-pencil"></i></a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}{% endfor %}
+                {% if not pendientes %}<div class="s-vacio"><i class="bi bi-check2-circle"></i>No hay cobros pendientes.</div>{% endif %}
+            </div>
+            {% if al_dia %}
+            <details class="cb-aldia">
+                <summary><i class="bi bi-chevron-right"></i>Canchas al día ({{ al_dia }})</summary>
+                {% for c in canchas %}{% if c.cobro.clave == 'al-dia' %}
+                <div class="cb-fila" data-fila="{{ c.id }}">
+                    <div style="min-width:0;">
+                        <span class="nom">{{ c.nombre }}</span>
+                        <div class="det"><span>{{ c.plan.nombre }} · <span class="precio">${{ c.plan.precio_mensual }}</span>/mes</span><span>Cubierta hasta {{ c.fecha_vencimiento|date:"d/m/Y" }}</span></div>
+                    </div>
+                    <div class="acc"><a class="btn-cobrar" href="?cancha={{ c.id }}#cobro" data-cobrar="{{ c.id }}"><i class="bi bi-cash-coin"></i>Adelantar</a></div>
+                </div>
+                {% endif %}{% endfor %}
+            </details>
+            {% endif %}
+        </section>
+    </div>
+
+    <div class="col-lg-5">
+        <section class="s-card recibo" id="cobro">
+            <div class="s-card-h"><h2 class="s-card-t"><i class="bi bi-receipt"></i>Registrar pago</h2></div>
+            <form method="post" class="s-card-b s-form m-0" action="{% url 'registrar_pago_saas' %}" novalidate>
+                {% csrf_token %}
+                {% if form.non_field_errors %}<div class="alert alert-danger py-2 small fw-bold">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+                <div class="d-flex flex-column gap-3">
+                    <div>
+                        <label class="s-label" for="{{ form.complejo.id_for_label }}">{{ form.complejo.label }}</label>
+                        {{ form.complejo }}
+                        {{ form.complejo.errors }}
+                    </div>
+
+                    <div class="ficha" id="ficha" hidden>
+                        <div class="linea"><span>Plan</span><b id="f-plan"></b></div>
+                        <div class="linea"><span>Estado</span><b id="f-estado"></b></div>
+                        <div class="linea"><span>Fecha de corte actual</span><b id="f-vence"></b></div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label class="s-label" for="{{ form.meses.id_for_label }}">{{ form.meses.label }}</label>
+                            <div class="pasos">
+                                <button type="button" data-paso="-1" aria-label="Un mes menos">−</button>
+                                {{ form.meses }}
+                                <button type="button" data-paso="1" aria-label="Un mes más">+</button>
+                            </div>
+                            <div class="atajos" role="group" aria-label="Meses frecuentes">
+                                <button type="button" data-meses="1">1</button>
+                                <button type="button" data-meses="3">3</button>
+                                <button type="button" data-meses="6">6</button>
+                                <button type="button" data-meses="12">12</button>
+                            </div>
+                            {{ form.meses.errors }}
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="s-label" for="{{ form.monto.id_for_label }}">{{ form.monto.label }} ($)</label>
+                            {{ form.monto }}
+                            <div class="esperado" id="esperado"></div>
+                            {{ form.monto.errors }}
+                        </div>
+                    </div>
+
+                    <div>
+                        <span class="s-label">{{ form.metodo.label }}</span>
+                        <div class="metodos" role="radiogroup" aria-label="{{ form.metodo.label }}">
+                            {% for op in form.metodo %}<label>{{ op.tag }}<span>{{ op.choice_label }}</span></label>{% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label class="s-label" for="{{ form.fecha_pago.id_for_label }}">{{ form.fecha_pago.label }}</label>
+                            {{ form.fecha_pago }}
+                            {{ form.fecha_pago.errors }}
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="s-label" for="{{ form.referencia.id_for_label }}">{{ form.referencia.label }}</label>
+                            {{ form.referencia }}
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="s-label" for="{{ form.observacion.id_for_label }}">{{ form.observacion.label }}</label>
+                        {{ form.observacion }}
+                        {{ form.observacion.errors }}
+                    </div>
+
+                    <div class="resultado" id="resultado" hidden aria-live="polite">
+                        <div>Este pago cubre</div>
+                        <div class="fechas" id="r-fechas"></div>
+                        <div id="r-estado"></div>
+                    </div>
+
+                    <div class="form-check" id="caja-reactivar" hidden>
+                        {{ form.reactivar }}
+                        <label class="form-check-label fw-semibold" for="{{ form.reactivar.id_for_label }}">{{ form.reactivar.label }}</label>
+                        <div class="ayuda">La suspendiste a mano. Si no la marcas, el pago se guarda y la cancha sigue suspendida.</div>
+                    </div>
+                </div>
+                <button type="submit" class="btn-s w-100 mt-4" id="btn-guardar"><i class="bi bi-check2-circle"></i><span>Guardar pago</span></button>
+            </form>
+        </section>
+    </div>
+</div>
+
+<section class="s-card mt-4">
+    <div class="s-card-h">
+        <h2 class="s-card-t"><i class="bi bi-clock-history"></i>Historial de pagos</h2>
+        <form method="get" class="filtros m-0">
+            <select name="ver" class="form-select form-select-sm rounded-pill" onchange="this.form.submit()" style="min-width: 190px;" aria-label="Filtrar por cancha">
+                <option value="">Todas las canchas</option>
+                {% for c in canchas %}<option value="{{ c.id }}" {% if ver == c.id|stringformat:"d" %}selected{% endif %}>{{ c.nombre }}</option>{% endfor %}
+            </select>
+            <a class="chip {% if not estado %}activo{% endif %}" href="?ver={{ ver }}">Vigentes</a>
+            <a class="chip {% if estado == 'anulados' %}activo{% endif %}" href="?ver={{ ver }}&estado=anulados">Anulados</a>
+            <a class="chip {% if estado == 'todos' %}activo{% endif %}" href="?ver={{ ver }}&estado=todos">Todos</a>
+        </form>
+    </div>
+    <div class="table-responsive">
+        <table class="s-tabla">
+            <thead><tr><th>N.º</th><th>Pagó</th><th>Cancha</th><th>Cubre</th><th>Cómo</th><th>Registró</th><th class="num">Monto</th><th><span class="visually-hidden">Acciones</span></th></tr></thead>
+            <tbody>
+            {% for pago in pagos %}
+                <tr class="{% if pago.anulado %}anulado{% endif %}">
+                    <td class="n-pago">{{ pago.id|stringformat:"04d" }}</td>
+                    <td class="text-nowrap">{{ pago.fecha_pago|date:"d/m/Y" }}</td>
+                    <td class="celda-principal">
+                        <div class="fw-bold">{{ pago.complejo.nombre }}</div>
+                        <div class="s-muted">{{ pago.meses_pagados }} mes{{ pago.meses_pagados|pluralize:"es" }}{% if pago.plan %} · {{ pago.plan.nombre }}{% endif %}{% if pago.observacion %} · {{ pago.observacion }}{% endif %}</div>
+                        {% if pago.anulado %}<div class="s-muted text-danger">Anulado el {{ pago.anulado_en|date:"d/m/Y" }}{% if pago.anulado_por %} por {{ pago.anulado_por.get_full_name|default:pago.anulado_por.username }}{% endif %}: {{ pago.motivo_anulacion }}</div>{% endif %}
+                    </td>
+                    <td class="text-nowrap">{% if pago.periodo_desde %}{{ pago.periodo_desde|date:"d/m/y" }} al {{ pago.periodo_hasta|date:"d/m/y" }}{% else %}<span class="s-muted">Registro antiguo</span>{% endif %}</td>
+                    <td>{{ pago.get_metodo_display }}{% if pago.referencia %}<div class="s-muted">{{ pago.referencia }}</div>{% endif %}</td>
+                    <td class="s-muted">{{ pago.registrado_por.get_full_name|default:pago.registrado_por.username|default:"—" }}</td>
+                    <td class="num"><span class="monto fw-bold">${{ pago.monto }}</span>{% if pago.precio_mensual and pago.diferencia %}<div class="s-muted">Plan ${{ pago.esperado }}</div>{% endif %}</td>
+                    <td class="text-end">
+                        {% if pago.id in ultimos %}
+                        <details class="anular">
+                            <summary class="s-btn-ico peligro" title="Anular pago" aria-label="Anular el pago {{ pago.id|stringformat:'04d' }}"><i class="bi bi-arrow-counterclockwise"></i></summary>
+                            <form action="{% url 'anular_pago_saas' pago.id %}" method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                <input type="text" name="motivo" class="form-control form-control-sm" placeholder="Motivo: pago repetido, monto mal…" required maxlength="200" aria-label="Motivo de la anulación">
+                                <button type="submit" class="btn-s peligro py-1 px-2 small">Anular</button>
+                            </form>
+                        </details>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="8" class="s-vacio"><i class="bi bi-receipt"></i>{% if estado == 'anulados' %}No hay pagos anulados.{% else %}No hay pagos registrados.{% endif %}</td></tr>
+            {% endfor %}
+            </tbody>
+            {% if pagos %}
+            <tfoot><tr><td colspan="6">Total vigente{% if ver %} de esta cancha{% endif %}</td><td class="num"><span class="monto">${{ total_lista|floatformat:2 }}</span></td><td></td></tr></tfoot>
+            {% endif %}
+        </table>
+    </div>
+    <div class="s-card-b border-top py-2 s-muted small">Solo se anula el último pago de cada cancha, para que su fecha de corte vuelva exactamente a la que tenía.</div>
+    {% include 'core/_paginacion.html' with pagina=pagos nombre='pagos' %}
+</section>
+
+{{ datos_canchas|json_script:"datos-canchas" }}
+<script>
+(function () {
+    const datos = JSON.parse(document.getElementById('datos-canchas').textContent);
+    const $ = (id) => document.getElementById(id);
+    const sel = $('{{ form.complejo.id_for_label }}'), meses = $('{{ form.meses.id_for_label }}');
+    const monto = $('{{ form.monto.id_for_label }}'), fecha = $('{{ form.fecha_pago.id_for_label }}');
+    const reactivar = $('{{ form.reactivar.id_for_label }}');
+    let montoTocado = !!monto.value;
+    monto.addEventListener('input', () => { montoTocado = true; calcular(); });
+
+    const aFecha = (iso) => { const [a, m, d] = iso.split('-').map(Number); return new Date(a, m - 1, d); };
+    const txt = (f) => f.toLocaleDateString('es-EC', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const dinero = (n) => '$' + n.toFixed(2).replace('.', ',');
+    const precioTxt = (p) => dinero(parseFloat(p));
+    // Igual que core/cobros.py: meses de calendario; si el día no existe, el último del mes.
+    function sumarMeses(f, n) {
+        const r = new Date(f.getFullYear(), f.getMonth() + n, 1);
+        const ultimo = new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate();
+        r.setDate(Math.min(f.getDate(), ultimo));
+        return r;
+    }
+    const dias = (f, n) => new Date(f.getFullYear(), f.getMonth(), f.getDate() + n);
+
+    function calcular() {
+        const d = datos[sel.value];
+        const n = Math.max(1, Math.min(24, parseInt(meses.value, 10) || 1));
+        document.querySelectorAll('[data-meses]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.meses === n)));
+        document.querySelectorAll('[data-fila]').forEach(f => f.classList.toggle('elegida', f.dataset.fila === sel.value));
+        $('ficha').hidden = $('resultado').hidden = !d;
+        $('caja-reactivar').hidden = !(d && d.suspendidaMano);
+        if (!d) { $('esperado').textContent = ''; return; }
+        $('f-plan').textContent = d.plan ? `${d.plan} · ${precioTxt(d.precio)}/mes` : 'Sin plan';
+        $('f-estado').textContent = d.estado;
+        $('f-vence').textContent = d.vence ? txt(aFecha(d.vence)) : 'Sin fecha';
+
+        const esperado = d.precio ? parseFloat(d.precio) * n : 0;
+        if (!montoTocado && d.precio) monto.value = esperado.toFixed(2);
+        const valor = parseFloat(String(monto.value).replace(',', '.')) || 0;
+        const distinto = d.precio && Math.abs(valor - esperado) > 0.004;
+        $('esperado').textContent = d.precio ? `Plan: ${precioTxt(d.precio)} × ${n} = ${dinero(esperado)}${distinto ? ' · explica la diferencia en la nota' : ''}` : '';
+        $('esperado').classList.toggle('distinto', !!distinto);
+
+        if (!fecha.value) return;
+        const pago = aFecha(fecha.value), hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+        const vence = d.vence ? aFecha(d.vence) : null;
+        let desde, hasta;
+        if (vence && vence >= pago) { desde = dias(vence, 1); hasta = sumarMeses(vence, n); }
+        else { desde = pago; hasta = dias(sumarMeses(pago, n), -1); }
+        $('r-fechas').textContent = `${txt(desde)} al ${txt(hasta)}`;
+        const caja = $('resultado');
+        let estado;
+        if (d.suspendidaMano && !reactivar.checked) estado = 'La fecha de corte se extiende, pero la cancha sigue suspendida.';
+        else if (hasta < hoy) estado = 'Ese período ya pasó: la cancha seguirá vencida hasta que pague el mes actual.';
+        else estado = d.clave === 'al-dia' || d.clave === 'por-vencer' ? 'La cancha sigue activa.' : 'La cancha se activa al guardar.';
+        $('r-estado').textContent = estado;
+        caja.classList.toggle('aviso', (d.suspendidaMano && !reactivar.checked) || hasta < hoy);
+        $('btn-guardar').querySelector('span').textContent = valor > 0 ? `Guardar pago de ${dinero(valor)}` : 'Guardar pago';
+    }
+
+    sel.addEventListener('change', () => { montoTocado = false; calcular(); });
+    [meses, fecha, reactivar].forEach(el => el.addEventListener('input', calcular));
+    reactivar.addEventListener('change', calcular);
+    document.querySelectorAll('[data-paso]').forEach(b => b.addEventListener('click', () => {
+        meses.value = Math.max(1, Math.min(24, (parseInt(meses.value, 10) || 1) + (+b.dataset.paso)));
+        montoTocado = false;
+        calcular();
+    }));
+    document.querySelectorAll('[data-meses]').forEach(b => b.addEventListener('click', () => {
+        meses.value = b.dataset.meses; montoTocado = false; calcular();
+    }));
+    document.querySelectorAll('[data-cobrar]').forEach(a => a.addEventListener('click', (e) => {
+        e.preventDefault();
+        sel.value = a.dataset.cobrar; montoTocado = false; calcular();
+        $('cobro').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+        meses.focus({ preventScroll: true });
+    }));
+    calcular();
+})();
+</script>
+{% endblock %}

@@ -1,3 +1,5 @@
+from datetime import timedelta
+from django.utils import timezone
 from decimal import Decimal
 
 from django.contrib.auth.models import User
@@ -451,20 +453,28 @@ class PanelSaasPlanesTest(DosCanchasTestCase):
         plan.refresh_from_db()
         self.assertEqual(plan.nombre, "Plan Ajeno")
 
-    def test_pago_extiende_fecha_y_el_reverso_la_devuelve(self):
-        from datetime import date, timedelta
+    def test_pago_extiende_meses_de_calendario_y_anularlo_la_devuelve(self):
+        from datetime import date
         c = self.complejo_a
-        c.fecha_vencimiento = date.today() + timedelta(days=10)
+        hoy = timezone.localdate()
+        c.fecha_vencimiento = hoy + timedelta(days=10)
         c.save()
-        self.client.post("/nexus-admin/pagos/", {"complejo": c.id, "monto": "20", "meses_pagados": "2",
-                                                 "fecha_pago": date.today().isoformat()})
+        self.client.post("/nexus-admin/pagos/", {"complejo": c.id, "monto": "20.00", "meses": "2",
+                                                 "fecha_pago": hoy.isoformat(), "metodo": "TRANSFERENCIA"})
         c.refresh_from_db()
-        self.assertEqual(c.fecha_vencimiento, date.today() + timedelta(days=70))
+        from dateutil.relativedelta import relativedelta
+        self.assertEqual(c.fecha_vencimiento, hoy + timedelta(days=10) + relativedelta(months=2))
         pago = c.pagos_saas.get()
-        self.client.post(f"/saas/pago/reversar/{pago.id}/")
-        c.refresh_from_db()
-        self.assertEqual(c.fecha_vencimiento, date.today() + timedelta(days=10))
-        self.assertFalse(c.pagos_saas.exists())
+        self.assertEqual(pago.periodo_desde, hoy + timedelta(days=11))
+        self.assertIsNotNone(pago.registrado_por)
+        # Sin motivo no se anula
+        self.client.post(f"/nexus-admin/pagos/{pago.id}/anular/", {"motivo": ""})
+        pago.refresh_from_db()
+        self.assertFalse(pago.anulado)
+        self.client.post(f"/nexus-admin/pagos/{pago.id}/anular/", {"motivo": "Pago repetido"})
+        c.refresh_from_db(); pago.refresh_from_db()
+        self.assertEqual(c.fecha_vencimiento, hoy + timedelta(days=10))
+        self.assertTrue(pago.anulado)   # queda en el historial, no se borra
 
     def test_todas_las_secciones_cargan(self):
         for url in ["/nexus-admin/", "/nexus-admin/canchas/", "/nexus-admin/canchas/?estado=vencida&q=a",

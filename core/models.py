@@ -750,12 +750,48 @@ class MovimientoFinanciero(models.Model):
 # 12. CONTABILIDAD DEL SOFTWARE (TUS GANANCIAS COMO DUEÑO)
 # =====================================================
 class PagoSuscripcionSaaS(models.Model):
+    """Mensualidad que una cancha le paga a NEXUS. Cada pago guarda el período
+    exacto que cubre y la fecha de corte que la cancha tenía antes, para que
+    anularlo la deje exactamente como estaba. Un pago nunca se borra: se
+    anula, con quién, cuándo y por qué."""
+    METODOS = [
+        ('TRANSFERENCIA', 'Transferencia'),
+        ('DEPOSITO', 'Depósito'),
+        ('EFECTIVO', 'Efectivo'),
+        ('OTRO', 'Otro'),
+    ]
     complejo = models.ForeignKey(ComplejoDeportivo, on_delete=models.CASCADE, related_name='pagos_saas')
     monto = models.DecimalField(max_digits=8, decimal_places=2, verbose_name="Monto Pagado a NEXUS")
-    # CAMBIO AQUÍ: default=timezone.now en lugar de auto_now_add=True
     fecha_pago = models.DateField(default=timezone.now, verbose_name="Fecha en que se realizó el pago")
     meses_pagados = models.PositiveIntegerField(default=1, help_text="¿Cuántos meses pagó?")
     observacion = models.CharField(max_length=200, blank=True)
+
+    plan = models.ForeignKey(PlanSuscripcion, on_delete=models.SET_NULL, null=True, blank=True, related_name='pagos')
+    precio_mensual = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True,
+                                         help_text="Precio del plan cuando se cobró")
+    metodo = models.CharField(max_length=15, choices=METODOS, default='TRANSFERENCIA')
+    referencia = models.CharField(max_length=80, blank=True, help_text="N.º de comprobante o transferencia")
+    periodo_desde = models.DateField(null=True, blank=True)
+    periodo_hasta = models.DateField(null=True, blank=True)
+    vencimiento_anterior = models.DateField(null=True, blank=True, editable=False)
+    registrado_por = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='pagos_saas_registrados')
+    registrado_en = models.DateTimeField(null=True, blank=True, editable=False)
+
+    anulado = models.BooleanField(default=False)
+    anulado_en = models.DateTimeField(null=True, blank=True, editable=False)
+    anulado_por = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='pagos_saas_anulados')
+    motivo_anulacion = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ['-fecha_pago', '-id']
+
+    @property
+    def esperado(self):
+        return (self.precio_mensual or 0) * self.meses_pagados
+
+    @property
+    def diferencia(self):
+        return self.monto - self.esperado if self.precio_mensual else 0
 
     def __str__(self):
         return f"Pago de {self.complejo.nombre} - ${self.monto}"

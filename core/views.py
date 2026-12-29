@@ -32,7 +32,7 @@ from .forms import (
     EquipoSolicitudForm, FotoGaleriaForm,
     TraspasoJugadorForm, AsignarCuposForm, SancionListaNegraForm, 
     SancionManualForm, ConfiguracionForm,
-    ComplejoDeportivoForm, PlanSuscripcionForm, PagoSaaSForm
+    ComplejoDeportivoForm, PlanSuscripcionForm
 )
 
 # Modelos SaaS (De .models) - Añadido RolComplejo
@@ -5077,7 +5077,7 @@ def dashboard_saas(request):
             return redirect('dashboard_saas')
 
     from django.db.models.functions import TruncMonth
-    pagos = PagoSuscripcionSaaS.objects.filter(complejo__es_demo=False)
+    pagos = PagoSuscripcionSaaS.objects.filter(complejo__es_demo=False, anulado=False)
     inicio_mes = hoy.replace(day=1)
     inicio_mes_anterior = (inicio_mes - timedelta(days=1)).replace(day=1)
     ingresos = pagos.aggregate(
@@ -5221,7 +5221,7 @@ def editar_cancha_saas(request, cancha_id):
     return render(request, 'core/saas_editar_cancha.html', {
         'seccion_saas': 'canchas', 'form': form, 'cancha': cancha,
         'pagos': cancha.pagos_saas.order_by('-fecha_pago', '-id')[:10],
-        'total_pagado': cancha.pagos_saas.aggregate(t=Sum('monto'))['t'] or 0,
+        'total_pagado': cancha.pagos_saas.filter(anulado=False).aggregate(t=Sum('monto'))['t'] or 0,
     })
 
 
@@ -5253,81 +5253,6 @@ def reactivar_cancha_saas(request, cancha_id):
     else:
         messages.success(request, f"✅ {cancha.nombre} está activa otra vez. Su gente ya puede entrar.")
     return redirect('editar_cancha_saas', cancha_id=cancha.id)
-
-
-@superadmin_requerido
-def registrar_pago_saas(request):
-    if request.method == 'POST':
-        form = PagoSaaSForm(request.POST)
-        if form.is_valid():
-            with transaction.atomic():
-                pago = form.save()
-                cancha = pago.complejo
-                # Si la cancha sigue vigente, los meses se suman a su fecha de corte;
-                # si ya venció, empiezan a contar desde el día del pago.
-                if cancha.fecha_vencimiento and cancha.fecha_vencimiento >= pago.fecha_pago:
-                    fecha_base = cancha.fecha_vencimiento
-                else:
-                    fecha_base = pago.fecha_pago
-                cancha.fecha_vencimiento = fecha_base + timedelta(days=30 * pago.meses_pagados)
-                # El pago reactiva la cancha suspendida por falta de pago, pero
-                # no la que el súper usuario suspendió a mano con el botón.
-                if not cancha.suspendida_desde:
-                    cancha.activo = True
-                cancha.save(update_fields=['fecha_vencimiento', 'activo'])
-            if cancha.suspendida_desde:
-                messages.warning(request, f"💰 Pago registrado: {cancha.nombre} queda cubierta hasta el {cancha.fecha_vencimiento:%d/%m/%Y}, "
-                                          "pero sigue suspendida porque la suspendiste a mano. Reactívala desde su ficha.")
-            else:
-                messages.success(request, f"💰 Pago registrado. {cancha.nombre} queda activa hasta el {cancha.fecha_vencimiento:%d/%m/%Y}.")
-            return redirect('registrar_pago_saas')
-    else:
-        form = PagoSaaSForm(initial={'complejo': request.GET.get('cancha') or None})
-
-    pagos = PagoSuscripcionSaaS.objects.filter(complejo__es_demo=False).select_related('complejo', 'complejo__plan').order_by('-fecha_pago', '-id')
-    cancha_filtro = request.GET.get('ver', '')
-    if cancha_filtro.isdigit():
-        pagos = pagos.filter(complejo_id=cancha_filtro)
-    total_filtrado = pagos.aggregate(t=Sum('monto'))['t'] or 0
-
-    precios = {
-        str(c.id): {'precio': str(c.plan.precio_mensual if c.plan else ''), 'plan': c.plan.nombre if c.plan else '',
-                    'vence': c.fecha_vencimiento.strftime('%d/%m/%Y') if c.fecha_vencimiento else ''}
-        for c in form.fields['complejo'].queryset.select_related('plan')
-    }
-    return render(request, 'core/saas_registrar_pago.html', {
-        'seccion_saas': 'pagos', 'form': form, 'pagos': paginar_lista(request, pagos),
-        'total_filtrado': total_filtrado, 'cancha_filtro': cancha_filtro,
-        'canchas_filtro': ComplejoDeportivo.objects.filter(es_demo=False).order_by('nombre'),
-        'precios': precios,
-    })
-
-
-@superadmin_requerido
-@require_POST
-def revertir_pago_saas(request, pago_id):
-    """Anula un pago SaaS y descuenta los días que había dado a la cancha."""
-    pago = get_object_or_404(PagoSuscripcionSaaS, id=pago_id)
-    cancha = pago.complejo
-    try:
-        with transaction.atomic():
-            if cancha.fecha_vencimiento:
-                cancha.fecha_vencimiento -= timedelta(days=30 * pago.meses_pagados)
-                if cancha.fecha_vencimiento < timezone.localdate():
-                    cancha.activo = False
-                cancha.save(update_fields=['fecha_vencimiento', 'activo'])
-            meses = pago.meses_pagados
-            pago.delete()
-        estado = "ACTIVA" if cancha.activo else "SUSPENDIDA"
-        vence = f"{cancha.fecha_vencimiento:%d/%m/%Y}" if cancha.fecha_vencimiento else "sin fecha"
-        messages.success(request, f"🔄 Pago anulado: se descontaron {meses} mes(es). {cancha.nombre} vence el {vence} y queda {estado}.")
-    except Exception as e:
-        messages.error(request, f"Error al reversar: {e}")
-
-    destino = request.POST.get('next', '')
-    if destino.startswith('/nexus-admin/'):
-        return redirect(destino)
-    return redirect('registrar_pago_saas')
 
 
 # =========================================================

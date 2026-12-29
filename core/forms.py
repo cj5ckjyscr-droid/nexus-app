@@ -1,3 +1,4 @@
+from decimal import Decimal
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
@@ -623,31 +624,53 @@ class ComplejoDeportivoForm(forms.ModelForm):
             self.add_error('max_relampagos', 'Indica cuántos relámpagos puede tener activos (al menos 1).')
         return datos
         
-class PagoSaaSForm(forms.ModelForm):
-    class Meta:
-        model = PagoSuscripcionSaaS
-        fields = ['complejo', 'monto', 'meses_pagados', 'fecha_pago', 'observacion']
-        labels = {
-            'complejo': 'Cancha',
-            'monto': 'Monto recibido ($)',
-            'meses_pagados': 'Meses que cubre',
-            'fecha_pago': 'Fecha del pago',
-            'observacion': 'Observación',
-        }
-        help_texts = {'meses_pagados': ''}
-        widgets = {
-            'complejo': forms.Select(attrs={'class': 'form-select'}),
-            'monto': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
-            'meses_pagados': forms.NumberInput(attrs={'class': 'form-control', 'min': '1'}),
-            # AÑADIMOS EL WIDGET PARA LA FECHA
-            'fecha_pago': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}, format='%Y-%m-%d'),
-            'observacion': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ej: Transferencia Banco Pichincha'}),
-        }
+class CobroMensualidadForm(forms.Form):
+    """Pago de mensualidad de una cancha. La lógica de fechas está en
+    core/cobros.py; aquí solo se valida lo que escribió el superusuario."""
+    complejo = forms.ModelChoiceField(queryset=ComplejoDeportivo.objects.none(), label='Cancha',
+                                      empty_label='Elige la cancha',
+                                      widget=forms.Select(attrs={'class': 'form-select'}))
+    meses = forms.IntegerField(label='Meses', min_value=1, max_value=24, initial=1,
+                               widget=forms.NumberInput(attrs={'class': 'form-control', 'inputmode': 'numeric'}))
+    monto = forms.DecimalField(label='Monto recibido', max_digits=8, decimal_places=2, min_value=Decimal('0.01'),
+                               widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'inputmode': 'decimal'}))
+    fecha_pago = forms.DateField(label='Fecha en que pagó',
+                                 widget=forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}, format='%Y-%m-%d'))
+    metodo = forms.ChoiceField(label='Cómo pagó', choices=PagoSuscripcionSaaS.METODOS, initial='TRANSFERENCIA',
+                               widget=forms.RadioSelect)
+    referencia = forms.CharField(label='N.º de comprobante', required=False, max_length=80,
+                                 widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ej: 004512879'}))
+    observacion = forms.CharField(label='Nota', required=False, max_length=200,
+                                  widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ej: pagó dos meses por adelantado'}))
+    reactivar = forms.BooleanField(label='Reactivar la cancha al guardar', required=False,
+                                   widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['complejo'].queryset = ComplejoDeportivo.objects.filter(es_demo=False).select_related('plan').order_by('nombre')
-        self.fields['complejo'].empty_label = '— Elige la cancha —'
-        if not self.is_bound and not self.instance.pk:
-            from django.utils import timezone
+        from django.utils import timezone
+        self.fields['complejo'].queryset = (ComplejoDeportivo.objects.filter(es_demo=False)
+                                            .select_related('plan').order_by('nombre'))
+        self.fields['complejo'].label_from_instance = lambda c: c.nombre
+        self.fields['fecha_pago'].widget.attrs['max'] = timezone.localdate().isoformat()
+        if not self.is_bound:
             self.initial.setdefault('fecha_pago', timezone.localdate())
+
+    def clean_fecha_pago(self):
+        from django.utils import timezone
+        fecha = self.cleaned_data['fecha_pago']
+        if fecha > timezone.localdate():
+            raise forms.ValidationError('La fecha del pago no puede ser futura.')
+        return fecha
+
+    def clean(self):
+        datos = super().clean()
+        cancha, meses, monto = datos.get('complejo'), datos.get('meses'), datos.get('monto')
+        if cancha and not cancha.plan:
+            self.add_error('complejo', f'{cancha.nombre} no tiene plan. Asígnale uno en su ficha antes de cobrarle.')
+        elif cancha and meses and monto is not None:
+            esperado = cancha.plan.precio_mensual * meses
+            # Un descuento o un recargo es válido, pero tiene que quedar explicado.
+            if monto != esperado and not (datos.get('observacion') or '').strip():
+                self.add_error('observacion', f'El monto no es el del plan (${esperado}). Escribe por qué: descuento, abono parcial…')
+        return datos
+

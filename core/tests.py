@@ -2075,8 +2075,10 @@ class SuspenderCanchaTest(TestCase):
         self.suspender()
         c = Client()
         c.login(username="nexus_admin", password="pass12345")
-        c.post("/nexus-admin/pagos/", {"complejo": self.cancha.id, "monto": "35.00", "meses_pagados": 1,
-                                       "fecha_pago": timezone.localdate().isoformat(), "observacion": ""})
+        self.cancha.plan = PlanSuscripcion.objects.create(nombre="Plan VH", precio_mensual=Decimal("35.00"))
+        self.cancha.save(update_fields=["plan"])
+        c.post("/nexus-admin/pagos/", {"complejo": self.cancha.id, "monto": "35.00", "meses": 1,
+                                       "fecha_pago": timezone.localdate().isoformat(), "metodo": "EFECTIVO"})
         self.cancha.refresh_from_db()
         self.assertFalse(self.cancha.activo)
         self.assertEqual(self.cancha.pagos_saas.count(), 1)
@@ -2362,3 +2364,90 @@ class ImportarEquipoCanchaSuspendidaTest(DosCanchasTestCase):
         self.client.login(username="org_b", password="pass12345")
         r = self.client.get(f"/importar-equipo/{self.torneo_a.id}/")
         self.assertIn(r.status_code, (403, 404))
+
+
+class CobroMensualidadesTest(DosCanchasTestCase):
+    """Pagos de mensualidades del Panel SaaS (core/cobros.py)."""
+
+    def setUp(self):
+        super().setUp()
+        self.admin = User.objects.create_superuser("jefe_nexus", password="pass12345")
+        self.client.login(username="jefe_nexus", password="pass12345")
+        self.hoy = timezone.localdate()
+
+    def pagar(self, **extra):
+        datos = {"complejo": self.complejo_a.id, "meses": "1", "monto": "10.00",
+                 "fecha_pago": self.hoy.isoformat(), "metodo": "EFECTIVO"}
+        datos.update(extra)
+        return self.client.post("/nexus-admin/pagos/", datos)
+
+    def test_cancha_vencida_cuenta_desde_el_dia_del_pago(self):
+        from dateutil.relativedelta import relativedelta
+        self.complejo_a.fecha_vencimiento = self.hoy - timedelta(days=40)
+        self.complejo_a.activo = False
+        self.complejo_a.save()
+        self.pagar()
+        self.complejo_a.refresh_from_db()
+        self.assertEqual(self.complejo_a.fecha_vencimiento, self.hoy + relativedelta(months=1) - timedelta(days=1))
+        self.assertTrue(self.complejo_a.activo)
+
+    def test_fin_de_mes_no_se_corre(self):
+        from datetime import date
+        from core.cobros import calcular_periodo
+        self.assertEqual(calcular_periodo(date(2027, 1, 31), date(2027, 1, 20), 1), (date(2027, 2, 1), date(2027, 2, 28)))
+
+    def test_monto_distinto_al_plan_exige_nota(self):
+        self.pagar(monto="5.00")
+        self.assertFalse(self.complejo_a.pagos_saas.exists())
+        self.pagar(monto="5.00", observacion="Descuento por inauguración")
+        self.assertEqual(self.complejo_a.pagos_saas.get().monto, Decimal("5.00"))
+
+    def test_no_acepta_fecha_futura_ni_cancha_sin_plan(self):
+        self.pagar(fecha_pago=(self.hoy + timedelta(days=1)).isoformat())
+        self.assertFalse(self.complejo_a.pagos_saas.exists())
+        self.complejo_a.plan = None
+        self.complejo_a.save()
+        self.pagar()
+        self.assertFalse(self.complejo_a.pagos_saas.exists())
+
+    def test_solo_se_anula_el_ultimo_pago(self):
+        self.complejo_a.fecha_vencimiento = self.hoy + timedelta(days=5)
+        self.complejo_a.save()
+        self.pagar()
+        self.pagar()
+        primero, segundo = self.complejo_a.pagos_saas.order_by("id")
+        self.client.post(f"/nexus-admin/pagos/{primero.id}/anular/", {"motivo": "error"})
+        primero.refresh_from_db()
+        self.assertFalse(primero.anulado)
+        self.client.post(f"/nexus-admin/pagos/{segundo.id}/anular/", {"motivo": "repetido"})
+        self.client.post(f"/nexus-admin/pagos/{primero.id}/anular/", {"motivo": "error"})
+        self.complejo_a.refresh_from_db()
+        self.assertEqual(self.complejo_a.fecha_vencimiento, self.hoy + timedelta(days=5))
+        self.assertEqual(self.complejo_a.pagos_saas.filter(anulado=True).count(), 2)
+
+    def test_suspendida_a_mano_se_reactiva_solo_si_se_pide(self):
+        self.complejo_a.activo = False
+        self.complejo_a.suspendida_desde = timezone.now()
+        self.complejo_a.save()
+        self.pagar()
+        self.complejo_a.refresh_from_db()
+        self.assertFalse(self.complejo_a.activo)
+        self.pagar(reactivar="on")
+        self.complejo_a.refresh_from_db()
+        self.assertTrue(self.complejo_a.activo)
+        self.assertIsNone(self.complejo_a.suspendida_desde)
+
+    def test_los_anulados_no_suman_en_el_panel(self):
+        self.pagar()
+        pago = self.complejo_a.pagos_saas.get()
+        self.client.post(f"/nexus-admin/pagos/{pago.id}/anular/", {"motivo": "prueba"})
+        r = self.client.get("/nexus-admin/pagos/")
+        self.assertEqual(r.context["cobrado_mes"], 0)
+        self.assertEqual(self.client.get("/nexus-admin/pagos/?estado=anulados").status_code, 200)
+
+    def test_un_organizador_no_entra(self):
+        c = Client()
+        c.login(username="org_a", password="pass12345")
+        c.post("/nexus-admin/pagos/", {"complejo": self.complejo_a.id, "meses": "12", "monto": "120.00",
+                                       "fecha_pago": self.hoy.isoformat(), "metodo": "EFECTIVO"})
+        self.assertFalse(self.complejo_a.pagos_saas.exists())

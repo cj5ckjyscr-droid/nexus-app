@@ -73,9 +73,9 @@
             <div>
                 {% for pago in pagos %}
                 <div class="s-fila">
-                    <div class="flex-fill">
-                        <div class="fw-bold">${{ pago.monto }} <span class="s-muted">· +{{ pago.meses_pagados }} mes{{ pago.meses_pagados|pluralize:"es" }}</span></div>
-                        <div class="s-muted">{{ pago.fecha_pago|date:"d/m/Y" }}{% if pago.observacion %} · {{ pago.observacion }}{% endif %}</div>
+                    <div class="flex-fill" {% if pago.anulado %}style="opacity:.6"{% endif %}>
+                        <div class="fw-bold">{% if pago.anulado %}<s>${{ pago.monto }}</s> <span class="text-danger small">Anulado</span>{% else %}${{ pago.monto }}{% endif %} <span class="s-muted">· {{ pago.meses_pagados }} mes{{ pago.meses_pagados|pluralize:"es" }}</span></div>
+                        <div class="s-muted">Pagó el {{ pago.fecha_pago|date:"d/m/Y" }}{% if pago.periodo_desde %} · cubre {{ pago.periodo_desde|date:"d/m/y" }} al {{ pago.periodo_hasta|date:"d/m/y" }}{% endif %}{% if pago.observacion %} · {{ pago.observacion }}{% endif %}</div>
                     </div>
                 </div>
                 {% empty %}
