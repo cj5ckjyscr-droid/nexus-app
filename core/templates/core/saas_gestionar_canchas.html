@@ -69,16 +69,20 @@
             <div class="s-acciones">
                 <a href="{% url 'registrar_pago_saas' %}?cancha={{ c.id }}" class="s-btn-ico" title="Registrar pago" aria-label="Registrar pago de {{ c.nombre }}"><i class="bi bi-cash"></i></a>
                 <a href="{% url 'editar_cancha_saas' c.id %}" class="s-btn-ico" title="Editar cancha" aria-label="Editar {{ c.nombre }}"><i class="bi bi-pencil"></i></a>
+                {% if c.activo %}
                 <form method="post" action="{% url 'soporte_entrar' c.id %}">
                     {% csrf_token %}
                     <button type="submit" class="s-btn-ico" title="Entrar como administrador de esta cancha" aria-label="Entrar a {{ c.nombre }} en modo soporte"><i class="bi bi-box-arrow-in-right"></i></button>
                 </form>
+                {% endif %}
                 {% if c.revisiones_planilla %}
+                {% if c.activo %}
                 <form method="post" action="{% url 'soporte_entrar' c.id %}">
                     {% csrf_token %}
                     <input type="hidden" name="siguiente" value="planillas">
                     <button type="submit" class="s-btn-ico" style="color:#B45309; width:auto; padding:0 10px; font-weight:700;" title="Planillas de vocalía por revisar" aria-label="{{ c.revisiones_planilla }} planillas por revisar en {{ c.nombre }}"><i class="bi bi-clipboard-check me-1"></i>{{ c.revisiones_planilla }}</button>
                 </form>
+                {% endif %}
                 {% endif %}
             </div>
         </div>

@@ -121,7 +121,8 @@ class CanchaSuspendidaMiddleware:
     no entra a ninguna pantalla: ve el aviso de suspensión, aunque tuviera la
     sesión abierta. Solo puede cerrar sesión. Quien además pertenece a otra
     cancha activa sigue entrando, y las vistas le niegan lo de la suspendida.
-    El súper usuario nunca queda bloqueado."""
+    El súper usuario conserva el panel SaaS, pero tampoco puede abrir la
+    cancha suspendida en modo soporte."""
 
     LIBRES = ('/static/', '/media/', '/logout/', '/sw.js', '/manifest', '/privacidad/', '/terminos/', '/robots.txt')
 
@@ -130,6 +131,10 @@ class CanchaSuspendidaMiddleware:
 
     def __call__(self, request):
         usuario = getattr(request, 'user', None)
+        if usuario is not None and usuario.is_authenticated and usuario.is_superuser:
+            salida = self._sacar_del_soporte(request)
+            if salida is not None:
+                return salida
         if usuario is not None and usuario.is_authenticated and not usuario.is_superuser \
                 and not request.path.startswith(self.LIBRES):
             suspendida = self._cancha_suspendida(usuario)
@@ -141,6 +146,29 @@ class CanchaSuspendidaMiddleware:
                     'rol_nav_efectivo': 'SUSPENDIDA',  # sin menús de rol: todos llevarían al mismo aviso
                 }, status=403)
         return self.get_response(request)
+
+    @staticmethod
+    def _sacar_del_soporte(request):
+        """Si el súper usuario está en modo soporte en una cancha que ahora está
+        suspendida, sale del modo soporte: una cancha suspendida no la abre
+        nadie. Sigue en el panel SaaS, donde puede reactivarla."""
+        cid = request.session.get('complejo_soporte_id') if hasattr(request, 'session') else None
+        if not cid:
+            return None
+        from .models import ComplejoDeportivo
+        cancha = ComplejoDeportivo.objects.filter(id=cid).only('id', 'nombre', 'activo').first()
+        if cancha is not None and cancha.activo:
+            return None
+        request.session.pop('complejo_soporte_id', None)
+        if cancha is None:
+            return None
+        from django.contrib import messages
+        from django.shortcuts import redirect
+        messages.warning(request, f"Saliste del modo soporte: {cancha.nombre} está suspendida y nadie puede entrar. "
+                                  "Reactívala si necesitas atenderla.")
+        if request.path.startswith('/nexus-admin/'):
+            return None  # ya está en el panel SaaS: que siga a donde iba
+        return redirect('editar_cancha_saas', cancha_id=cancha.id)
 
     @staticmethod
     def _cancha_suspendida(usuario):

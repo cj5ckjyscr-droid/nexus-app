@@ -2083,6 +2083,23 @@ class SuspenderCanchaTest(TestCase):
         self.assertFalse(self.cancha.activo)
         self.assertEqual(self.cancha.pagos_saas.count(), 1)
 
+    def test_el_modo_soporte_tampoco_entra_a_una_cancha_suspendida(self):
+        self.suspender()
+        c = Client()
+        c.login(username="nexus_admin", password="pass12345")
+        c.post(f"/nexus-admin/soporte/entrar/{self.cancha.id}/")
+        self.assertNotIn("complejo_soporte_id", c.session)
+
+    def test_suspender_saca_al_soporte_que_ya_estaba_dentro(self):
+        c = Client()
+        c.login(username="nexus_admin", password="pass12345")
+        c.post(f"/nexus-admin/soporte/entrar/{self.cancha.id}/")
+        self.assertEqual(c.session.get("complejo_soporte_id"), self.cancha.id)
+        self.suspender()
+        r = c.get("/dashboard/")
+        self.assertRedirects(r, f"/nexus-admin/canchas/editar/{self.cancha.id}/", fetch_redirect_response=False)
+        self.assertNotIn("complejo_soporte_id", c.session)
+
     def test_reactivar_devuelve_el_acceso(self):
         self.suspender()
         c = Client()

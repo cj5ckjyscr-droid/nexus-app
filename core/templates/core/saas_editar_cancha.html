@@ -6,10 +6,14 @@
 {% block saas_acciones %}
     <a href="{% url 'registrar_pago_saas' %}?cancha={{ cancha.id }}" class="btn-mar verde"><i class="bi bi-cash-coin"></i>Registrar pago</a>
     <a href="{% url 'portal_complejo' cancha.slug %}" target="_blank" rel="noopener" class="btn-mar"><i class="bi bi-box-arrow-up-right"></i>Ver portal</a>
+    {% if cancha.activo %}
     <form method="post" action="{% url 'soporte_entrar' cancha.id %}" class="m-0">
         {% csrf_token %}
         <button type="submit" class="btn-mar"><i class="bi bi-box-arrow-in-right"></i>Entrar como administrador</button>
     </form>
+    {% else %}
+    <button type="button" class="btn-mar" disabled title="Una cancha suspendida no la abre nadie, tampoco el soporte" style="opacity:.55; cursor:not-allowed;"><i class="bi bi-lock-fill"></i>Entrar como administrador</button>
+    {% endif %}
 {% endblock %}
 
 {% block saas_contenido %}

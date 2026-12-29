@@ -125,10 +125,12 @@
                     </div>
                     <div class="s-acciones">
                         <a href="{% url 'editar_cancha_saas' c.id %}" class="s-btn-ico" title="Editar cancha" aria-label="Editar {{ c.nombre }}"><i class="bi bi-pencil"></i></a>
+                        {% if c.activo %}
                         <form method="post" action="{% url 'soporte_entrar' c.id %}">
                             {% csrf_token %}
                             <button type="submit" class="s-btn-ico" title="Entrar como administrador de esta cancha" aria-label="Entrar a {{ c.nombre }} en modo soporte"><i class="bi bi-box-arrow-in-right"></i></button>
                         </form>
+                        {% endif %}
                     </div>
                 </div>
                 {% empty %}

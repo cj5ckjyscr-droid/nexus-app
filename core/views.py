@@ -5141,6 +5141,11 @@ def dashboard_saas(request):
 def soporte_entrar(request, cancha_id):
     """El administrador general entra a una cancha como su administrador."""
     cancha = get_object_or_404(ComplejoDeportivo, id=cancha_id)
+    if not cancha.activo:
+        # Suspendida = nadie entra, tampoco el soporte. Se reactiva primero.
+        messages.error(request, f"⛔ {cancha.nombre} está suspendida: nadie puede entrar, tampoco en modo soporte. "
+                                "Reactívala primero si necesitas atenderla.")
+        return redirect('editar_cancha_saas', cancha_id=cancha.id)
     request.session['complejo_soporte_id'] = cancha.id
     request.session.pop('equipo_simulado_id', None)
     messages.info(request, f"🛟 Modo soporte: estás administrando {cancha.nombre}. Todo lo que hagas queda a tu nombre.")
