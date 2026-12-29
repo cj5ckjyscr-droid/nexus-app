@@ -2153,28 +2153,28 @@ class RegistroConsentimientoYAntiBotsTest(TestCase):
 
     @override_settings(NEXUS_LIMITES=True)
     def test_mas_de_cinco_cuentas_por_hora_desde_una_ip_se_frena(self):
-        from django.core.cache import cache
-        cache.clear()
+        from django.core.cache import caches
+        [m.clear() for m in caches.all()]
         cedulas = ["1702000009", "1703000008", "1704000007", "1710034065", "1701000000", "1705000006"]
         for ced in cedulas:
             c = Client()
             c.post("/registro/", datos_registro(ced))
         self.assertEqual(User.objects.filter(username__in=cedulas).count(), 5)
-        cache.clear()
+        [m.clear() for m in caches.all()]
 
 
 class LoginConLimiteTest(TestCase):
     @override_settings(NEXUS_LIMITES=True)
     def test_tras_ocho_fallos_la_cuenta_se_pausa_aunque_la_clave_sea_buena(self):
-        from django.core.cache import cache
-        cache.clear()
+        from django.core.cache import caches
+        [m.clear() for m in caches.all()]
         User.objects.create_user("victima", password="ClaveBuena123!")
         for _ in range(8):
             self.client.post("/login/", {"username": "victima", "password": "mala"})
         r = self.client.post("/login/", {"username": "victima", "password": "ClaveBuena123!"})
         self.assertEqual(r.status_code, 429)
         self.assertNotIn("_auth_user_id", self.client.session)
-        cache.clear()
+        [m.clear() for m in caches.all()]
 
     def test_el_login_normal_sigue_funcionando(self):
         User.objects.create_user("normal", password="ClaveBuena123!")
@@ -2249,14 +2249,14 @@ class SeguridadGeneralTest(TestCase):
 
     @override_settings(NEXUS_LIMITES=True)
     def test_demasiadas_visitas_seguidas_reciben_429(self):
-        from django.core.cache import cache
+        from django.core.cache import caches
         from core.middleware import LimiteVisitasMiddleware
-        cache.clear()
+        [m.clear() for m in caches.all()]
         with patch.object(LimiteVisitasMiddleware, "MAXIMO_ANONIMO", 3):
             codigos = [self.client.get("/privacidad/").status_code for _ in range(5)]
         self.assertEqual(codigos[:3], [200, 200, 200])
         self.assertEqual(codigos[-1], 429)
-        cache.clear()
+        [m.clear() for m in caches.all()]
 
 
 class AutorizacionDatosJugadorTest(DosCanchasTestCase):
@@ -2303,12 +2303,54 @@ class RevisionSeguridadTest(TestCase):
 
     @override_settings(NEXUS_LIMITES=True)
     def test_alternar_usuario_y_cedula_no_duplica_los_intentos(self):
-        from django.core.cache import cache
-        cache.clear()
+        from django.core.cache import caches
+        [m.clear() for m in caches.all()]
         u = User.objects.create_user("rosa", password="ClaveBuena123!")
         Perfil.objects.update_or_create(usuario=u, defaults={"cedula": "1714567893"})
         for i in range(8):
             self.client.post("/login/", {"username": "rosa" if i % 2 else "1714567893", "password": "mala"})
         r = self.client.post("/login/", {"username": " ROSA ", "password": "ClaveBuena123!"})
         self.assertEqual(r.status_code, 429)
-        cache.clear()
+        [m.clear() for m in caches.all()]
+
+
+class RevisionSeguridadCommitTest(TestCase):
+    @override_settings(NEXUS_LIMITES=True, NEXUS_PROXIES_CONFIABLES=1)
+    def test_un_atacante_no_deja_sin_entrar_al_dueno_de_la_cuenta(self):
+        from django.core.cache import caches
+        [m.clear() for m in caches.all()]
+        User.objects.create_user("dueno", password="ClaveBuena123!")
+        atacante = Client(HTTP_X_FORWARDED_FOR="200.1.1.1")
+        for _ in range(8):
+            atacante.post("/login/", {"username": "dueno", "password": "mala"})
+        self.assertEqual(atacante.post("/login/", {"username": "dueno", "password": "ClaveBuena123!"}).status_code, 429)
+        dueno = Client(HTTP_X_FORWARDED_FOR="190.2.2.2")
+        self.assertEqual(dueno.post("/login/", {"username": "dueno", "password": "ClaveBuena123!"}).status_code, 302)
+        [m.clear() for m in caches.all()]
+
+    @override_settings(NEXUS_LIMITES=True)
+    def test_las_visitas_no_borran_los_contadores_de_contrasenas(self):
+        from django.core.cache import caches
+        from core.limites import contar, intentos
+        [m.clear() for m in caches.all()]
+        contar("login-usuario", "rosa", 900)
+        for i in range(2000):
+            contar("visitas", f"10.0.{i // 250}.{i % 250}", 300)
+        self.assertEqual(intentos("login-usuario", "rosa", 900), 1)
+        [m.clear() for m in caches.all()]
+
+    @override_settings(NEXUS_PROXIES_CONFIABLES=0)
+    def test_ipv6_del_mismo_bloque_cuenta_como_una_sola(self):
+        from core.limites import ip_cliente
+        a = RequestFactory().get("/", REMOTE_ADDR="2800:bf0:1:2::aaaa")
+        b = RequestFactory().get("/", REMOTE_ADDR="2800:bf0:1:2:ffff::1")
+        self.assertEqual(ip_cliente(a), ip_cliente(b))
+
+
+class ImportarEquipoCanchaSuspendidaTest(DosCanchasTestCase):
+    def test_no_se_importa_a_un_torneo_de_cancha_suspendida(self):
+        self.complejo_a.activo = False
+        self.complejo_a.save()
+        self.client.login(username="org_b", password="pass12345")
+        r = self.client.get(f"/importar-equipo/{self.torneo_a.id}/")
+        self.assertIn(r.status_code, (403, 404))

@@ -267,11 +267,26 @@ NEXUS_CONFIAR_CLOUDFLARE = os.getenv('NEXUS_CONFIAR_CLOUDFLARE') == '1'
 # Memoria para los límites de intentos (login, registro, búsquedas). Con un
 # solo proceso de gunicorn basta la memoria local; con varios, usar una
 # caché compartida (Redis o la base de datos).
+# Dos memorias separadas: las visitas (muchísimas claves, una por IP) no
+# pueden desplazar a los contadores de contraseñas y registros. Por defecto
+# LocMemCache guarda solo 300 claves y borra las viejas al llenarse: con eso
+# bastaría visitar desde muchas IP para "olvidar" los fallos de contraseña.
 CACHES = {
     'default': {
         'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
-        'LOCATION': 'nexus-limites',
-    }
+        'LOCATION': 'nexus-general',
+        'OPTIONS': {'MAX_ENTRIES': 20000},
+    },
+    'visitas': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'nexus-visitas',
+        'OPTIONS': {'MAX_ENTRIES': 100000, 'CULL_FREQUENCY': 4},
+    },
+    'seguridad': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'nexus-seguridad',
+        'OPTIONS': {'MAX_ENTRIES': 200000, 'CULL_FREQUENCY': 10},
+    },
 }
 
 # --- CRISPY FORMS (BOOTSTRAP 5) ---

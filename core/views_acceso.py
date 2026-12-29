@@ -6,7 +6,8 @@ from django.contrib.auth import views as auth_views
 from .limites import contar, superado
 
 VENTANA_LOGIN = 15 * 60
-MAX_FALLOS_POR_USUARIO = 8
+MAX_FALLOS_CUENTA_DESDE_UNA_IP = 8   # quien prueba claves de una cuenta desde su conexión
+MAX_FALLOS_CUENTA_TOTAL = 60         # la cuenta atacada desde muchas conexiones a la vez
 MAX_FALLOS_POR_IP = 30
 AVISO_BLOQUEO = 'Demasiados intentos fallidos. Por seguridad espera 15 minutos antes de volver a intentarlo.'
 
@@ -31,8 +32,16 @@ class LoginProtegido(auth_views.LoginView):
 
     def post(self, request, *args, **kwargs):
         usuario = self._usuario()
+        # Con un tope bajo por cuenta, cualquiera podría dejar sin entrar a
+        # otra persona fallando 8 veces a propósito. Por eso el tope bajo es
+        # para la cuenta DESDE esta conexión; el de la cuenta entera es alto.
+        from .limites import ip_cliente
+        ip = ip_cliente(request)
         bloqueado = superado(request, 'login-ip', MAX_FALLOS_POR_IP, VENTANA_LOGIN, sumar=False) or (
-            usuario and superado(request, 'login-usuario', MAX_FALLOS_POR_USUARIO, VENTANA_LOGIN, valor=usuario, sumar=False))
+            usuario and (
+                superado(request, 'login-cuenta-ip', MAX_FALLOS_CUENTA_DESDE_UNA_IP, VENTANA_LOGIN,
+                         valor=f'{usuario}|{ip}', sumar=False)
+                or superado(request, 'login-usuario', MAX_FALLOS_CUENTA_TOTAL, VENTANA_LOGIN, valor=usuario, sumar=False)))
         if bloqueado:
             # Formulario vacío: con el enviado, la plantilla lo validaría y se
             # probaría la contraseña aunque el usuario esté bloqueado.
@@ -44,8 +53,10 @@ class LoginProtegido(auth_views.LoginView):
         from django.conf import settings
         if getattr(settings, 'NEXUS_LIMITES', True):
             from .limites import ip_cliente
-            contar('login-ip', ip_cliente(self.request), VENTANA_LOGIN)
+            ip = ip_cliente(self.request)
+            contar('login-ip', ip, VENTANA_LOGIN)
             if self._usuario():
+                contar('login-cuenta-ip', f'{self._usuario()}|{ip}', VENTANA_LOGIN)
                 contar('login-usuario', self._usuario(), VENTANA_LOGIN)
         return super().form_invalid(form)
 

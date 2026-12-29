@@ -2659,8 +2659,8 @@ def generar_recibo_pago_pdf(request, pago_id):
     pago = get_object_or_404(Pago, id=pago_id)
 
     es_admin_de_esta_cancha = pago.equipo.torneo.complejo == obtener_mi_complejo(request.user)
-    es_dueno_del_equipo = request.user == pago.equipo.dirigente
-    if not (es_admin_de_esta_cancha or es_dueno_del_equipo):
+    es_dueno_del_equipo = equipos_del_dirigente(request).filter(id=pago.equipo_id).exists()
+    if not (es_admin_de_esta_cancha or es_dueno_del_equipo or request.user.is_superuser):
         messages.error(request, "⛔ Acceso denegado a este recibo.")
         return redirect('dashboard')
     # Lógica PDF
@@ -3001,7 +3001,8 @@ def cancelar_inscripcion_equipo(request, equipo_id):
         rol_principal == 'ORG' and equipo.torneo.complejo == obtener_mi_complejo(request.user)
     )
 
-    if request.user != equipo.dirigente and not es_admin_de_esta_cancha:
+    es_su_equipo = equipos_del_dirigente(request).filter(id=equipo.id).exists()
+    if not es_su_equipo and not es_admin_de_esta_cancha:
         return redirect('dashboard')
 
     precio_inscripcion = float(equipo.torneo.costo_inscripcion)
@@ -4497,7 +4498,10 @@ def llaves_eliminatorias(request, torneo_id):
 
 @login_required
 def importar_equipo_existente(request, torneo_nuevo_id):
-    torneo_nuevo = get_object_or_404(Torneo, id=torneo_nuevo_id)
+    torneo_nuevo = get_object_or_404(Torneo, id=torneo_nuevo_id, activo=True, complejo__activo=True)
+    if torneo_nuevo.es_relampago or not torneo_nuevo.inscripcion_abierta or torneo_nuevo.campeonato_iniciado:
+        messages.error(request, f'Las inscripciones para el torneo {torneo_nuevo.nombre} están cerradas.')
+        return redirect('ver_torneos_activos')
     
     # 🔥 AISLAMIENTO: Solo permite importar equipos históricos de la MISMA CANCHA
     mis_equipos_historicos = Equipo.objects.filter(

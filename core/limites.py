@@ -10,7 +10,7 @@ cortan el abuso más común sin depender de servicios externos."""
 import hashlib
 import time
 
-from django.core.cache import cache
+from django.core.cache import caches
 
 
 def ip_cliente(request):
@@ -30,8 +30,23 @@ def ip_cliente(request):
     proxies = getattr(settings, 'NEXUS_PROXIES_CONFIABLES', 0)
     partes = [x.strip() for x in request.META.get('HTTP_X_FORWARDED_FOR', '').split(',') if x.strip()]
     if proxies and len(partes) >= proxies:
-        return partes[-proxies]
-    return request.META.get('REMOTE_ADDR', '') or 'desconocida'
+        return _agrupar(partes[-proxies])
+    return _agrupar(request.META.get('REMOTE_ADDR', '') or 'desconocida')
+
+
+def _agrupar(ip):
+    """Con IPv6 cada conexión recibe millones de direcciones (un bloque /64):
+    se cuentan como una sola para que no baste cambiar de dirección."""
+    import ipaddress
+    try:
+        dir_ip = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip
+    if dir_ip.version == 6:
+        if dir_ip.ipv4_mapped:
+            return str(dir_ip.ipv4_mapped)
+        return str(ipaddress.ip_network(f'{dir_ip}/64', strict=False))
+    return str(dir_ip)
 
 
 def _clave(nombre, valor, ventana):
@@ -40,20 +55,26 @@ def _clave(nombre, valor, ventana):
     return f"limite:{nombre}:{huella}:{bloque}"
 
 
+def _memoria(nombre):
+    """Las visitas van en su propia memoria; todo lo demás (contraseñas,
+    registros, correos, cédulas) en la de seguridad, que no se desborda."""
+    return caches['visitas' if nombre.startswith('visitas') else 'seguridad']
+
+
 def contar(nombre, valor, ventana):
     """Suma un intento y devuelve cuántos van en esta ventana."""
-    clave = _clave(nombre, valor, ventana)
-    if cache.add(clave, 1, ventana + 5):
+    memoria, clave = _memoria(nombre), _clave(nombre, valor, ventana)
+    if memoria.add(clave, 1, ventana + 5):
         return 1
     try:
-        return cache.incr(clave)
+        return memoria.incr(clave)
     except ValueError:  # la clave venció justo entre add e incr
-        cache.add(clave, 1, ventana + 5)
+        memoria.add(clave, 1, ventana + 5)
         return 1
 
 
 def intentos(nombre, valor, ventana):
-    return cache.get(_clave(nombre, valor, ventana), 0)
+    return _memoria(nombre).get(_clave(nombre, valor, ventana), 0)
 
 
 def superado(request, nombre, maximo, ventana, valor=None, sumar=True):
