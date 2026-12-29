@@ -30,8 +30,14 @@ def ip_cliente(request):
     proxies = getattr(settings, 'NEXUS_PROXIES_CONFIABLES', 0)
     partes = [x.strip() for x in request.META.get('HTTP_X_FORWARDED_FOR', '').split(',') if x.strip()]
     if proxies and len(partes) >= proxies:
-        return _agrupar(partes[-proxies])
-    return _agrupar(request.META.get('REMOTE_ADDR', '') or 'desconocida')
+        return partes[-proxies]
+    return request.META.get('REMOTE_ADDR', '') or 'desconocida'
+
+
+def clave_ip_cliente(request):
+    """IP para los CONTADORES de límites (IPv6 agrupada por bloque /64).
+    Para guardar como prueba (consentimientos) se usa ip_cliente: exacta."""
+    return _agrupar(ip_cliente(request))
 
 
 def _agrupar(ip):
@@ -83,7 +89,7 @@ def superado(request, nombre, maximo, ventana, valor=None, sumar=True):
     from django.conf import settings
     if not getattr(settings, 'NEXUS_LIMITES', True):
         return False  # apagados en las pruebas automáticas (salvo las que los prueban)
-    valor = ip_cliente(request) if valor is None else valor
+    valor = clave_ip_cliente(request) if valor is None else valor
     if sumar:
         return contar(nombre, valor, ventana) > maximo   # este intento ya va contado
     return intentos(nombre, valor, ventana) >= maximo   # solo se consulta: llegó al tope

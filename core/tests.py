@@ -2341,10 +2341,18 @@ class RevisionSeguridadCommitTest(TestCase):
 
     @override_settings(NEXUS_PROXIES_CONFIABLES=0)
     def test_ipv6_del_mismo_bloque_cuenta_como_una_sola(self):
-        from core.limites import ip_cliente
+        from core.limites import clave_ip_cliente, ip_cliente
         a = RequestFactory().get("/", REMOTE_ADDR="2800:bf0:1:2::aaaa")
         b = RequestFactory().get("/", REMOTE_ADDR="2800:bf0:1:2:ffff::1")
-        self.assertEqual(ip_cliente(a), ip_cliente(b))
+        self.assertEqual(clave_ip_cliente(a), clave_ip_cliente(b))
+        self.assertEqual(ip_cliente(a), "2800:bf0:1:2::aaaa")  # la prueba guarda la exacta
+
+    @override_settings(NEXUS_PROXIES_CONFIABLES=0)
+    def test_el_consentimiento_guarda_la_ipv6_exacta(self):
+        from core.models import ConsentimientoDatos
+        self.client.post("/registro/", datos_registro("1702000009"), REMOTE_ADDR="2800:bf0:1:2::aaaa")
+        c = ConsentimientoDatos.objects.get(usuario__username="1702000009")
+        self.assertEqual(c.ip, "2800:bf0:1:2::aaaa")
 
 
 class ImportarEquipoCanchaSuspendidaTest(DosCanchasTestCase):

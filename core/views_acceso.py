@@ -35,8 +35,8 @@ class LoginProtegido(auth_views.LoginView):
         # Con un tope bajo por cuenta, cualquiera podría dejar sin entrar a
         # otra persona fallando 8 veces a propósito. Por eso el tope bajo es
         # para la cuenta DESDE esta conexión; el de la cuenta entera es alto.
-        from .limites import ip_cliente
-        ip = ip_cliente(request)
+        from .limites import clave_ip_cliente
+        ip = clave_ip_cliente(request)
         bloqueado = superado(request, 'login-ip', MAX_FALLOS_POR_IP, VENTANA_LOGIN, sumar=False) or (
             usuario and (
                 superado(request, 'login-cuenta-ip', MAX_FALLOS_CUENTA_DESDE_UNA_IP, VENTANA_LOGIN,
@@ -52,8 +52,8 @@ class LoginProtegido(auth_views.LoginView):
     def form_invalid(self, form):
         from django.conf import settings
         if getattr(settings, 'NEXUS_LIMITES', True):
-            from .limites import ip_cliente
-            ip = ip_cliente(self.request)
+            from .limites import clave_ip_cliente
+            ip = clave_ip_cliente(self.request)
             contar('login-ip', ip, VENTANA_LOGIN)
             if self._usuario():
                 contar('login-cuenta-ip', f'{self._usuario()}|{ip}', VENTANA_LOGIN)

@@ -2743,8 +2743,8 @@ def registro_publico(request):
             
             registrar_consentimiento(usuario, request, 'REGISTRO')
             if getattr(settings, 'NEXUS_LIMITES', True):
-                from .limites import contar, ip_cliente
-                contar('registro-ip', ip_cliente(request), 3600)
+                from .limites import contar, clave_ip_cliente
+                contar('registro-ip', clave_ip_cliente(request), 3600)
                 contar('registro-total', 'todos', 3600)
             login(request, usuario)
             from django.contrib import messages
