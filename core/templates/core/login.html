@@ -304,6 +304,9 @@
         to { opacity: 1; transform: translate3d(0, 0, 0); }
     }
 
+    .aviso-legal { text-align: center; font-size: .8rem; line-height: 1.5; color: #4B5563; margin: 1.1rem auto 0; max-width: 34ch; }
+    .aviso-legal a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+    .aviso-legal a:hover { color: #166534; }
 </style>
 {% endblock %}
 
@@ -399,7 +402,6 @@
                          y confiable; un botón propio + prompt() de "One Tap" se
                          puede bloquear en silencio según el navegador. -->
                     <div id="googleSignInContainer" class="d-flex justify-content-center" style="min-height: 44px;"></div>
-                <p class="text-center small text-muted mt-2 mb-0" style="font-size: .78rem;">Si creas tu cuenta con Google, aceptas la <a href="{% url 'politica_privacidad' %}" target="_blank" rel="noopener">política de privacidad</a> y los <a href="{% url 'terminos_uso' %}" target="_blank" rel="noopener">términos de uso</a>.</p>
                     <noscript>
                         <p class="text-center small text-muted mt-2">Activa JavaScript para iniciar sesión con Google.</p>
                     </noscript>
@@ -411,6 +413,8 @@
                     {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
                 </form>
                 {% endif %}
+
+                <p class="aviso-legal cascade-3">Al ingresar, con tu cédula o con Google, aceptas la <a href="{% url 'politica_privacidad' %}" target="_blank" rel="noopener">política de privacidad</a> y los <a href="{% url 'terminos_uso' %}" target="_blank" rel="noopener">términos de uso</a> de NEXUS SPORTOPS.</p>
 
                 <div class="register-box cascade-3">
                     <div class="mb-3">
