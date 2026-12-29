@@ -148,7 +148,7 @@ class DocumentoExtranjeroTest(DosCanchasTestCase):
     def test_admin_ficha_jugador_venezolano(self):
         self.client.login(username="org_a", password="pass12345")
         self.client.post(f"/jugadores/?equipo={self.equipo_a2.id}", {
-            "equipo": self.equipo_a2.id, "nombres": "Luis Rondon", "dorsal": "9",
+            "equipo": self.equipo_a2.id, "autoriza_datos": "on", "nombres": "Luis Rondon", "dorsal": "9",
             "tipo_documento": "VE", "cedula": "V-12345678"})
         j = Jugador.objects.get(nombres="Luis Rondon")
         self.assertEqual((j.tipo_documento, j.cedula), ("VE", "12345678"))
@@ -159,14 +159,14 @@ class DocumentoExtranjeroTest(DosCanchasTestCase):
         eq = Equipo.objects.create(torneo=self.torneo_a, dirigente=dir_, nombre="Unión Comité", estado_inscripcion="APROBADO")
         self.client.login(username="dirigente1", password="pass12345")
         self.client.post(f"/jugadores/?equipo={eq.id}", {
-            "equipo": eq.id, "nombres": "Juan Cuadrado", "dorsal": "11",
+            "equipo": eq.id, "autoriza_datos": "on", "nombres": "Juan Cuadrado", "dorsal": "11",
             "tipo_documento": "CO", "cedula": "12345678"})
         self.assertFalse(Jugador.objects.filter(nombres="Juan Cuadrado").exists())
 
     def test_admin_no_puede_fichar_en_equipo_de_otra_cancha(self):
         self.client.login(username="org_a", password="pass12345")
         self.client.post(f"/jugadores/?equipo={self.equipo_a.id}", {
-            "equipo": self.equipo_b.id, "nombres": "Intruso Total", "dorsal": "50", "cedula": "1710000017"})
+            "equipo": self.equipo_b.id, "autoriza_datos": "on", "nombres": "Intruso Total", "dorsal": "50", "cedula": "1710000017"})
         self.assertFalse(Jugador.objects.filter(nombres="Intruso Total").exists())
 
 
@@ -551,7 +551,7 @@ class CentroAyudaTest(DosCanchasTestCase):
 
 class DirigenteSoloSuEquipoTest(DosCanchasTestCase):
     def _datos_jugador(self, equipo_id, cedula="1710034065", dorsal="9"):
-        return {"equipo": str(equipo_id), "nombres": "Pedro Pablo Mina", "dorsal": dorsal, "cedula": cedula}
+        return {"equipo": str(equipo_id), "autoriza_datos": "on", "nombres": "Pedro Pablo Mina", "dorsal": dorsal, "cedula": cedula}
 
     def test_el_dirigente_no_elige_equipo_al_fichar(self):
         dirigente = User.objects.create_user("dir_dos", password="pass12345")
@@ -719,7 +719,7 @@ class ReglasDeFichajeDelDirigenteTest(DosCanchasTestCase):
         return Equipo.objects.create(**datos)
 
     def _fichar(self, equipo, cedula, dorsal):
-        return self.client.post(f"/jugadores/?equipo={equipo.id}", {"equipo": str(equipo.id), "nombres": "Jugador Prueba",
+        return self.client.post(f"/jugadores/?equipo={equipo.id}", {"equipo": str(equipo.id), "autoriza_datos": "on", "nombres": "Jugador Prueba",
                                                                     "dorsal": str(dorsal), "cedula": cedula})
 
     def test_equipo_pendiente_no_puede_fichar(self):
@@ -760,7 +760,7 @@ class BitacoraDeCambiosTest(DosCanchasTestCase):
     def test_editar_jugador_queda_registrado_campo_por_campo(self):
         from .models import RegistroCambio
         j = self.jugador_a
-        datos = {"equipo": j.equipo_id, "nombres": "Nombre Corregido", "dorsal": "77",
+        datos = {"equipo": j.equipo_id, "autoriza_datos": "on", "nombres": "Nombre Corregido", "dorsal": "77",
                  "tipo_documento": j.tipo_documento or "EC", "cedula": j.cedula}
         self.client.post(f"/jugadores/editar/{j.id}/", datos)
         r = RegistroCambio.objects.get(accion="EDITAR", entidad="JUGADOR")
@@ -778,7 +778,7 @@ class BitacoraDeCambiosTest(DosCanchasTestCase):
         self.client.login(username="jefe_bit", password="pass12345")
         self.client.post(f"/nexus-admin/soporte/entrar/{self.complejo_a.id}/")
         j = self.jugador_a
-        self.client.post(f"/jugadores/editar/{j.id}/", {"equipo": j.equipo_id, "nombres": j.nombres, "dorsal": "55",
+        self.client.post(f"/jugadores/editar/{j.id}/", {"equipo": j.equipo_id, "autoriza_datos": "on", "nombres": j.nombres, "dorsal": "55",
                                                          "tipo_documento": j.tipo_documento or "EC", "cedula": j.cedula})
         r = RegistroCambio.objects.get(accion="EDITAR")
         self.assertTrue(r.en_soporte)
@@ -851,7 +851,7 @@ class TrazabilidadRetencionYPaginacionTest(DosCanchasTestCase):
     def test_editar_sin_cambiar_nada_no_ensucia_la_bitacora(self):
         from .models import RegistroCambio
         j = self.jugador_a
-        self.client.post(f"/jugadores/editar/{j.id}/", {"equipo": j.equipo_id, "nombres": j.nombres + "  ", "dorsal": j.dorsal,
+        self.client.post(f"/jugadores/editar/{j.id}/", {"equipo": j.equipo_id, "autoriza_datos": "on", "nombres": j.nombres + "  ", "dorsal": j.dorsal,
                                                          "tipo_documento": j.tipo_documento or "EC", "cedula": j.cedula})
         self.assertFalse(RegistroCambio.objects.exists())
 
@@ -912,7 +912,7 @@ class PanelSaasEficienteTest(TestCase):
 class BitacoraSoloOrganizadoresTest(DosCanchasTestCase):
     def _editar_dorsal(self, dorsal):
         j = self.jugador_a
-        return self.client.post(f"/jugadores/editar/{j.id}/", {"equipo": j.equipo_id, "nombres": j.nombres, "dorsal": str(dorsal),
+        return self.client.post(f"/jugadores/editar/{j.id}/", {"equipo": j.equipo_id, "autoriza_datos": "on", "nombres": j.nombres, "dorsal": str(dorsal),
                                                                 "tipo_documento": j.tipo_documento or "EC", "cedula": j.cedula})
 
     def test_el_fichaje_del_dirigente_no_se_guarda(self):
@@ -922,7 +922,7 @@ class BitacoraSoloOrganizadoresTest(DosCanchasTestCase):
         eq = Equipo.objects.create(torneo=self.torneo_a, dirigente=dirigente, nombre="Los del Barrio",
                                    estado_inscripcion="APROBADO", cupos_pagados=5)
         self.client.login(username="dir_bit", password="pass12345")
-        self.client.post(f"/jugadores/?equipo={eq.id}", {"equipo": str(eq.id), "nombres": "Nuevo Fichaje", "dorsal": "7", "cedula": "1713175071"})
+        self.client.post(f"/jugadores/?equipo={eq.id}", {"equipo": str(eq.id), "autoriza_datos": "on", "nombres": "Nuevo Fichaje", "dorsal": "7", "cedula": "1713175071"})
         self.assertEqual(eq.jugadores.count(), 1)
         self.assertFalse(RegistroCambio.objects.exists())
 
@@ -1039,7 +1039,7 @@ class FichajeDesdeLaBaseDeDatosTest(DosCanchasTestCase):
         self.assertFalse(r["encontrado"])
 
     def _fichar(self, equipo):
-        return self.client.post("/jugadores/", {"equipo": equipo.id, "nombres": "Jugador A", "dorsal": 7,
+        return self.client.post("/jugadores/", {"equipo": equipo.id, "autoriza_datos": "on", "nombres": "Jugador A", "dorsal": 7,
                                                 "tipo_documento": "EC", "cedula": self.jugador_a.cedula})
 
     def test_se_ficha_en_otro_campeonato_con_la_misma_foto(self):

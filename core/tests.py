@@ -312,7 +312,7 @@ class LimiteJugadoresPorPlanTest(DosCanchasTestCase):
         self.client.login(username="org_a", password="pass12345")
         self.client.post(f"/jugadores/?equipo={self.equipo_a2.id}", {
             "equipo": self.equipo_a2.id,
-            "nombres": "Jugador Nuevo",
+            "autoriza_datos": "on", "nombres": "Jugador Nuevo",
             "dorsal": "99",
             "cedula": "1710000017",
         })
@@ -333,7 +333,7 @@ class LimiteJugadoresPorPlanTest(DosCanchasTestCase):
         self.client.login(username="org_b", password="pass12345")
         self.client.post(f"/jugadores/?equipo={self.equipo_b.id}", {
             "equipo": self.equipo_b.id,
-            "nombres": "Jugador B Nuevo",
+            "autoriza_datos": "on", "nombres": "Jugador B Nuevo",
             "dorsal": "9",
             "cedula": "1710000025",
         })
@@ -621,6 +621,7 @@ class LoginPorCedulaTest(DosCanchasTestCase):
             "first_name": "Nuevo",
             "last_name": "Fan",
             "email": "nuevo_fan@example.com",
+            "acepta_politica": "on", "inicio_registro": inicio_registro_valido(),
         })
         self.assertEqual(response.status_code, 302)
 
@@ -1262,7 +1263,7 @@ class GestionarJugadoresConEquipoSimuladoTest(TestCase):
 
         response = self.client.post("/jugadores/", {
             "equipo": self.mi_equipo.id,
-            "nombres": "Jugador De Prueba Fichado",
+            "autoriza_datos": "on", "nombres": "Jugador De Prueba Fichado",
             "dorsal": "88",
             "cedula": "1700000001",
         })
@@ -1430,7 +1431,7 @@ class ModoDirigenteSimuladoFlujoCompletoTest(TestCase):
         jugadores_antes = self.mi_equipo.jugadores.count()
         ficha = self.client.post("/jugadores/", {
             "equipo": self.mi_equipo.id,
-            "nombres": "Jugador Fichado En Flujo",
+            "autoriza_datos": "on", "nombres": "Jugador Fichado En Flujo",
             "dorsal": "91",
             "cedula": "1710000090",
         })
@@ -1714,15 +1715,15 @@ class MultiplesUsuariosSimultaneosTest(TestCase):
     def test_cada_dirigente_ficha_en_su_propio_equipo_de_forma_entrelazada(self):
         # Dirigente A ficha un jugador...
         r1 = self.c_dir_a.post("/jugadores/", {
-            "equipo": self.equipo_a.id, "nombres": "Jugador Multi Uno", "dorsal": "1", "cedula": "1710000306",
+            "equipo": self.equipo_a.id, "autoriza_datos": "on", "nombres": "Jugador Multi Uno", "dorsal": "1", "cedula": "1710000306",
         })
         # ...luego Dirigente B ficha el suyo, en medio...
         r2 = self.c_dir_b.post("/jugadores/", {
-            "equipo": self.equipo_b.id, "nombres": "Jugador Multi Dos", "dorsal": "1", "cedula": "1710000314",
+            "equipo": self.equipo_b.id, "autoriza_datos": "on", "nombres": "Jugador Multi Dos", "dorsal": "1", "cedula": "1710000314",
         })
         # ...y A vuelve a fichar otro más.
         r3 = self.c_dir_a.post("/jugadores/", {
-            "equipo": self.equipo_a.id, "nombres": "Jugador Multi Tres", "dorsal": "2", "cedula": "1710000322",
+            "equipo": self.equipo_a.id, "autoriza_datos": "on", "nombres": "Jugador Multi Tres", "dorsal": "2", "cedula": "1710000322",
         })
 
         self.assertEqual(r1.status_code, 302)
@@ -1912,7 +1913,8 @@ class RegistroVuelveALaInscripcionTest(TestCase):
 
     def datos(self, cedula="1702000009"):
         return {"username": cedula, "password1": "ClaveSegura123!", "password2": "ClaveSegura123!",
-                "first_name": "Marco", "last_name": "Guamán", "email": f"{cedula}@example.com"}
+                "first_name": "Marco", "last_name": "Guamán", "email": f"{cedula}@example.com",
+                "acepta_politica": "on", "inicio_registro": inicio_registro_valido()}
 
     def test_el_login_pasa_el_destino_al_enlace_de_registro(self):
         r = self.client.get("/login/", {"next": self.destino})
@@ -1986,3 +1988,327 @@ class DirigenteEscribeAlOrganizadorTest(TestCase):
         self.equipo.estado_inscripcion = "RECHAZADO"
         self.equipo.save()
         self.assertNotContains(self.client.get("/dashboard/"), "wsp-organizador")
+
+
+class SuspenderCanchaTest(TestCase):
+    """El súper usuario suspende una cancha con un botón: desde ese momento
+    nadie de esa cancha entra al sistema hasta que él la reactive."""
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser("nexus_admin", password="pass12345")
+        self.dueno = User.objects.create_user("dueno_vh", password="pass12345")
+        self.cancha = ComplejoDeportivo.objects.create(
+            nombre="Cancha Valle Hermoso", slug="valle-hermoso", organizador=self.dueno, activo=True,
+            fecha_vencimiento=timezone.localdate() + timedelta(days=20))
+        RolComplejo.objects.create(usuario=self.dueno, complejo=self.cancha, rol="ORG")
+        self.torneo = Torneo.objects.create(complejo=self.cancha, nombre="Copa Valle", organizador=self.dueno)
+        self.vocal = User.objects.create_user("vocal_vh", password="pass12345")
+        RolComplejo.objects.create(usuario=self.vocal, complejo=self.cancha, rol="VOC")
+        self.dirigente = User.objects.create_user("dir_vh", password="pass12345")
+        RolComplejo.objects.create(usuario=self.dirigente, complejo=self.cancha, rol="DIR")
+        Equipo.objects.create(torneo=self.torneo, dirigente=self.dirigente, nombre="Atlético Valle",
+                              estado_inscripcion="APROBADO")
+
+    def suspender(self):
+        c = Client()
+        c.login(username="nexus_admin", password="pass12345")
+        return c.post(f"/nexus-admin/canchas/{self.cancha.id}/suspender/")
+
+    def entra(self, usuario):
+        c = Client()
+        c.login(username=usuario, password="pass12345")
+        return c.get("/dashboard/")
+
+    def test_el_boton_suspende_la_cancha(self):
+        r = self.suspender()
+        self.assertEqual(r.status_code, 302)
+        self.cancha.refresh_from_db()
+        self.assertFalse(self.cancha.activo)
+        self.assertIsNotNone(self.cancha.suspendida_desde)
+
+    def test_solo_el_super_usuario_puede_suspender(self):
+        c = Client()
+        c.login(username="dueno_vh", password="pass12345")
+        c.post(f"/nexus-admin/canchas/{self.cancha.id}/suspender/")
+        self.cancha.refresh_from_db()
+        self.assertTrue(self.cancha.activo)
+
+    def test_suspendida_nadie_de_la_cancha_entra(self):
+        self.suspender()
+        for usuario in ("dueno_vh", "vocal_vh", "dir_vh"):
+            r = self.entra(usuario)
+            self.assertEqual(r.status_code, 403, usuario)
+            self.assertContains(r, "suspendida", status_code=403)
+
+    def test_la_sesion_abierta_tambien_queda_bloqueada(self):
+        c = Client()
+        c.login(username="vocal_vh", password="pass12345")
+        self.assertEqual(c.get("/dashboard/").status_code, 200)
+        self.suspender()
+        self.assertEqual(c.get("/dashboard/").status_code, 403)
+        self.assertEqual(c.get("/vocalia/app/").status_code, 403)
+
+    def test_puede_cerrar_sesion_aunque_este_suspendida(self):
+        self.suspender()
+        c = Client()
+        c.login(username="dueno_vh", password="pass12345")
+        r = c.post("/logout/")
+        self.assertEqual(r.status_code, 302)
+
+    def test_quien_tambien_juega_en_otra_cancha_sigue_entrando(self):
+        otro = User.objects.create_user("dueno_otra", password="pass12345")
+        otra = ComplejoDeportivo.objects.create(nombre="Cancha Capelo", slug="capelo", organizador=otro, activo=True)
+        RolComplejo.objects.create(usuario=self.dirigente, complejo=otra, rol="DIR")
+        self.suspender()
+        self.assertEqual(self.entra("dir_vh").status_code, 200)
+        from core.views import es_vocal_o_admin, obtener_mi_complejo
+        self.assertFalse(es_vocal_o_admin(self.vocal))
+        self.assertIsNone(obtener_mi_complejo(self.dueno))
+
+    def test_el_super_usuario_sigue_entrando(self):
+        self.suspender()
+        c = Client()
+        c.login(username="nexus_admin", password="pass12345")
+        self.assertEqual(c.get(f"/nexus-admin/canchas/editar/{self.cancha.id}/").status_code, 200)
+
+    def test_un_pago_no_levanta_la_suspension_a_mano(self):
+        self.suspender()
+        c = Client()
+        c.login(username="nexus_admin", password="pass12345")
+        c.post("/nexus-admin/pagos/", {"complejo": self.cancha.id, "monto": "35.00", "meses_pagados": 1,
+                                       "fecha_pago": timezone.localdate().isoformat(), "observacion": ""})
+        self.cancha.refresh_from_db()
+        self.assertFalse(self.cancha.activo)
+        self.assertEqual(self.cancha.pagos_saas.count(), 1)
+
+    def test_reactivar_devuelve_el_acceso(self):
+        self.suspender()
+        c = Client()
+        c.login(username="nexus_admin", password="pass12345")
+        c.post(f"/nexus-admin/canchas/{self.cancha.id}/reactivar/")
+        self.cancha.refresh_from_db()
+        self.assertTrue(self.cancha.activo)
+        self.assertIsNone(self.cancha.suspendida_desde)
+        self.assertEqual(self.entra("dueno_vh").status_code, 200)
+
+    def test_la_pantalla_muestra_la_fecha_de_corte_y_el_boton(self):
+        c = Client()
+        c.login(username="nexus_admin", password="pass12345")
+        r = c.get(f"/nexus-admin/canchas/editar/{self.cancha.id}/")
+        self.assertContains(r, f'value="{self.cancha.fecha_vencimiento.isoformat()}"')
+        self.assertContains(r, f"/nexus-admin/canchas/{self.cancha.id}/suspender/")
+        self.assertNotContains(r, 'name="activo"')
+
+    def test_guardar_los_datos_no_cambia_el_estado(self):
+        self.suspender()
+        c = Client()
+        c.login(username="nexus_admin", password="pass12345")
+        r = c.post(f"/nexus-admin/canchas/editar/{self.cancha.id}/", {
+            "nombre": "Cancha Valle Hermoso", "slug": "valle-hermoso", "organizador": self.dueno.id,
+            "fecha_vencimiento": self.cancha.fecha_vencimiento.isoformat(), "telefono_contacto": "0990530243",
+            "max_relampagos": 0})
+        self.assertEqual(r.status_code, 302)
+        self.cancha.refresh_from_db()
+        self.assertFalse(self.cancha.activo)
+
+
+def inicio_registro_valido(segundos_atras=60):
+    """Marca de tiempo firmada como la que pone el formulario de registro."""
+    import time
+    from django.core import signing
+    return signing.dumps(str(time.time() - segundos_atras), salt='registro')
+
+
+def datos_registro(cedula, **extra):
+    datos = {"username": cedula, "password1": "ClaveSegura123!", "password2": "ClaveSegura123!",
+             "first_name": "Marco", "last_name": "Guamán", "email": f"{cedula}@example.com",
+             "acepta_politica": "on", "inicio_registro": inicio_registro_valido()}
+    datos.update(extra)
+    return datos
+
+
+class RegistroConsentimientoYAntiBotsTest(TestCase):
+    def test_sin_aceptar_la_politica_no_se_crea_la_cuenta(self):
+        datos = datos_registro("1702000009")
+        del datos["acepta_politica"]
+        r = self.client.post("/registro/", datos)
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(User.objects.filter(username="1702000009").exists())
+
+    def test_al_registrarse_queda_la_prueba_del_consentimiento(self):
+        from core.models import ConsentimientoDatos, VERSION_POLITICA
+        self.client.post("/registro/", datos_registro("1702000009"))
+        u = User.objects.get(username="1702000009")
+        c = ConsentimientoDatos.objects.get(usuario=u)
+        self.assertEqual(c.version, VERSION_POLITICA)
+        self.assertEqual(c.medio, "REGISTRO")
+
+    def test_el_campo_trampa_frena_a_los_bots(self):
+        r = self.client.post("/registro/", datos_registro("1702000009", sitio_web="http://spam"))
+        self.assertFalse(User.objects.filter(username="1702000009").exists())
+
+    def test_un_envio_instantaneo_se_rechaza(self):
+        self.client.post("/registro/", datos_registro("1702000009", inicio_registro=inicio_registro_valido(0)))
+        self.assertFalse(User.objects.filter(username="1702000009").exists())
+
+    @override_settings(NEXUS_LIMITES=True)
+    def test_mas_de_cinco_cuentas_por_hora_desde_una_ip_se_frena(self):
+        from django.core.cache import cache
+        cache.clear()
+        cedulas = ["1702000009", "1703000008", "1704000007", "1710034065", "1701000000", "1705000006"]
+        for ced in cedulas:
+            c = Client()
+            c.post("/registro/", datos_registro(ced))
+        self.assertEqual(User.objects.filter(username__in=cedulas).count(), 5)
+        cache.clear()
+
+
+class LoginConLimiteTest(TestCase):
+    @override_settings(NEXUS_LIMITES=True)
+    def test_tras_ocho_fallos_la_cuenta_se_pausa_aunque_la_clave_sea_buena(self):
+        from django.core.cache import cache
+        cache.clear()
+        User.objects.create_user("victima", password="ClaveBuena123!")
+        for _ in range(8):
+            self.client.post("/login/", {"username": "victima", "password": "mala"})
+        r = self.client.post("/login/", {"username": "victima", "password": "ClaveBuena123!"})
+        self.assertEqual(r.status_code, 429)
+        self.assertNotIn("_auth_user_id", self.client.session)
+        cache.clear()
+
+    def test_el_login_normal_sigue_funcionando(self):
+        User.objects.create_user("normal", password="ClaveBuena123!")
+        r = self.client.post("/login/", {"username": "normal", "password": "ClaveBuena123!"})
+        self.assertEqual(r.status_code, 302)
+
+
+class AceptarPoliticaTest(TestCase):
+    @override_settings(NEXUS_PEDIR_CONSENTIMIENTO=True)
+    def test_una_cuenta_sin_aceptar_pasa_por_la_aceptacion_una_sola_vez(self):
+        User.objects.create_user("antiguo", password="pass12345")
+        self.client.login(username="antiguo", password="pass12345")
+        r = self.client.get("/dashboard/")
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(r["Location"].startswith("/aceptar-politica/"))
+        r = self.client.post("/aceptar-politica/", {"acepta": "on", "next": "/dashboard/"})
+        self.assertRedirects(r, "/dashboard/", fetch_redirect_response=False)
+        self.assertEqual(self.client.get("/dashboard/").status_code, 200)
+
+    @override_settings(NEXUS_PEDIR_CONSENTIMIENTO=True)
+    def test_las_paginas_legales_y_la_app_no_se_interrumpen(self):
+        User.objects.create_user("antiguo2", password="pass12345")
+        self.client.login(username="antiguo2", password="pass12345")
+        self.assertEqual(self.client.get("/privacidad/").status_code, 200)
+        self.assertEqual(self.client.get("/terminos/").status_code, 200)
+
+
+class MisDatosTest(TestCase):
+    def setUp(self):
+        self.u = User.objects.create_user("1702000009", password="pass12345", first_name="Marco", email="m@example.com")
+        Perfil.objects.update_or_create(usuario=self.u, defaults={"cedula": "1702000009", "telefono": "0987654321"})
+        self.client.login(username="1702000009", password="pass12345")
+
+    def test_descarga_sus_datos_en_un_archivo(self):
+        import json
+        r = self.client.post("/mis-datos/descargar/")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("attachment", r["Content-Disposition"])
+        datos = json.loads(r.content)
+        self.assertEqual(datos["cuenta"]["usuario"], "1702000009")
+        self.assertEqual(datos["perfil"]["telefono"], "0987654321")
+
+    def test_puede_pedir_que_borren_su_cuenta(self):
+        from core.models import SolicitudDatos
+        r = self.client.post("/mis-datos/", {"tipo": "ELIMINAR", "detalle": "Ya no juego"})
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(SolicitudDatos.objects.filter(usuario=self.u, tipo="ELIMINAR").exists())
+
+
+class SeguridadGeneralTest(TestCase):
+    def test_no_hay_admin_de_django_en_admin_si_no_se_configura(self):
+        from django.conf import settings
+        if settings.DJANGO_ADMIN_URL == "admin":
+            self.skipTest("en desarrollo local el admin queda en /admin/")
+        self.assertEqual(self.client.get("/admin/").status_code, 404)
+
+    def test_robots_txt_cierra_lo_privado(self):
+        r = self.client.get("/robots.txt")
+        self.assertContains(r, "Disallow: /dashboard/")
+        self.assertContains(r, "Disallow: /nexus-admin/")
+
+    def test_cabeceras_de_seguridad(self):
+        r = self.client.get("/privacidad/")
+        self.assertEqual(r["X-Frame-Options"], "DENY")
+        self.assertEqual(r["X-Content-Type-Options"], "nosniff")
+        self.assertIn("Permissions-Policy", r)
+
+    @override_settings(CRON_SECRET_TOKEN="")
+    def test_la_tarea_diaria_sin_token_configurado_queda_cerrada(self):
+        r = self.client.get("/api/cron/revision-diaria/?token=")
+        self.assertEqual(r.status_code, 403)
+
+    @override_settings(NEXUS_LIMITES=True)
+    def test_demasiadas_visitas_seguidas_reciben_429(self):
+        from django.core.cache import cache
+        from core.middleware import LimiteVisitasMiddleware
+        cache.clear()
+        with patch.object(LimiteVisitasMiddleware, "MAXIMO_ANONIMO", 3):
+            codigos = [self.client.get("/privacidad/").status_code for _ in range(5)]
+        self.assertEqual(codigos[:3], [200, 200, 200])
+        self.assertEqual(codigos[-1], 429)
+        cache.clear()
+
+
+class AutorizacionDatosJugadorTest(DosCanchasTestCase):
+    def fichar(self, **extra):
+        self.client.login(username="org_a", password="pass12345")
+        datos = {"equipo": self.equipo_a2.id, "nombres": "Luis Rondon", "dorsal": "9",
+                 "tipo_documento": "VE", "cedula": "V-12345678"}
+        datos.update(extra)
+        return self.client.post(f"/jugadores/?equipo={self.equipo_a2.id}", datos)
+
+    def test_sin_la_autorizacion_no_se_ficha(self):
+        self.fichar()
+        self.assertFalse(Jugador.objects.filter(nombres="Luis Rondon").exists())
+
+    def test_con_la_autorizacion_queda_quien_y_cuando(self):
+        self.fichar(autoriza_datos="on")
+        j = Jugador.objects.get(nombres="Luis Rondon")
+        self.assertIsNotNone(j.datos_autorizados_en)
+        self.assertEqual(j.datos_autorizados_por, self.org_a)
+
+
+class RevisionSeguridadTest(TestCase):
+    def test_la_descarga_no_entrega_fichas_por_una_cedula_sin_verificar(self):
+        import json
+        # Una ficha de jugador con la cédula que otra persona puso en su cuenta.
+        plan = PlanSuscripcion.objects.create(nombre="Plan R", precio_mensual=Decimal("10.00"))
+        org = User.objects.create_user("org_r", password="pass12345")
+        c = ComplejoDeportivo.objects.create(nombre="Cancha R", slug="cancha-r", organizador=org, plan=plan)
+        t = Torneo.objects.create(complejo=c, nombre="Torneo R", organizador=org)
+        e = Equipo.objects.create(torneo=t, dirigente=org, nombre="Equipo R")
+        Jugador.objects.create(equipo=e, nombres="Jugador Real", dorsal=5, cedula="1702000009")
+        intruso = User.objects.create_user("1702000009", password="pass12345")
+        Perfil.objects.update_or_create(usuario=intruso, defaults={"cedula": "1702000009"})
+        self.client.login(username="1702000009", password="pass12345")
+        datos = json.loads(self.client.post("/mis-datos/descargar/").content)
+        self.assertNotIn("Jugador Real", json.dumps(datos, ensure_ascii=False))
+
+    @override_settings(NEXUS_PROXIES_CONFIABLES=1, NEXUS_CONFIAR_CLOUDFLARE=False)
+    def test_la_ip_inventada_en_las_cabeceras_no_se_cree(self):
+        from core.limites import ip_cliente
+        r = RequestFactory().get("/", HTTP_X_FORWARDED_FOR="1.2.3.4, 200.10.20.30",
+                                 HTTP_CF_CONNECTING_IP="9.9.9.9")
+        self.assertEqual(ip_cliente(r), "200.10.20.30")
+
+    @override_settings(NEXUS_LIMITES=True)
+    def test_alternar_usuario_y_cedula_no_duplica_los_intentos(self):
+        from django.core.cache import cache
+        cache.clear()
+        u = User.objects.create_user("rosa", password="ClaveBuena123!")
+        Perfil.objects.update_or_create(usuario=u, defaults={"cedula": "1714567893"})
+        for i in range(8):
+            self.client.post("/login/", {"username": "rosa" if i % 2 else "1714567893", "password": "mala"})
+        r = self.client.post("/login/", {"username": " ROSA ", "password": "ClaveBuena123!"})
+        self.assertEqual(r.status_code, 429)
+        cache.clear()

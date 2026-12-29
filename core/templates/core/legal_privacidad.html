@@ -1,0 +1,117 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Política de privacidad | NEXUS SPORTOPS{% endblock %}
+
+{% block contenido %}
+{% include 'core/_legal_estilo.html' %}
+<article class="legal dp">
+    <header class="marcador">
+        <h1>Política de privacidad</h1>
+        <p class="bajada">Qué datos personales usa NEXUS SPORTOPS, para qué, quién los ve, cuánto tiempo se guardan y cómo puedes pedir que los corrijamos o los borremos. Se rige por la Ley Orgánica de Protección de Datos Personales del Ecuador (LOPDP) y su Reglamento.</p>
+        <p class="vigencia">Versión vigente: {{ version }}</p>
+        <ul class="indice">
+            <li><a href="#responsable">Quién responde</a></li>
+            <li><a href="#datos">Qué datos</a></li>
+            <li><a href="#finalidades">Para qué</a></li>
+            <li><a href="#jugadores">Jugadores y menores de edad</a></li>
+            <li><a href="#publico">Qué es público</a></li>
+            <li><a href="#terceros">Con quién se comparten</a></li>
+            <li><a href="#plazos">Cuánto tiempo</a></li>
+            <li><a href="#seguridad">Seguridad</a></li>
+            <li><a href="#derechos">Tus derechos</a></li>
+        </ul>
+    </header>
+
+    <div class="cuerpo">
+        <h2 id="responsable">Quién responde por tus datos</h2>
+        <p>NEXUS SPORTOPS es un sistema para organizar campeonatos de fútbol barrial que usan varias canchas a la vez.</p>
+        <ul>
+            <li><b>Tu cuenta</b> (la que creas para entrar al sistema): el responsable es {{ responsable.nombre }}{% if responsable.ruc %}, RUC {{ responsable.ruc }}{% endif %}{% if responsable.direccion %}, {{ responsable.direccion }}{% endif %}.</li>
+            <li><b>Los datos de cada campeonato</b> (equipos, jugadores, partidos, multas y pagos): el responsable es la cancha que organiza el campeonato. NEXUS SPORTOPS los guarda y procesa por encargo de esa cancha, solo para prestarle el servicio, y nunca los usa para otra cosa.</li>
+        </ul>
+        <p>Para cualquier tema de datos personales escríbenos {% if responsable.correo %}a <a href="mailto:{{ responsable.correo }}">{{ responsable.correo }}</a>, {% endif %}por <a href="https://wa.me/{{ responsable.whatsapp }}" target="_blank" rel="noopener">WhatsApp</a> o desde <a href="{% url 'mis_datos' %}">Mis datos</a> cuando tengas sesión iniciada.</p>
+
+        <h2 id="datos">Qué datos usamos</h2>
+        <table>
+            <thead><tr><th scope="col">De quién</th><th scope="col">Datos</th></tr></thead>
+            <tbody>
+                <tr><th scope="row">Personas con cuenta</th><td>Nombres, apellidos, cédula (es tu usuario), correo, celular y contraseña. La contraseña se guarda cifrada: nadie, ni nosotros, puede leerla. Si entras con Google, recibimos tu nombre y tu correo.</td></tr>
+                <tr><th scope="row">Jugadores</th><td>Nombres, documento de identidad, foto, dorsal, equipo, y lo que pasa en los partidos: goles, tarjetas, sanciones y asistencia.</td></tr>
+                <tr><th scope="row">Dirigentes y capitanes</th><td>Celular de contacto del equipo, el estado de cuenta del equipo (inscripción, multas y abonos) y la firma de los capitanes en el acta del partido.</td></tr>
+                <tr><th scope="row">Organizadores y su personal</th><td>Datos de la cancha (nombre, logo, celular) y quién registró cada cobro y cada cambio, para que haya trazabilidad.</td></tr>
+                <tr><th scope="row">Todos los que entran</th><td>Datos técnicos necesarios para que el sistema funcione y sea seguro: dirección IP, fecha y hora de acceso, tipo de navegador y, si activas los avisos, el identificador de avisos de tu navegador.</td></tr>
+            </tbody>
+        </table>
+        <p>No pedimos datos sensibles (salud, religión, orientación sexual, afiliación política, origen étnico ni datos biométricos). La foto del jugador solo se usa para reconocerlo en el carnet y en la mesa de control; no se procesa para identificarlo de forma automática.</p>
+
+        <h2 id="finalidades">Para qué los usamos</h2>
+        <ul>
+            <li><b>Prestar el servicio:</b> crear tu cuenta, inscribir equipos, fichar jugadores, imprimir carnets, programar partidos, llevar la vocalía, la tabla, los goleadores y los cobros. La base es tu consentimiento y el contrato del servicio con la cancha.</li>
+            <li><b>Controlar quién juega:</b> evitar que un jugador esté en dos equipos del mismo campeonato y hacer cumplir las sanciones. La base es el reglamento del campeonato que aceptan equipos y jugadores.</li>
+            <li><b>Avisos:</b> horarios, resultados y recordatorios por correo, WhatsApp o avisos del navegador, solo si los activas.</li>
+            <li><b>Seguridad:</b> detectar accesos indebidos, bloquear intentos repetidos y registros masivos, y guardar la prueba de tus autorizaciones. La base es el interés legítimo de proteger el sistema y tus datos.</li>
+        </ul>
+        <p>No vendemos ni alquilamos datos, no los usamos para publicidad de terceros y no tomamos decisiones sobre ti de forma automática.</p>
+
+        <h2 id="jugadores">Jugadores y menores de edad</h2>
+        <p>Los jugadores los ficha su dirigente o la organización de la cancha. Al fichar a un jugador nuevo, quien lo ficha declara que el jugador autorizó el uso de sus datos y su foto para el campeonato. NEXUS SPORTOPS guarda quién hizo esa declaración y cuándo.</p>
+        <div class="aviso">
+            <p class="mb-2"><b>Menores de edad.</b> Siguiendo el Reglamento de la LOPDP:</p>
+            <ul class="mb-0">
+                <li>Si el jugador tiene <b>menos de 15 años</b>, la autorización la da su padre, madre o representante legal.</li>
+                <li>Desde los <b>15 años</b>, el adolescente puede dar su propia autorización.</li>
+                <li>En los dos casos se usan solo los datos necesarios para el campeonato, siempre pensando en el interés superior del niño, niña o adolescente.</li>
+            </ul>
+        </div>
+        <p>La cancha y el dirigente son quienes conocen al jugador: les corresponde pedir esa autorización y conservarla, por ejemplo firmada en la hoja de inscripción del equipo.</p>
+
+        <h2 id="publico">Qué se ve en público</h2>
+        <p>Las páginas públicas de cada campeonato muestran los equipos, el fixture, los resultados, la tabla de posiciones y los goleadores con su nombre y su equipo. <b>Nunca se publican</b> la cédula, la foto, el celular, el correo ni las deudas de nadie. Los carnets, las fichas y los cobros solo los ven la organización de la cancha y el dirigente de cada equipo.</p>
+
+        <h2 id="terceros">Con quién se comparten</h2>
+        <p>Para funcionar, NEXUS SPORTOPS usa estos proveedores, que tratan los datos solo para prestarnos su servicio:</p>
+        <table>
+            <thead><tr><th scope="col">Proveedor</th><th scope="col">Para qué</th></tr></thead>
+            <tbody>
+                <tr><td>Render</td><td>Servidores donde corre el sistema.</td></tr>
+                <tr><td>Supabase</td><td>Base de datos.</td></tr>
+                <tr><td>Cloudinary</td><td>Almacenamiento de fotos, escudos y logos.</td></tr>
+                <tr><td>Google</td><td>Inicio de sesión con Google, si lo usas.</td></tr>
+                <tr><td>Brevo o Gmail</td><td>Envío de correos.</td></tr>
+                <tr><td>El servicio de avisos de tu navegador</td><td>Entregar los avisos, si los activas.</td></tr>
+            </tbody>
+        </table>
+        <p>Algunos de estos servidores están fuera del Ecuador, por ejemplo en Estados Unidos. Elegimos proveedores que aplican medidas de seguridad y confidencialidad reconocidas internacionalmente. Fuera de ellos, solo entregamos datos a una autoridad que los pida con una orden legal.</p>
+
+        <h2 id="plazos">Cuánto tiempo los guardamos</h2>
+        <ul>
+            <li>Los datos de tu cuenta, mientras la uses o hasta que pidas eliminarla.</li>
+            <li>Los datos de un campeonato, mientras la cancha use NEXUS SPORTOPS, para que conserve su historial (tablas, goleadores, sanciones). Si la cancha deja el servicio, los borramos o los anonimizamos cuando lo pida.</li>
+            <li>Los registros de pagos, el tiempo que exijan las normas tributarias.</li>
+            <li>La prueba de tus autorizaciones, mientras existan los datos a los que se refiere.</li>
+        </ul>
+
+        <h2 id="seguridad">Cómo los protegemos</h2>
+        <ul>
+            <li>Toda la conexión va cifrada (HTTPS) y las contraseñas se guardan cifradas.</li>
+            <li>Cada cancha ve solo sus propios datos. Cada persona ve solo lo que le toca según su rol.</li>
+            <li>Bloqueamos los intentos repetidos de contraseña, los registros masivos y las visitas automáticas en exceso.</li>
+            <li>Si ocurre una vulneración de seguridad que afecte tus datos, avisaremos a la Superintendencia de Protección de Datos Personales dentro del plazo que fija la ley y te avisaremos a ti sin demora, con lo que pasó y lo que puedes hacer.</li>
+        </ul>
+
+        <h2 id="derechos">Tus derechos</h2>
+        <p>Puedes pedir en cualquier momento, sin costo:</p>
+        <ul>
+            <li><b>Acceso y portabilidad:</b> saber qué datos tuyos tenemos y llevártelos en un archivo. Desde <a href="{% url 'mis_datos' %}">Mis datos</a> lo descargas al instante.</li>
+            <li><b>Rectificación y actualización:</b> corregir lo que esté mal.</li>
+            <li><b>Eliminación:</b> borrar tu cuenta y tus datos, salvo lo que la ley obligue a conservar.</li>
+            <li><b>Oposición y suspensión:</b> que dejemos de usar tus datos para algo concreto.</li>
+            <li><b>Retirar tu consentimiento:</b> sin que afecte lo hecho antes.</li>
+        </ul>
+        <p>Si eres jugador y tus datos los cargó una cancha, puedes pedírselo a la cancha o a nosotros, y la avisaremos. Respondemos en un máximo de 15 días. Si no quedas conforme, puedes presentar un reclamo ante la Superintendencia de Protección de Datos Personales del Ecuador.</p>
+
+        <h2>Cambios en esta política</h2>
+        <p>Si cambiamos algo importante, publicamos la nueva versión aquí y te pedimos aceptarla la próxima vez que entres.</p>
+    </div>
+</article>
+{% endblock %}

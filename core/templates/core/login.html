@@ -343,7 +343,15 @@
                     <p class="text-muted fw-semibold">Con tu usuario o tu cédula.</p>
                 </div>
 
-                {% if form.errors %}
+                {% if bloqueo %}
+                    <div class="alert alert-danger border-0 bg-danger bg-opacity-10 text-danger rounded-4 d-flex align-items-center mb-4 shadow-sm p-3" role="alert">
+                        <i class="bi bi-hourglass-split me-3 fs-2"></i>
+                        <div>
+                            <div class="fw-bold" style="font-size: 0.95rem;">Ingreso pausado</div>
+                            <span class="fw-medium small">{{ bloqueo }}</span>
+                        </div>
+                    </div>
+                {% elif form.errors %}
                     <div class="alert alert-danger border-0 bg-danger bg-opacity-10 text-danger rounded-4 d-flex align-items-center mb-4 shadow-sm animate__animated animate__shakeX p-3">
                         <i class="bi bi-shield-x-fill me-3 fs-2"></i>
                         <div>
@@ -391,6 +399,7 @@
                          y confiable; un botón propio + prompt() de "One Tap" se
                          puede bloquear en silencio según el navegador. -->
                     <div id="googleSignInContainer" class="d-flex justify-content-center" style="min-height: 44px;"></div>
+                <p class="text-center small text-muted mt-2 mb-0" style="font-size: .78rem;">Si creas tu cuenta con Google, aceptas la <a href="{% url 'politica_privacidad' %}" target="_blank" rel="noopener">política de privacidad</a> y los <a href="{% url 'terminos_uso' %}" target="_blank" rel="noopener">términos de uso</a>.</p>
                     <noscript>
                         <p class="text-center small text-muted mt-2">Activa JavaScript para iniciar sesión con Google.</p>
                     </noscript>

@@ -1,0 +1,67 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Términos de uso | NEXUS SPORTOPS{% endblock %}
+
+{% block contenido %}
+{% include 'core/_legal_estilo.html' %}
+<article class="legal dp">
+    <header class="marcador">
+        <h1>Términos de uso</h1>
+        <p class="bajada">Las reglas para usar NEXUS SPORTOPS: lo que ofrece el sistema, lo que se espera de cada persona y de cada cancha, y lo que no está permitido.</p>
+        <p class="vigencia">Versión vigente: {{ version }}</p>
+    </header>
+
+    <div class="cuerpo">
+        <h2>El servicio</h2>
+        <p>NEXUS SPORTOPS es un sistema en internet para organizar campeonatos de fútbol: inscripción de equipos, fichaje de jugadores, carnets, fixture, vocalía, tabla de posiciones, estadísticas y cobros. Lo opera {{ responsable.nombre }}{% if responsable.ruc %}, RUC {{ responsable.ruc }}{% endif %}. Cada cancha contrata un plan y organiza sus propios campeonatos.</p>
+
+        <h2>Tu cuenta</h2>
+        <ul>
+            <li>Los datos con los que te registras tienen que ser tuyos y verdaderos. La cédula es tu usuario.</li>
+            <li>Tu contraseña es personal. Si crees que alguien la conoce, cámbiala y avísanos.</li>
+            <li>Eres responsable de lo que se haga con tu cuenta.</li>
+        </ul>
+
+        <h2>Lo que corresponde a cada cancha</h2>
+        <p>Cada cancha es responsable de los datos de sus campeonatos (equipos, jugadores, partidos y cobros) y NEXUS SPORTOPS los trata por su encargo. Al usar el sistema, la cancha se compromete a:</p>
+        <ul>
+            <li>Cargar solo los datos necesarios para el campeonato y tener la autorización de cada jugador, o la de su representante legal si es menor de 15 años.</li>
+            <li>Usar los datos solo para el campeonato y no copiarlos para otros fines.</li>
+            <li>Dar acceso únicamente a su personal de confianza y quitarlo cuando deje de trabajar con ella.</li>
+            <li>Atender los pedidos de los jugadores sobre sus datos, o derivarlos a NEXUS SPORTOPS.</li>
+        </ul>
+        <p>Por su parte, NEXUS SPORTOPS trata esos datos solo para prestar el servicio, los mantiene separados de los de las demás canchas, los protege con medidas de seguridad, avisa a la cancha si ocurre una vulneración que los afecte y los borra o devuelve cuando la cancha deje el servicio y lo pida.</p>
+
+        <h2>Lo que corresponde a cada dirigente</h2>
+        <ul>
+            <li>Al fichar a un jugador declaras que él, o su representante si es menor de 15 años, autorizó el uso de sus datos y su foto para el campeonato.</li>
+            <li>Los datos y la foto tienen que ser del jugador real que va a jugar.</li>
+        </ul>
+
+        <h2>Lo que no está permitido</h2>
+        <ul>
+            <li>Entrar a cuentas, canchas o datos que no te corresponden, o intentar saltarse los permisos del sistema.</li>
+            <li>Usar programas para copiar el contenido o los datos del sistema de forma automática (scraping), o para crear cuentas en masa.</li>
+            <li>Enviar pedidos en cantidad para hacer caer el servicio, probar contraseñas o buscar fallas de seguridad sin autorización escrita.</li>
+            <li>Copiar, descompilar o reproducir el software, su diseño o su forma de funcionar para crear un servicio parecido.</li>
+            <li>Cargar datos falsos, de otras personas sin su autorización, o contenido ofensivo o ilegal.</li>
+        </ul>
+        <p>Si encuentras una falla de seguridad, escríbenos antes de difundirla. Te lo agradeceremos.</p>
+
+        <h2>Propiedad intelectual</h2>
+        <p>El software, el diseño, la marca NEXUS SPORTOPS, sus logos y sus textos pertenecen a su autor y están protegidos por la ley. Usar el sistema no da ningún derecho sobre ellos. Los datos de cada campeonato pertenecen a la cancha y a sus jugadores.</p>
+
+        <h2>Suspensión del servicio</h2>
+        <p>Una cancha puede quedar suspendida por falta de pago o por incumplir estos términos. Mientras esté suspendida, ni su personal, ni sus vocales, ni sus dirigentes pueden entrar, y su portal público queda en pausa. No se borra nada: al reactivarse, todo sigue como estaba. Una cuenta personal que incumpla estos términos también puede ser suspendida.</p>
+
+        <h2>Responsabilidad</h2>
+        <p>Hacemos lo posible para que el sistema funcione sin interrupciones y sin errores, pero puede haber cortes por mantenimiento o por fallas de los proveedores. Las decisiones deportivas (resultados, sanciones, reclamos) son de cada campeonato y de su organización, no de NEXUS SPORTOPS.</p>
+
+        <h2>Ley aplicable</h2>
+        <p>Estos términos se rigen por las leyes de la República del Ecuador. Antes de cualquier reclamo, escríbenos {% if responsable.correo %}a <a href="mailto:{{ responsable.correo }}">{{ responsable.correo }}</a> o {% endif %}por <a href="https://wa.me/{{ responsable.whatsapp }}" target="_blank" rel="noopener">WhatsApp</a> para buscar una solución.</p>
+
+        <h2>Cambios</h2>
+        <p>Si cambiamos estos términos, publicamos la nueva versión aquí y te pedimos aceptarla la próxima vez que entres. La forma en que tratamos tus datos está en la <a href="{% url 'politica_privacidad' %}">política de privacidad</a>.</p>
+    </div>
+</article>
+{% endblock %}

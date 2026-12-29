@@ -248,6 +248,12 @@ class JugadorForm(forms.ModelForm):
             'foto': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*', 'data-foto': 'cuadrada'}),
         }
 
+    autoriza_datos = forms.BooleanField(
+        required=False,
+        label="El jugador autorizó el uso de sus datos y su foto para este campeonato. Si es menor de 15 años, lo autorizó su representante.",
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+    )
+
     def __init__(self, *args, es_admin=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.es_admin = es_admin
@@ -255,6 +261,28 @@ class JugadorForm(forms.ModelForm):
             self.fields.pop('tipo_documento')
         else:
             self.fields['tipo_documento'].required = False
+        # LOPDP: al fichar a alguien nuevo se declara su autorización. Al
+        # editar una ficha que ya la tiene, no se vuelve a pedir.
+        self.fields['autoriza_datos'].required = not (self.instance.pk and self.instance.datos_autorizados_en)
+        self.fields['autoriza_datos'].error_messages['required'] = (
+            'Marca que el jugador (o su representante, si es menor de 15 años) autorizó el uso de sus datos y su foto.')
+
+    def marcar_autorizacion(self, jugador):
+        """Guarda quién declaró la autorización y cuándo."""
+        if self.cleaned_data.get('autoriza_datos'):
+            from django.utils import timezone
+            from .middleware import request_actual
+            req = request_actual()
+            jugador.datos_autorizados_en = timezone.now()
+            usuario = getattr(req, 'user', None)
+            jugador.datos_autorizados_por = usuario if usuario is not None and usuario.is_authenticated else None
+        return jugador
+
+    def save(self, commit=True):
+        jugador = self.marcar_autorizacion(super().save(commit=False))
+        if commit:
+            jugador.save()
+        return jugador
 
     def clean_tipo_documento(self):
         return self.cleaned_data.get('tipo_documento') or 'EC'
@@ -572,17 +600,21 @@ class ComplejoDeportivoForm(forms.ModelForm):
             'organizador': forms.Select(attrs={'class': 'form-select'}),
             'plan': forms.Select(attrs={'class': 'form-select'}),
             'activo': forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'}),
-            'fecha_vencimiento': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            # type=date solo acepta AAAA-MM-DD: con el formato local la fecha salía vacía y se borraba al guardar
+            'fecha_vencimiento': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}, format='%Y-%m-%d'),
             'logo': forms.FileInput(attrs={'class': 'form-control'}),
             'telefono_contacto': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '09...'}),
             'relampago_habilitado': forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'}),
             'max_relampagos': forms.NumberInput(attrs={'class': 'form-control', 'min': '0'}),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, sin_estado=False, **kwargs):
         super().__init__(*args, **kwargs)
         from .services.pruebas import NOMBRE_PLAN_DEMO
         self.fields['plan'].queryset = PlanSuscripcion.objects.exclude(nombre=NOMBRE_PLAN_DEMO)
+        if sin_estado:
+            # Al editar, suspender y reactivar se hace con su propio botón
+            del self.fields['activo']
         self.fields['plan'].empty_label = '— Sin plan —'
 
     def clean(self):

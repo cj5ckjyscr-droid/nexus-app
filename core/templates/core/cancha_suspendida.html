@@ -1,0 +1,45 @@
+{% extends 'core/base.html' %}
+
+{% block title %}{{ complejo.nombre }} suspendida | NEXUS SPORTOPS{% endblock %}
+
+{% block contenido %}
+{% comment %}Se muestra en cualquier pantalla a quien solo pertenece a canchas
+suspendidas por el súper usuario (CanchaSuspendidaMiddleware).{% endcomment %}
+<style>
+    .susp { max-width: 620px; margin: 0 auto; padding: 1rem 0 3rem; }
+    .susp .marcador { padding: 2.2rem 1.6rem 2rem; text-align: center; }
+    .susp .logo-cancha { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; background: #fff;
+        border: 4px solid #fff; box-shadow: 0 0 0 1px #E3E8E5; filter: grayscale(1); }
+    .susp .logo-vacio { display: inline-grid; place-items: center; width: 88px; height: 88px; border-radius: 50%;
+        background: #FEF2F2; border: 4px solid #fff; box-shadow: 0 0 0 1px #F5D0D0; color: #B42318; font-size: 2.1rem; }
+    .susp h1 { margin-top: .9rem; }
+    .susp .estado { display: inline-flex; align-items: center; gap: .45rem; margin-top: 1rem; padding: .4rem .9rem;
+        border-radius: 999px; background: #FEF2F2; color: #991B1B; font-size: .85rem; font-weight: 700; line-height: 1.4; }
+    .susp .bajada { color: #4B5563; margin: .8rem auto 0; max-width: 46ch; font-size: .98rem; line-height: 1.55; }
+    .susp .acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin-top: 1.4rem; }
+    .susp .acciones form { margin: 0; }
+</style>
+
+<div class="susp dp">
+    <header class="marcador">
+        {% if complejo.logo %}<img src="{{ complejo.logo.url }}" alt="Logo de {{ complejo.nombre }}" class="logo-cancha">
+        {% else %}<span class="logo-vacio" aria-hidden="true"><i class="bi bi-slash-circle"></i></span>{% endif %}
+        <h1>{{ complejo.nombre }}</h1>
+        <span class="estado"><i class="bi bi-lock-fill"></i>Esta cancha está suspendida</span>
+
+        {% if user.id == complejo.organizador_id %}
+            <p class="bajada">El servicio de NEXUS SPORTOPS para tu cancha está suspendido. Mientras tanto ni tú, ni tu personal, ni los vocales, ni los dirigentes pueden entrar, y el portal público está en pausa. Escríbenos para reactivarla.</p>
+            <div class="acciones">
+                <a href="https://wa.me/593987408528?text={{ 'Hola, mi cancha '|add:complejo.nombre|add:' está suspendida en NEXUS SPORTOPS y quiero reactivarla.'|urlencode }}" target="_blank" rel="noopener" class="btn-mar verde"><i class="bi bi-whatsapp"></i>Escribir a soporte de NEXUS</a>
+                <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button type="submit" class="btn-mar"><i class="bi bi-box-arrow-right"></i>Cerrar sesión</button></form>
+            </div>
+        {% else %}
+            <p class="bajada">Por ahora no puedes entrar a los torneos, partidos ni pagos de esta cancha. Cuando la cancha vuelva a estar activa, todo seguirá como lo dejaste.</p>
+            <div class="acciones">
+                {% if wsp_cancha %}<a href="https://wa.me/{{ wsp_cancha }}" target="_blank" rel="noopener" class="btn-mar"><i class="bi bi-whatsapp"></i>Consultar a la organización</a>{% endif %}
+                <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button type="submit" class="btn-mar"><i class="bi bi-box-arrow-right"></i>Cerrar sesión</button></form>
+            </div>
+        {% endif %}
+    </header>
+</div>
+{% endblock %}

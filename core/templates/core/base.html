@@ -837,18 +837,19 @@
                         <li class="dropdown nx-usuario">
                             <a class="nx-perfil dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
                                 <span class="nx-avatar" aria-hidden="true">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>
-                                <span class="nx-perfil-txt"><b>{{ user.first_name|default:user.username|capfirst }}</b><small>{% if user.is_superuser and not complejo_soporte %}Administrador general{% elif rol_nav_efectivo == 'ORG' %}Organizador{% elif rol_nav_efectivo == 'DIR' %}Dirigente{% elif rol_nav_efectivo == 'VOC' %}Vocal de mesa{% else %}Aficionado{% endif %}</small></span>
+                                <span class="nx-perfil-txt"><b>{{ user.first_name|default:user.username|capfirst }}</b><small>{% if user.is_superuser and not complejo_soporte %}Administrador general{% elif rol_nav_efectivo == 'ORG' %}Organizador{% elif rol_nav_efectivo == 'DIR' %}Dirigente{% elif rol_nav_efectivo == 'VOC' %}Vocal de mesa{% elif rol_nav_efectivo == 'SUSPENDIDA' %}Cancha suspendida{% else %}Aficionado{% endif %}</small></span>
                             </a>
                             <div class="dropdown-menu dropdown-menu-end nx-menu nx-menu-usuario">
                                 <div class="nx-menu-cab">
                                     <span class="nx-avatar" aria-hidden="true">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>
-                                    <span><b>{{ user.get_full_name|default:user.username }}</b><small>{% if user.is_superuser and not complejo_soporte %}Administrador general{% elif rol_nav_efectivo == 'ORG' %}Organizador{% elif rol_nav_efectivo == 'DIR' %}Dirigente{% elif rol_nav_efectivo == 'VOC' %}Vocal de mesa{% else %}Aficionado{% endif %}</small></span>
+                                    <span><b>{{ user.get_full_name|default:user.username }}</b><small>{% if user.is_superuser and not complejo_soporte %}Administrador general{% elif rol_nav_efectivo == 'ORG' %}Organizador{% elif rol_nav_efectivo == 'DIR' %}Dirigente{% elif rol_nav_efectivo == 'VOC' %}Vocal de mesa{% elif rol_nav_efectivo == 'SUSPENDIDA' %}Cancha suspendida{% else %}Aficionado{% endif %}</small></span>
                                 </div>
                                 <a class="nx-item" href="{% url 'landing_principal' %}"><i class="bi bi-globe-americas"></i><span>Inicio de NEXUS</span></a>
                                 <button type="button" class="nx-item" data-avisos hidden><i class="bi bi-bell"></i><span>Activar avisos</span></button>
                                 <a class="nx-item" href="{% url 'instalar_app' %}" data-instalar hidden><i class="bi bi-phone"></i><span>Instalar app</span></a>
                                 <a class="nx-item" href="{% url 'centro_ayuda' %}"><i class="bi bi-life-preserver"></i><span>Ayuda para {% if user.is_superuser and not complejo_soporte %}ti{% elif rol_nav_efectivo == 'ORG' %}organizadores{% elif rol_nav_efectivo == 'DIR' %}dirigentes{% elif rol_nav_efectivo == 'VOC' %}vocales{% else %}ti{% endif %}</span></a>
                                 <a class="nx-item" href="https://wa.me/593987408528?text=Hola,%20necesito%20ayuda%20con%20NEXUS%20SPORTOPS." target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i><span>Soporte por WhatsApp</span></a>
+                                <a class="nx-item" href="{% url 'mis_datos' %}"><i class="bi bi-person-lock"></i><span>Mis datos y privacidad</span></a>
                                 <hr class="nx-menu-linea">
                                 <form action="{% url 'logout' %}" method="post" class="m-0">
                                     {% csrf_token %}
@@ -915,6 +916,8 @@
                 <a href="{% url 'instalar_app' %}">Instalar la app</a>
                 <a href="{% url 'centro_ayuda' %}">Ayuda</a>
                 <a href="{% url 'precios_publicos' %}">Planes</a>
+                <a href="{% url 'politica_privacidad' %}">Privacidad</a>
+                <a href="{% url 'terminos_uso' %}">Términos</a>
             </nav>
             {% if modo_navidad %}<p class="nv-pie-saludo"><span aria-hidden="true">🎄</span> ¡Felices fiestas y un gran año de fútbol!</p>{% endif %}
             <a class="nx-pie-dev" href="{% url 'desarrollador' %}">

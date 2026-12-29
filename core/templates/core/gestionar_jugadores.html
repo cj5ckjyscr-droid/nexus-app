@@ -301,6 +301,18 @@
                             </div>
                         </div>
 
+                        {% if form.autoriza_datos %}
+                        <div class="form-check mb-3 small autoriza-datos">
+                            {{ form.autoriza_datos }}
+                            <label class="form-check-label fw-semibold" for="{{ form.autoriza_datos.id_for_label }}">
+                                {{ form.autoriza_datos.label }}
+                                <a href="{% url 'politica_privacidad' %}#jugadores" target="_blank" rel="noopener">Qué datos usamos</a>
+                            </label>
+                            {% if form.autoriza_datos.errors %}<div class="text-danger fw-bold mt-1">{{ form.autoriza_datos.errors.0 }}</div>{% endif %}
+                            {% if editando and form.instance.datos_autorizados_en %}<div class="form-text">Autorizado el {{ form.instance.datos_autorizados_en|date:"d/m/Y" }}.</div>{% endif %}
+                        </div>
+                        {% endif %}
+
                         <div class="d-grid gap-2">
                             <button type="submit" class="btn btn-primary shadow-sm fw-black rounded-pill py-2" {% if not puede_fichar %}disabled data-sin-cupo{% endif %}>
                                 {% if editando %}GUARDAR CAMBIOS{% else %}FICHAR JUGADOR{% endif %}

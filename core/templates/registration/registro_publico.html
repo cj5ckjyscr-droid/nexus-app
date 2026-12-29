@@ -167,6 +167,13 @@
         <form method="post" id="formRegistro">
             {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
             {% csrf_token %}
+            <input type="hidden" name="inicio_registro" value="{{ inicio_registro }}">
+            {# Campo trampa: las personas no lo ven; los programas que llenan todo, sí. #}
+            <div aria-hidden="true" style="position:absolute; left:-10000px; width:1px; height:1px; overflow:hidden;">
+                <label for="sitio_web">No llenes este campo</label>
+                <input type="text" name="sitio_web" id="sitio_web" tabindex="-1" autocomplete="off">
+            </div>
+            {% if error_general %}<div class="alert alert-danger py-2 small fw-bold" role="alert">{{ error_general }}</div>{% endif %}
             <div class="row g-2">
                 {% for field in form %}
                 <div class="col-12 {% if field.name == 'first_name' or field.name == 'last_name' %}col-md-6{% endif %}">
@@ -197,6 +204,12 @@
                     <input class="form-check-input mt-0" type="checkbox" id="terms" required style="border-color: #94a3b8;">
                     <label class="form-check-label small fw-bold" for="terms" style="cursor:pointer; color: var(--text-main);">
                         Certifico que la cédula y datos ingresados me pertenecen.
+                    </label>
+                </div>
+                <div class="form-check m-0 mt-2 d-flex align-items-start gap-2">
+                    <input class="form-check-input mt-1" type="checkbox" id="acepta_politica" name="acepta_politica" required style="border-color: #94a3b8;">
+                    <label class="form-check-label small fw-bold" for="acepta_politica" style="cursor:pointer; color: var(--text-main);">
+                        Leí y acepto la <a href="{% url 'politica_privacidad' %}" target="_blank" rel="noopener">política de privacidad</a> y los <a href="{% url 'terminos_uso' %}" target="_blank" rel="noopener">términos de uso</a>, y autorizo el tratamiento de mis datos para usar NEXUS SPORTOPS.
                     </label>
                 </div>
             </div>

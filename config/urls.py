@@ -1,12 +1,11 @@
 from django.contrib import admin
 from django.urls import path, include
-from core import views, views_api_vocalia, views_app, views_marca, views_planillas, views_push, views_relampago
+from core import views, views_acceso, views_api_vocalia, views_app, views_marca, views_planillas, views_privacidad, views_push, views_relampago
 from django.contrib.auth import views as auth_views
 from django.conf import settings
 from django.conf.urls.static import static
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
 
     # 1. LANDING SAAS Y LOGIN
     path('', views.landing_principal, name='landing_principal'),
@@ -16,9 +15,15 @@ urlpatterns = [
     path('app/inicio/', views_app.inicio_app, name='inicio_app'),
     path('instalar/', views_marca.instalar_app, name='instalar_app'),
     path('desarrollador/', views_marca.desarrollador, name='desarrollador'),
-    path('login/', auth_views.LoginView.as_view(template_name='core/login.html'), name='login'),
+    path('login/', views_acceso.LoginProtegido.as_view(), name='login'),
     path('logout/', auth_views.LogoutView.as_view(next_page='login'), name='logout'),
     path('registro/', views.registro_publico, name='registro_publico'),
+    path('privacidad/', views_privacidad.politica_privacidad, name='politica_privacidad'),
+    path('terminos/', views_privacidad.terminos_uso, name='terminos_uso'),
+    path('aceptar-politica/', views_privacidad.aceptar_politica, name='aceptar_politica'),
+    path('mis-datos/', views_privacidad.mis_datos, name='mis_datos'),
+    path('mis-datos/descargar/', views_privacidad.descargar_mis_datos, name='descargar_mis_datos'),
+    path('robots.txt', views_privacidad.robots_txt, name='robots_txt'),
     path('auth/google/callback/', views.google_login_callback, name='google_login_callback'),
     path('nexus-admin/planes/', views.gestionar_planes_saas, name='gestionar_planes_saas'),
     path('nexus-admin/planes/<int:plan_id>/editar/', views.editar_plan_saas, name='editar_plan_saas'),
@@ -155,13 +160,15 @@ urlpatterns = [
     path('admin_usuarios/', views.admin_gestion_usuarios, name='admin_gestion_usuarios'),
     
     # Recuperación de Contraseña
-    path('password_reset/', auth_views.PasswordResetView.as_view(template_name='core/password_reset_form.html', email_template_name='core/password_reset_email.html', subject_template_name='core/password_reset_asunto.txt'), name='password_reset'),
+    path('password_reset/', views_acceso.RecuperarClaveProtegido.as_view(template_name='core/password_reset_form.html', email_template_name='core/password_reset_email.html', subject_template_name='core/password_reset_asunto.txt'), name='password_reset'),
     path('password_reset/done/', auth_views.PasswordResetDoneView.as_view(template_name='core/password_reset_done.html'), name='password_reset_done'),
     path('reset/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view(template_name='core/password_reset_confirm.html'), name='password_reset_confirm'),
     path('reset/done/', auth_views.PasswordResetCompleteView.as_view(template_name='core/password_reset_complete.html'), name='password_reset_complete'),
     path('nexus-admin/', views.dashboard_saas, name='dashboard_saas'),
     path('nexus-admin/canchas/', views.gestionar_canchas_saas, name='gestionar_canchas_saas'),
     path('nexus-admin/canchas/editar/<int:cancha_id>/', views.editar_cancha_saas, name='editar_cancha_saas'),
+    path('nexus-admin/canchas/<int:cancha_id>/suspender/', views.suspender_cancha_saas, name='suspender_cancha_saas'),
+    path('nexus-admin/canchas/<int:cancha_id>/reactivar/', views.reactivar_cancha_saas, name='reactivar_cancha_saas'),
     path('nexus-admin/pagos/', views.registrar_pago_saas, name='registrar_pago_saas'),
     path('nexus-admin/pruebas/', views.gestionar_roles_prueba, name='gestionar_roles_prueba'),
     path('nexus-admin/correo/', views.probar_correo_saas, name='probar_correo_saas'),
@@ -185,3 +192,9 @@ urlpatterns = [
 # Servir archivos estáticos/media en entorno local de desarrollo
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+# El admin de Django solo existe en la ruta secreta de DJANGO_ADMIN_URL
+# (en producción no hay /admin/).
+from django.conf import settings as _settings
+if _settings.DJANGO_ADMIN_URL:
+    urlpatterns.insert(0, path(_settings.DJANGO_ADMIN_URL + '/', admin.site.urls))

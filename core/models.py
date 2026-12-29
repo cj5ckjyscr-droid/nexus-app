@@ -96,6 +96,9 @@ class ComplejoDeportivo(models.Model):
     fecha_vencimiento = models.DateField(help_text="Fecha máxima de cobertura del pago", null=True, blank=True)
     # Fecha de vencimiento sobre la que ya se avisó (para avisar una sola vez)
     aviso_vencimiento = models.DateField(null=True, blank=True, editable=False)
+    # Cuándo el súper usuario la suspendió a mano. Mientras tenga fecha, solo
+    # él la reactiva: registrar un pago no la vuelve a abrir.
+    suspendida_desde = models.DateTimeField(null=True, blank=True, editable=False)
     logo = models.ImageField(upload_to='complejos/logos/', null=True, blank=True)
     telefono_contacto = models.CharField(max_length=15, blank=True, null=True)
     es_demo = models.BooleanField(default=False, verbose_name="Es entorno de prueba (demo)")
@@ -471,6 +474,12 @@ class Jugador(models.Model):
     motivo_suspension = models.CharField(max_length=200, blank=True, default='')
     # Bloqueo por no cumplir el mínimo de partidos jugados (igual que gestion_futbol)
     bloqueado_por_cuota = models.BooleanField(default=False, verbose_name="Bloqueado por cuota de partidos")
+    # Prueba de la autorización de datos (LOPDP): quién declaró que el jugador
+    # (o su representante, si es menor de 15 años) autorizó el uso de sus
+    # datos y su foto, y cuándo. Vacío en las fichas anteriores a esta regla.
+    datos_autorizados_en = models.DateTimeField(null=True, blank=True, editable=False)
+    datos_autorizados_por = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL,
+                                              related_name='autorizaciones_jugadores', editable=False)
 
     class Meta:
         constraints = [
@@ -906,3 +915,49 @@ def limpiar_trazabilidad_vieja(forzar=False):
     # Lo que espera revisión no se borra nunca hasta que alguien lo resuelva.
     BitacoraPlanilla.objects.filter(fecha__lt=corte, resuelto=True).delete()
     return cambios, movimientos
+
+
+# =====================================================
+# PROTECCIÓN DE DATOS PERSONALES (LOPDP, Ecuador)
+# =====================================================
+# Versión vigente de la política de privacidad y los términos. Al cambiar el
+# texto se sube la versión y todos vuelven a aceptarla al entrar.
+VERSION_POLITICA = '2026-12-28'
+
+
+class ConsentimientoDatos(models.Model):
+    """Cada vez que alguien acepta la política de privacidad y los términos:
+    qué versión, cuándo, desde qué IP y por qué medio. Es la prueba del
+    consentimiento que pide la ley; no se edita ni se borra."""
+    MEDIOS = [('REGISTRO', 'Registro con cédula'), ('GOOGLE', 'Cuenta de Google'), ('ACEPTACION', 'Aceptación al entrar')]
+    usuario = models.ForeignKey(User, on_delete=models.CASCADE, related_name='consentimientos')
+    version = models.CharField(max_length=20)
+    aceptado_en = models.DateTimeField(auto_now_add=True)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    medio = models.CharField(max_length=12, choices=MEDIOS)
+
+    class Meta:
+        ordering = ['-aceptado_en']
+        indexes = [models.Index(fields=['usuario', 'version'])]
+
+    def __str__(self):
+        return f"{self.usuario} aceptó la versión {self.version}"
+
+
+class SolicitudDatos(models.Model):
+    """Pedidos de los titulares sobre sus datos (acceso, rectificación,
+    eliminación, oposición). La ley da 15 días para responder."""
+    TIPOS = [('ELIMINAR', 'Eliminar mi cuenta y mis datos'), ('RECTIFICAR', 'Corregir mis datos'),
+             ('OPONER', 'Dejar de usar mis datos para algo'), ('OTRO', 'Otra consulta')]
+    usuario = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='solicitudes_datos')
+    tipo = models.CharField(max_length=10, choices=TIPOS)
+    detalle = models.TextField(max_length=1500, blank=True)
+    creada_en = models.DateTimeField(auto_now_add=True)
+    atendida = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['atendida', '-creada_en']
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} · {self.usuario}"
+

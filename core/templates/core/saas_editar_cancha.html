@@ -33,6 +33,27 @@
     </div>
 
     <div class="col-lg-4">
+        <section class="s-card mb-4 servicio {% if cancha.activo %}encendido{% else %}apagado{% endif %}" aria-labelledby="servicio-t">
+            <div class="s-card-b">
+                <h2 class="s-card-t mb-2" id="servicio-t"><i class="bi {% if cancha.activo %}bi-unlock-fill{% else %}bi-lock-fill{% endif %}"></i>Servicio de la cancha</h2>
+                {% if cancha.activo %}
+                    <p class="servicio-estado">Activa</p>
+                    <p class="s-muted mb-3">El dueño, su personal, los vocales y los dirigentes entran con normalidad.</p>
+                    <button type="button" class="btn-s peligro w-100" data-bs-toggle="modal" data-bs-target="#modalSuspender"><i class="bi bi-lock-fill"></i>Suspender cancha</button>
+                {% else %}
+                    <p class="servicio-estado">Suspendida</p>
+                    <p class="s-muted mb-3">
+                        {% if cancha.suspendida_desde %}La suspendiste el {{ cancha.suspendida_desde|date:"d/m/Y" }} a las {{ cancha.suspendida_desde|time:"H:i" }}. Nadie de esta cancha entra y el portal está en pausa. Un pago no la reactiva: solo tú, con este botón.
+                        {% else %}Se suspendió por falta de pago. Nadie de esta cancha entra y el portal está en pausa. Registrar un pago la reactiva, o puedes reactivarla aquí.{% endif %}
+                    </p>
+                    <form method="post" action="{% url 'reactivar_cancha_saas' cancha.id %}" class="m-0">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-s w-100"><i class="bi bi-unlock-fill"></i>Reactivar cancha</button>
+                    </form>
+                {% endif %}
+            </div>
+        </section>
+
         <section class="s-card mb-4">
             <div class="s-card-b d-flex align-items-center gap-3">
                 {% if cancha.logo %}<img src="{{ cancha.logo.url }}" class="s-logo" style="width:56px;height:56px;" alt="">{% else %}<div class="s-logo" style="width:56px;height:56px;font-size:1.4rem;">{{ cancha.nombre|first|upper }}</div>{% endif %}
@@ -65,4 +86,37 @@
         </section>
     </div>
 </div>
+{% if cancha.activo %}
+<div class="modal fade" id="modalSuspender" tabindex="-1" aria-labelledby="modalSuspenderT" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="post" action="{% url 'suspender_cancha_saas' cancha.id %}" class="modal-content m-0" style="border-radius: 18px;">
+            {% csrf_token %}
+            <div class="modal-body p-4">
+                <h2 class="h5 fw-bold mb-2" id="modalSuspenderT">¿Suspender {{ cancha.nombre }}?</h2>
+                <p class="mb-2">Desde este momento, aunque tengan la sesión abierta:</p>
+                <ul class="mb-3 ps-3">
+                    <li>{{ cancha.organizador.get_full_name|default:cancha.organizador.username }} y su personal no entran al sistema.</li>
+                    <li>Los vocales y los dirigentes de esta cancha tampoco.</li>
+                    <li>El portal público y los torneos quedan en pausa.</li>
+                </ul>
+                <p class="s-muted mb-0">No se borra nada. Seguirá suspendida aunque registres un pago, hasta que tú la reactives.</p>
+            </div>
+            <div class="modal-footer border-0 pt-0 px-4 pb-4 gap-2">
+                <button type="button" class="btn-s claro" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn-s peligro-lleno"><i class="bi bi-lock-fill"></i>Sí, suspender</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<style>
+    .servicio.encendido { border-left: 6px solid var(--cesped); }
+    .servicio.apagado { border-left: 6px solid #B42318; background: #FFFBFA; }
+    .servicio-estado { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 1.5rem; line-height: 1.1; margin: 0 0 .35rem; }
+    .servicio.encendido .servicio-estado { color: #166534; }
+    .servicio.apagado .servicio-estado { color: #B42318; }
+    .btn-s.peligro-lleno { background: #B42318; color: #fff; }
+    .btn-s.peligro-lleno:hover { background: #912018; color: #fff; }
+</style>
 {% endblock %}

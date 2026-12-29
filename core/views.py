@@ -60,19 +60,19 @@ def es_organizador(user):
     if not user.is_authenticated: return False
     if user.is_superuser: return True
     return ComplejoDeportivo.objects.filter(organizador=user, activo=True).exists() or \
-           RolComplejo.objects.filter(usuario=user, rol='ORG').exists()
+           RolComplejo.objects.filter(usuario=user, rol='ORG', complejo__activo=True).exists()
 
 def es_vocal_o_admin(user):
     if not user.is_authenticated: return False
     if user.is_superuser: return True
     return ComplejoDeportivo.objects.filter(organizador=user, activo=True).exists() or \
-           RolComplejo.objects.filter(usuario=user, rol__in=['ORG', 'VOC']).exists()
+           RolComplejo.objects.filter(usuario=user, rol__in=['ORG', 'VOC'], complejo__activo=True).exists()
 
 def es_dirigente_o_admin(user):
     if not user.is_authenticated: return False
     if user.is_superuser: return True
     return ComplejoDeportivo.objects.filter(organizador=user, activo=True).exists() or \
-           RolComplejo.objects.filter(usuario=user, rol__in=['ORG', 'DIR']).exists()
+           RolComplejo.objects.filter(usuario=user, rol__in=['ORG', 'DIR'], complejo__activo=True).exists()
 
 def complejo_en_soporte(user):
     """Cancha que el administrador general está atendiendo en MODO SOPORTE
@@ -92,7 +92,7 @@ def obtener_mi_complejo(user):
         return complejo_en_soporte(user)
     c = ComplejoDeportivo.objects.filter(organizador=user, activo=True).first()
     if c: return c
-    rc = RolComplejo.objects.filter(usuario=user, rol='ORG').first()
+    rc = RolComplejo.objects.filter(usuario=user, rol='ORG', complejo__activo=True).select_related('complejo').first()
     if rc: return rc.complejo
     return None
 
@@ -101,7 +101,11 @@ def rol_en_complejo(user, complejo):
     independiente: ser vocal en una no da permisos en otra)."""
     if not user.is_authenticated or complejo is None:
         return None
-    if user.is_superuser or complejo.organizador_id == user.id:
+    if user.is_superuser:
+        return 'ORG'
+    if not complejo.activo:
+        return None  # cancha suspendida: nadie tiene rol en ella
+    if complejo.organizador_id == user.id:
         return 'ORG'
     rc = RolComplejo.objects.filter(usuario=user, complejo=complejo).only('rol').first()
     if rc:
@@ -121,7 +125,7 @@ def equipos_del_dirigente(request):
     simulado = obtener_equipo_simulado(request)
     if simulado:
         return Equipo.objects.filter(id=simulado.id)
-    return Equipo.objects.filter(dirigente=request.user)
+    return Equipo.objects.filter(dirigente=request.user, torneo__complejo__activo=True)
 
 
 def solo_si_cancha_al_dia(vista):
@@ -219,8 +223,8 @@ def cambios_de_form(form, excluir=()):
     from django.forms import ModelChoiceField
     lista = []
     for campo in form.changed_data:
-        if campo in excluir or campo not in form.cleaned_data:
-            continue
+        if campo in excluir or campo not in form.cleaned_data or campo == 'autoriza_datos':
+            continue  # la autorización de datos se guarda aparte, con fecha y autor
         field = form.fields[campo]
         antes = form.initial.get(campo)
         if isinstance(field, ModelChoiceField) and antes not in (None, ''):
@@ -316,10 +320,10 @@ def obtener_rol_principal(user):
     """Infiere el rol principal del usuario para pintar la interfaz adecuadamente"""
     if user.is_superuser: return 'ORG'
     if ComplejoDeportivo.objects.filter(organizador=user).exists(): return 'ORG'
-    rc = RolComplejo.objects.filter(usuario=user).order_by('id').first() # El primer rol que tenga
+    rc = RolComplejo.objects.filter(usuario=user, complejo__activo=True).order_by('id').first() # El primer rol que tenga
     if rc: return rc.rol
     # Fallback por si migraron datos y tiene equipo pero no RolComplejo
-    if Equipo.objects.filter(dirigente=user).exists(): return 'DIR'
+    if Equipo.objects.filter(dirigente=user, torneo__complejo__activo=True).exists(): return 'DIR'
     return 'FAN'
 
 # =========================================================
@@ -424,7 +428,7 @@ def dashboard(request):
 
         elif rol == 'VOC':
             # Filtra solo los partidos de las canchas donde este usuario es Vocal
-            mis_canchas_vocal = RolComplejo.objects.filter(usuario=request.user, rol='VOC').values_list('complejo_id', flat=True)
+            mis_canchas_vocal = RolComplejo.objects.filter(usuario=request.user, rol='VOC', complejo__activo=True).values_list('complejo_id', flat=True)
             ctx['partidos_vocal'] = Partido.objects.filter(torneo__complejo_id__in=mis_canchas_vocal, estado__in=['PROG', 'VIVO']).select_related('equipo_local', 'equipo_visita', 'torneo').order_by('fecha_hora')[:10]
             ctx['actas_pendientes'] = Partido.objects.filter(torneo__complejo_id__in=mis_canchas_vocal, estado='ACTA').select_related('equipo_local', 'equipo_visita', 'torneo').order_by('fecha_hora')[:10]
 
@@ -991,6 +995,7 @@ def gestionar_jugadores(request):
                         misma_categoria.dorsal = form.cleaned_data.get('dorsal')
                         if form.cleaned_data.get('foto'):
                             misma_categoria.foto = form.cleaned_data.get('foto')
+                        form.marcar_autorizacion(misma_categoria)
                         misma_categoria.save()
                         messages.success(request, f'¡Datos de {misma_categoria.nombres} actualizados!')
                 elif limite_jugadores_alcanzado(mi_complejo):
@@ -1075,6 +1080,7 @@ def gestionar_jugadores(request):
                         misma_categoria.dorsal = form.cleaned_data.get('dorsal')
                         if form.cleaned_data.get('foto'):
                             misma_categoria.foto = form.cleaned_data.get('foto')
+                        form.marcar_autorizacion(misma_categoria)
                         misma_categoria.save()
                         if cambios:
                             registrar_cambio(request, mi_complejo, 'JUGADOR', 'EDITAR', _ficha_jugador(misma_categoria), misma_categoria.id, cambios)
@@ -1450,8 +1456,8 @@ def revertir_cuota(request, torneo_id):
 @login_required
 @user_passes_test(es_vocal_o_admin)
 def programar_partidos(request):
-    mis_canchas_ids = list(RolComplejo.objects.filter(usuario=request.user, rol__in=['ORG', 'VOC']).values_list('complejo_id', flat=True))
-    mis_canchas_ids += list(ComplejoDeportivo.objects.filter(organizador=request.user).values_list('id', flat=True))
+    mis_canchas_ids = list(RolComplejo.objects.filter(usuario=request.user, rol__in=['ORG', 'VOC'], complejo__activo=True).values_list('complejo_id', flat=True))
+    mis_canchas_ids += list(ComplejoDeportivo.objects.filter(organizador=request.user, activo=True).values_list('id', flat=True))
     soporte = complejo_en_soporte(request.user)
     if soporte:
         torneos = Torneo.objects.filter(activo=True, complejo=soporte).order_by('-fecha_inicio')
@@ -2689,12 +2695,42 @@ def _destino_tras_entrar(request):
     return ''
 
 
+MAX_REGISTROS_POR_IP_HORA = 5
+MAX_REGISTROS_TOTALES_HORA = 120
+SEGUNDOS_MINIMOS_REGISTRO = 4
+
+
+def _registro_sospechoso(request):
+    """Frena los registros masivos hechos por programas: el campo trampa
+    (invisible para las personas) viene lleno, o el formulario se envió en
+    menos tiempo del que le toma a alguien escribir sus datos."""
+    from django.core import signing
+    if request.POST.get('sitio_web'):
+        return True
+    try:
+        inicio = signing.loads(request.POST.get('inicio_registro', ''), salt='registro', max_age=6 * 3600)
+    except signing.BadSignature:
+        return True
+    return (timezone.now().timestamp() - float(inicio)) < SEGUNDOS_MINIMOS_REGISTRO
+
+
 def registro_publico(request):
+    from django.core import signing
+    from .limites import superado
+    from .views_privacidad import registrar_consentimiento
     destino = _destino_tras_entrar(request)
+    error_general = ''
     if request.method == 'POST':
         form = RegistroPublicoForm(request.POST) 
-        
-        if form.is_valid():
+
+        if superado(request, 'registro-ip', MAX_REGISTROS_POR_IP_HORA, 3600, sumar=False) or \
+                superado(request, 'registro-total', MAX_REGISTROS_TOTALES_HORA, 3600, valor='todos', sumar=False):
+            error_general = 'Se crearon muchas cuentas seguidas. Por seguridad espera un rato y vuelve a intentarlo.'
+        elif _registro_sospechoso(request):
+            error_general = 'No pudimos verificar el envío. Vuelve a cargar la página y completa el formulario otra vez.'
+        elif request.POST.get('acepta_politica') != 'on':
+            error_general = 'Para crear tu cuenta tienes que aceptar la política de privacidad y los términos de uso.'
+        elif form.is_valid():
             usuario = form.save()
             
             # Obtenemos el teléfono ingresado en el formulario
@@ -2705,6 +2741,11 @@ def registro_publico(request):
             perfil.telefono = telefono_ingresado
             perfil.save()
             
+            registrar_consentimiento(usuario, request, 'REGISTRO')
+            if getattr(settings, 'NEXUS_LIMITES', True):
+                from .limites import contar, ip_cliente
+                contar('registro-ip', ip_cliente(request), 3600)
+                contar('registro-total', 'todos', 3600)
             login(request, usuario)
             from django.contrib import messages
             messages.success(request, f'Bienvenido. Tu cuenta ha sido creada y ya estás dentro.')
@@ -2712,7 +2753,10 @@ def registro_publico(request):
     else:
         form = RegistroPublicoForm()
 
-    return render(request, 'registration/registro_publico.html', {'form': form, 'next': destino})
+    return render(request, 'registration/registro_publico.html', {
+        'form': form, 'next': destino, 'error_general': error_general,
+        'inicio_registro': signing.dumps(str(timezone.now().timestamp()), salt='registro'),
+    }, status=429 if 'muchas cuentas' in error_general else 200)
 
 
 def google_login_callback(request):
@@ -2722,6 +2766,10 @@ def google_login_callback(request):
     if request.method != 'POST':
         return redirect('login')
 
+    from .limites import superado
+    if superado(request, 'google-ip', maximo=30, ventana=600):
+        messages.error(request, "⛔ Demasiados intentos seguidos. Espera unos minutos.")
+        return redirect('login')
     token = request.POST.get('credential')
     if not token:
         messages.error(request, "⛔ No se recibió el token de Google. Intenta de nuevo.")
@@ -2734,6 +2782,9 @@ def google_login_callback(request):
         return redirect('login')
 
     usuario, creado = obtener_o_crear_usuario_de_google(info)
+    if creado:
+        from .views_privacidad import registrar_consentimiento
+        registrar_consentimiento(usuario, request, 'GOOGLE')
     if not usuario.is_active:
         messages.error(request, "⛔ Esta cuenta está desactivada. Contacta a soporte.")
         return redirect('login')
@@ -4590,6 +4641,10 @@ def buscar_jugador_api(request, cedula):
     documento y foto del jugador si ya estuvo inscrito en ESTA cancha. Con
     ?equipo=<id> además avisa si ya juega en otro equipo de ese mismo
     campeonato (bloqueado) o si solo está en otros campeonatos (permitido)."""
+    from .limites import superado
+    # Freno contra quien prueba cédulas en serie para sacar nombres y fotos.
+    if superado(request, 'buscar-cedula', maximo=60, ventana=600, valor=request.user.id):
+        return JsonResponse({'encontrado': False, 'error': 'Demasiadas búsquedas seguidas. Espera unos minutos.'}, status=429)
     cedula = (cedula or '').strip().upper().replace(' ', '')
     equipo = None
     equipo_id = request.GET.get('equipo', '')
@@ -5147,7 +5202,7 @@ def gestionar_canchas_saas(request):
 def editar_cancha_saas(request, cancha_id):
     cancha = get_object_or_404(ComplejoDeportivo, id=cancha_id)
     if request.method == 'POST':
-        form = ComplejoDeportivoForm(request.POST, request.FILES, instance=cancha)
+        form = ComplejoDeportivoForm(request.POST, request.FILES, instance=cancha, sin_estado=True)
         if form.is_valid():
             cancha_actualizada = form.save()
             # 🔥 MULTI-TENANCY: asegurar el rol si cambió el dueño
@@ -5155,7 +5210,7 @@ def editar_cancha_saas(request, cancha_id):
             messages.success(request, f"✅ Datos de {cancha_actualizada.nombre} actualizados.")
             return redirect('gestionar_canchas_saas')
     else:
-        form = ComplejoDeportivoForm(instance=cancha)
+        form = ComplejoDeportivoForm(instance=cancha, sin_estado=True)
 
     hoy = timezone.localdate()
     _marcar_estados([cancha], hoy)
@@ -5164,6 +5219,36 @@ def editar_cancha_saas(request, cancha_id):
         'pagos': cancha.pagos_saas.order_by('-fecha_pago', '-id')[:10],
         'total_pagado': cancha.pagos_saas.aggregate(t=Sum('monto'))['t'] or 0,
     })
+
+
+@superadmin_requerido
+@require_POST
+def suspender_cancha_saas(request, cancha_id):
+    """Corta el servicio de la cancha al instante: su dueño, su staff, sus
+    vocales y sus dirigentes dejan de entrar y el portal queda en pausa.
+    Solo el súper usuario la reactiva; un pago no la vuelve a abrir."""
+    cancha = get_object_or_404(ComplejoDeportivo, id=cancha_id)
+    cancha.activo = False
+    cancha.suspendida_desde = timezone.now()
+    cancha.save(update_fields=['activo', 'suspendida_desde'])
+    messages.warning(request, f"🔒 {cancha.nombre} quedó suspendida. Nadie de esa cancha puede entrar hasta que la reactives.")
+    return redirect('editar_cancha_saas', cancha_id=cancha.id)
+
+
+@superadmin_requerido
+@require_POST
+def reactivar_cancha_saas(request, cancha_id):
+    cancha = get_object_or_404(ComplejoDeportivo, id=cancha_id)
+    cancha.activo = True
+    cancha.suspendida_desde = None
+    cancha.save(update_fields=['activo', 'suspendida_desde'])
+    hoy = timezone.localdate()
+    if cancha.fecha_vencimiento and cancha.fecha_vencimiento < hoy:
+        messages.warning(request, f"✅ {cancha.nombre} está activa otra vez: su gente ya puede entrar. Su plan venció el "
+                                  f"{cancha.fecha_vencimiento:%d/%m/%Y}, así que el portal público sigue en pausa hasta que registres un pago.")
+    else:
+        messages.success(request, f"✅ {cancha.nombre} está activa otra vez. Su gente ya puede entrar.")
+    return redirect('editar_cancha_saas', cancha_id=cancha.id)
 
 
 @superadmin_requerido
@@ -5181,9 +5266,16 @@ def registrar_pago_saas(request):
                 else:
                     fecha_base = pago.fecha_pago
                 cancha.fecha_vencimiento = fecha_base + timedelta(days=30 * pago.meses_pagados)
-                cancha.activo = True  # el pago reactiva la cancha
+                # El pago reactiva la cancha suspendida por falta de pago, pero
+                # no la que el súper usuario suspendió a mano con el botón.
+                if not cancha.suspendida_desde:
+                    cancha.activo = True
                 cancha.save(update_fields=['fecha_vencimiento', 'activo'])
-            messages.success(request, f"💰 Pago registrado. {cancha.nombre} queda activa hasta el {cancha.fecha_vencimiento:%d/%m/%Y}.")
+            if cancha.suspendida_desde:
+                messages.warning(request, f"💰 Pago registrado: {cancha.nombre} queda cubierta hasta el {cancha.fecha_vencimiento:%d/%m/%Y}, "
+                                          "pero sigue suspendida porque la suspendiste a mano. Reactívala desde su ficha.")
+            else:
+                messages.success(request, f"💰 Pago registrado. {cancha.nombre} queda activa hasta el {cancha.fecha_vencimiento:%d/%m/%Y}.")
             return redirect('registrar_pago_saas')
     else:
         form = PagoSaaSForm(initial={'complejo': request.GET.get('cancha') or None})
@@ -5366,7 +5458,7 @@ def automatizacion_diaria_saas(request):
     token_enviado = request.GET.get('token', '')
     token_real = settings.CRON_SECRET_TOKEN
 
-    if not hmac.compare_digest(token_enviado, token_real):
+    if not token_real or not hmac.compare_digest(token_enviado, token_real):
         return HttpResponse("Acceso denegado. Token inválido.", status=403)
 
     hoy = timezone.localtime(timezone.now()).date()

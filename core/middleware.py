@@ -113,3 +113,119 @@ class EnvioUnicoMiddleware:
             return uuid.UUID(valor)
         except (ValueError, AttributeError, TypeError):
             return None
+
+
+class CanchaSuspendidaMiddleware:
+    """Cuando el súper usuario suspende una cancha, quien solo pertenece a
+    canchas suspendidas (su dueño, su staff, sus vocales y sus dirigentes) ya
+    no entra a ninguna pantalla: ve el aviso de suspensión, aunque tuviera la
+    sesión abierta. Solo puede cerrar sesión. Quien además pertenece a otra
+    cancha activa sigue entrando, y las vistas le niegan lo de la suspendida.
+    El súper usuario nunca queda bloqueado."""
+
+    LIBRES = ('/static/', '/media/', '/logout/', '/sw.js', '/manifest', '/privacidad/', '/terminos/', '/robots.txt')
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        usuario = getattr(request, 'user', None)
+        if usuario is not None and usuario.is_authenticated and not usuario.is_superuser \
+                and not request.path.startswith(self.LIBRES):
+            suspendida = self._cancha_suspendida(usuario)
+            if suspendida is not None:
+                from django.shortcuts import render
+                from .views import numero_whatsapp
+                return render(request, 'core/cancha_suspendida.html', {
+                    'complejo': suspendida, 'wsp_cancha': numero_whatsapp(suspendida.telefono_contacto),
+                    'rol_nav_efectivo': 'SUSPENDIDA',  # sin menús de rol: todos llevarían al mismo aviso
+                }, status=403)
+        return self.get_response(request)
+
+    @staticmethod
+    def _cancha_suspendida(usuario):
+        """La cancha suspendida que deja fuera a este usuario, o None si
+        pertenece a alguna cancha activa o a ninguna."""
+        from django.db.models import Q
+        from .models import ComplejoDeportivo
+        canchas = list(ComplejoDeportivo.objects.filter(
+            Q(organizador=usuario) | Q(usuarios__usuario=usuario) | Q(torneos__equipos__dirigente=usuario)
+        ).distinct().only('id', 'nombre', 'logo', 'activo', 'organizador_id', 'telefono_contacto'))
+        if not canchas or any(c.activo for c in canchas):
+            return None
+        return canchas[0]
+
+
+class ConsentimientoMiddleware:
+    """Quien tiene cuenta y no aceptó la versión vigente de la política de
+    privacidad y los términos, la acepta antes de seguir (una sola vez por
+    versión). No interrumpe las llamadas de la app ni los formularios a
+    medio enviar: solo las páginas que se abren con el navegador."""
+
+    LIBRES = ('/static/', '/media/', '/logout/', '/privacidad/', '/terminos/', '/aceptar-politica/',
+              '/sw.js', '/manifest', '/api/', '/tareas/')
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        from django.conf import settings
+        usuario = getattr(request, 'user', None)
+        if (getattr(settings, 'NEXUS_PEDIR_CONSENTIMIENTO', True)
+                and request.method == 'GET' and usuario is not None and usuario.is_authenticated
+                and not usuario.is_superuser and not request.path.startswith(self.LIBRES)
+                and 'text/html' in request.META.get('HTTP_ACCEPT', 'text/html')):
+            from .views_privacidad import tiene_consentimiento_vigente
+            if not tiene_consentimiento_vigente(usuario):
+                from urllib.parse import urlencode
+                from django.shortcuts import redirect
+                return redirect('/aceptar-politica/?' + urlencode({'next': request.get_full_path()}))
+        return self.get_response(request)
+
+
+class CabecerasSeguridadMiddleware:
+    """Cabeceras que Django no pone solo: qué permisos del navegador puede
+    usar la página y que los buscadores no guarden las pantallas privadas."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        respuesta = self.get_response(request)
+        respuesta.setdefault('Permissions-Policy', 'geolocation=(), microphone=(), payment=(), usb=(), camera=(self)')
+        respuesta.setdefault('Cross-Origin-Resource-Policy', 'same-site')
+        usuario = getattr(request, 'user', None)
+        if usuario is not None and usuario.is_authenticated:
+            respuesta.setdefault('X-Robots-Tag', 'noindex, nofollow')
+        return respuesta
+
+
+class LimiteVisitasMiddleware:
+    """Freno contra el scraping y los ataques que tumban el servidor a puro
+    pedido: si una misma IP pide demasiadas páginas en poco tiempo, recibe
+    «espera un momento» (429). Los límites son holgados porque en una
+    cancha muchos celulares salen a internet con la misma IP."""
+
+    LIBRES = ('/static/', '/media/', '/sw.js', '/manifest')
+    MAXIMO_ANONIMO = 300      # páginas cada 5 minutos sin sesión
+    MAXIMO_CON_SESION = 1200  # con sesión (la mesa de vocalía consulta seguido)
+    VENTANA = 300
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if not request.path.startswith(self.LIBRES):
+            from .limites import superado
+            usuario = getattr(request, 'user', None)
+            con_sesion = usuario is not None and usuario.is_authenticated
+            if con_sesion and usuario.is_superuser:
+                return self.get_response(request)
+            maximo = self.MAXIMO_CON_SESION if con_sesion else self.MAXIMO_ANONIMO
+            if superado(request, 'visitas-con-sesion' if con_sesion else 'visitas', maximo, self.VENTANA):
+                from django.http import HttpResponse
+                r = HttpResponse('Demasiadas visitas seguidas desde tu conexión. Espera unos minutos y vuelve a intentarlo.',
+                                 status=429, content_type='text/plain; charset=utf-8')
+                r['Retry-After'] = str(self.VENTANA)
+                return r
+        return self.get_response(request)

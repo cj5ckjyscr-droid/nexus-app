@@ -20,19 +20,46 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 environ.Env.read_env(os.path.join(BASE_DIR, '.env'))
 
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv('SECRET_KEY', 'una-clave-super-secreta-para-desarrollo')
+# Render define la variable RENDER en sus servidores: así se sabe si esto es
+# producción aunque falte alguna variable, y nunca se cae en valores de
+# desarrollo por olvido.
+EN_PRODUCCION = bool(os.getenv('RENDER')) or os.getenv('NEXUS_PRODUCCION') == '1'
 
-# Será False en Koyeb para que no salgan pantallas amarillas de error al usuario
-DEBUG = os.getenv('DEBUG', 'True') == 'True'
+# Será False en producción para que no salgan pantallas de error con el
+# código, las rutas y la configuración del sistema.
+DEBUG = os.getenv('DEBUG', 'False' if EN_PRODUCCION else 'True') == 'True'
 
-# Hosts permitidos (Solo los locales para desarrollo)
-ALLOWED_HOSTS = ['*']
+# La clave secreta firma las sesiones, los enlaces para cambiar la contraseña
+# y los mensajes. En producción va SIEMPRE por variable de entorno. Si falta,
+# se genera una al arrancar (cierra las sesiones en cada reinicio) en vez de
+# usar una clave que cualquiera puede leer en el código.
+SECRET_KEY = os.getenv('SECRET_KEY', '')
+if not SECRET_KEY:
+    if EN_PRODUCCION:
+        import secrets as _secrets
+        import sys as _sys
+        SECRET_KEY = _secrets.token_urlsafe(64)
+        print('⚠️  SECRET_KEY no está configurada: se usa una temporal. Defínela en Render.', file=_sys.stderr)
+    else:
+        SECRET_KEY = 'solo-para-desarrollo-local-nunca-en-produccion'
 
-# Token secreto para el endpoint de automatización diaria del SaaS
-# (/api/cron/revision-diaria/). En producción, definir CRON_SECRET_TOKEN
-# como variable de entorno con un valor propio.
-CRON_SECRET_TOKEN = os.getenv('CRON_SECRET_TOKEN', 'NEXUS_SECRETO_2026')
+# Dominios desde los que se atiende el sistema. Con '*' cualquiera podía
+# mandar otro dominio y, por ejemplo, envenenar los enlaces de «olvidé mi
+# contraseña». En Render: ALLOWED_HOSTS=tu-servicio.onrender.com,tudominio.com
+ALLOWED_HOSTS = [h.strip() for h in os.getenv(
+    'ALLOWED_HOSTS', '.onrender.com' if EN_PRODUCCION else 'localhost,127.0.0.1,[::1],testserver'
+).split(',') if h.strip()]
+CSRF_TRUSTED_ORIGINS = [f"https://{h.lstrip('.')}" if not h.startswith('.') else f"https://*{h}"
+                        for h in ALLOWED_HOSTS if h not in ('localhost', '127.0.0.1', '[::1]', 'testserver')]
+
+# Ruta del admin de Django. No se publica en /admin/ (lo primero que prueban
+# los bots): solo existe si se define DJANGO_ADMIN_URL con una ruta propia,
+# por ejemplo «gestion-k39x7/». En desarrollo local queda en /admin/.
+DJANGO_ADMIN_URL = os.getenv('DJANGO_ADMIN_URL', '' if EN_PRODUCCION else 'admin/').strip().strip('/')
+
+# Token secreto del endpoint de automatización diaria del SaaS
+# (/api/cron/revision-diaria/). Sin la variable, el endpoint queda cerrado.
+CRON_SECRET_TOKEN = os.getenv('CRON_SECRET_TOKEN', '')
 
 # Application definition
 INSTALLED_APPS = [
@@ -64,10 +91,14 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'core.middleware.LimiteVisitasMiddleware',
+    'core.middleware.CanchaSuspendidaMiddleware',
+    'core.middleware.ConsentimientoMiddleware',
     'core.middleware.EnvioUnicoMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'core.middleware.RequestActualMiddleware',
+    'core.middleware.CabecerasSeguridadMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -200,6 +231,48 @@ if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+
+# --- SEGURIDAD: CABECERAS Y COOKIES (siempre) ---
+SESSION_COOKIE_HTTPONLY = True       # el JavaScript no puede leer la sesión
+CSRF_COOKIE_HTTPONLY = True          # los formularios usan el campo oculto, no la cookie
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+X_FRAME_OPTIONS = 'DENY'             # nadie puede meter el sistema dentro de otra página
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 14   # la sesión dura 14 días como máximo
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 2000
+FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
+
+# Límites de intentos y de visitas (core/limites.py). Se apagan solo al
+# correr las pruebas automáticas, que hacen cientos de pedidos seguidos.
+import sys as _sys_limites
+NEXUS_LIMITES = not (len(_sys_limites.argv) > 1 and _sys_limites.argv[1] == 'test')
+# Igual con el paso de «acepta la política» para las cuentas que ya existían.
+NEXUS_PEDIR_CONSENTIMIENTO = NEXUS_LIMITES
+
+# Datos del responsable del tratamiento que se muestran en la política de
+# privacidad y los términos (LOPDP). Lo que quede vacío no se muestra.
+NEXUS_RESPONSABLE = os.getenv('NEXUS_RESPONSABLE', 'Deyvi Rivera, desarrollador y operador de NEXUS SPORTOPS')
+NEXUS_RUC = os.getenv('NEXUS_RUC', '')
+NEXUS_DIRECCION = os.getenv('NEXUS_DIRECCION', '')
+CORREO_PRIVACIDAD = os.getenv('CORREO_PRIVACIDAD', '')
+
+# De dónde sale la IP real del visitante para los límites de intentos.
+# Render pone un proxy delante (agrega una entrada a X-Forwarded-For). Si se
+# pone Cloudflare delante, activar NEXUS_CONFIAR_CLOUDFLARE=1.
+NEXUS_PROXIES_CONFIABLES = int(os.getenv('NEXUS_PROXIES_CONFIABLES', '1' if EN_PRODUCCION else '0'))
+NEXUS_CONFIAR_CLOUDFLARE = os.getenv('NEXUS_CONFIAR_CLOUDFLARE') == '1'
+
+# Memoria para los límites de intentos (login, registro, búsquedas). Con un
+# solo proceso de gunicorn basta la memoria local; con varios, usar una
+# caché compartida (Redis o la base de datos).
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'nexus-limites',
+    }
+}
 
 # --- CRISPY FORMS (BOOTSTRAP 5) ---
 CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap5"

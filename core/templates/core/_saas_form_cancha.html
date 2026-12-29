@@ -14,7 +14,7 @@
         <div class="d-flex flex-column gap-3">
             {% include 'core/_saas_campo.html' with campo=form.plan %}
             {% include 'core/_saas_campo.html' with campo=form.fecha_vencimiento %}
-            {% include 'core/_saas_campo.html' with campo=form.activo %}
+            {% if form.fields.activo %}{% include 'core/_saas_campo.html' with campo=form.activo %}{% endif %}
         </div>
         <p class="s-seccion mt-4">Campeonato Relámpago</p>
         <div class="d-flex flex-column gap-3">

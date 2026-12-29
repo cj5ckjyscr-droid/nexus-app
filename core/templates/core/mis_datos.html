@@ -1,0 +1,70 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Mis datos | NEXUS SPORTOPS{% endblock %}
+
+{% block contenido %}
+{% include 'core/_legal_estilo.html' %}
+<div class="legal dp">
+    <header class="marcador">
+        <h1>Mis datos</h1>
+        <p class="bajada">Lo que NEXUS SPORTOPS guarda de ti, cómo llevártelo y cómo pedir que lo corrijamos o lo borremos. Respondemos en un máximo de 15 días.</p>
+    </header>
+
+    <div class="cuerpo">
+        <h2>Tu cuenta</h2>
+        <table>
+            <tbody>
+                <tr><th scope="row">Usuario</th><td>{{ user.username }}</td></tr>
+                <tr><th scope="row">Nombre</th><td>{{ user.get_full_name|default:"—" }}</td></tr>
+                <tr><th scope="row">Correo</th><td>{{ user.email|default:"—" }}</td></tr>
+                <tr><th scope="row">Cédula</th><td>{{ perfil.cedula|default:"—" }}</td></tr>
+                <tr><th scope="row">Celular</th><td>{{ perfil.telefono|default:"—" }}</td></tr>
+                <tr><th scope="row">Cuenta creada</th><td>{{ user.date_joined|date:"d/m/Y" }}</td></tr>
+            </tbody>
+        </table>
+
+        {% if roles or equipos %}
+        <h2>Dónde participas</h2>
+        <ul>
+            {% for r in roles %}<li>{{ r.complejo.nombre }}: {{ r.get_rol_display }}</li>{% endfor %}
+            {% for e in equipos %}<li>Diriges {{ e.nombre }} en {{ e.torneo.nombre }} ({{ e.torneo.complejo.nombre }})</li>{% endfor %}
+        </ul>
+        {% endif %}
+
+        <h2>Llévate tus datos</h2>
+        <p>Descarga en un archivo lo que guardamos de tu cuenta, tus equipos y tus autorizaciones. Si también juegas, pide tus fichas de jugador con una solicitud: confirmamos con la cancha que eres tú antes de entregarlas.</p>
+        <form method="post" action="{% url 'descargar_mis_datos' %}" class="mb-2">
+            {% csrf_token %}
+            <button type="submit" class="btn-mar verde"><i class="bi bi-download"></i>Descargar mis datos</button>
+        </form>
+
+        <h2>Pide un cambio</h2>
+        <form method="post">
+            {% csrf_token %}
+            <label class="form-label fw-semibold" for="tipo">Qué necesitas</label>
+            <select class="form-select mb-3" name="tipo" id="tipo" required>
+                <option value="">Elige una opción</option>
+                {% for valor, texto in tipos %}<option value="{{ valor }}">{{ texto }}</option>{% endfor %}
+            </select>
+            <label class="form-label fw-semibold" for="detalle">Cuéntanos más (opcional)</label>
+            <textarea class="form-control mb-3" name="detalle" id="detalle" rows="3" maxlength="1500" placeholder="Por ejemplo: mi apellido está mal escrito, es Guamán."></textarea>
+            <button type="submit" class="btn-mar"><i class="bi bi-send"></i>Enviar solicitud</button>
+        </form>
+
+        {% if solicitudes %}
+        <h2>Tus solicitudes</h2>
+        <ul>
+            {% for s in solicitudes %}<li>{{ s.get_tipo_display }} · {{ s.creada_en|date:"d/m/Y" }} · {% if s.atendida %}Atendida{% else %}En revisión{% endif %}</li>{% endfor %}
+        </ul>
+        {% endif %}
+
+        <h2>Tus autorizaciones</h2>
+        {% if consentimientos %}
+        <ul>
+            {% for c in consentimientos %}<li>Aceptaste la política y los términos (versión {{ c.version }}) el {{ c.aceptado_en|date:"d/m/Y H:i" }}.</li>{% endfor %}
+        </ul>
+        {% else %}<p>Todavía no aceptaste la política vigente.</p>{% endif %}
+        <p class="mb-0">Lee la <a href="{% url 'politica_privacidad' %}">política de privacidad</a> y los <a href="{% url 'terminos_uso' %}">términos de uso</a>.</p>
+    </div>
+</div>
+{% endblock %}
